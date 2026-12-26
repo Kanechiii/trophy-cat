@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
-import { FINALE_SIGN, signFor } from '../art/signs';
+import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../art/signs';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { clockFace } from '../game/clockface';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
+import { controls } from '../game/controls';
 import { fallCue } from '../game/cue';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
@@ -41,6 +42,8 @@ const DEMO_MOOD = 2;
 const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
+const HINT_SECONDS = 1.5;
+const HINT_Y = 92;
 /** The middle of the sign for a tougher cat, just below the shelf, and how long it stays. */
 const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
@@ -121,6 +124,8 @@ export class PlayScene extends Phaser.Scene {
   private ring!: Ring;
   /** Where the arrow keys are: a place on the shelf during a round, and a button on the result. */
   private aim = 3;
+  /** The next moment a hint about the controls may show. */
+  private nextHint = 0;
   private focus = 0;
 
   constructor() {
@@ -145,11 +150,11 @@ export class PlayScene extends Phaser.Scene {
       return { panel, text, wanted: false, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
     });
 
-    const scorePanel = this.panel(62, 22, 104, 24);
-    this.score = this.letters(18, 22, '', 'ink').setOrigin(0, 0.5);
-    this.times = this.letters(108, 22, '', 'ink').setOrigin(1, 0.5);
-    this.streakPanel = this.panel(62, 46, 104, 22);
-    this.streak = this.letters(62, 46, '', 'ink');
+    const scorePanel = this.panel(88, 22, 104, 24);
+    this.score = this.letters(44, 22, '', 'ink').setOrigin(0, 0.5);
+    this.times = this.letters(134, 22, '', 'ink').setOrigin(1, 0.5);
+    this.streakPanel = this.panel(88, 46, 104, 22);
+    this.streak = this.letters(88, 46, '', 'ink');
     this.digits = [0, 1, 2, 3].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
@@ -192,14 +197,19 @@ export class PlayScene extends Phaser.Scene {
   private advance(seconds: number) {
     if (this.covered) return;
     this.modeTime += seconds;
-    this.ring.show(this.aimedAt(), this.modeTime);
+    this.ring.show(this.aimedAt(), this.modeTime, this.mode === 'round');
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
       if (this.mode === 'round') this.draw(seconds);
     } else if (this.mode === 'demo') this.playDemo(seconds);
     else if (this.mode === 'nap') {
       if (this.modeTime >= this.waiting!.seconds && !document.getElementById('staff')) this.demo();
-      else this.waiting!.update(this.modeTime);
+      else {
+        this.waiting!.update(this.modeTime);
+        // Somebody may have chosen other controls in the settings.
+        const sign = START_SIGNS[controls.wanted];
+        if (this.prompt?.texture.key !== sign) this.announce(sign, null);
+      }
     } else if (this.mode === 'name') this.namePage!.update(seconds);
     else if (this.modeTime >= RESULT_SECONDS) this.nap();
   }
@@ -207,7 +217,7 @@ export class PlayScene extends Phaser.Scene {
   /** What the keys would press now. */
   private aimedAt(): Box | null {
     if (this.mode === 'result') return this.modeTime >= this.readyAt ? RESULT_BUTTONS[this.focus]! : null;
-    if (this.mode !== 'round') return null;
+    if (this.mode !== 'round' || controls.now === 'mouse') return null;
     const t = this.round.state.trophies[this.aim]!;
     // It follows a trophy that falls, so the eyes can stay on it.
     return { x: t.x, y: t.phase === 'falling' ? t.y : TROPHY_Y, width: 44, height: 48 };
@@ -217,7 +227,8 @@ export class PlayScene extends Phaser.Scene {
     if (this.covered) return;
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') {
-      this.hit(this.round.click(x, y));
+      if (controls.now === 'mouse') this.hit(this.round.click(x, y));
+      else this.wrongControls('USE THE ARROW KEYS');
     } else if (this.mode === 'name') this.namePage!.click(x, y);
     else if (this.modeTime >= this.readyAt) {
       const [name] = RESULT_BUTTONS;
@@ -229,6 +240,13 @@ export class PlayScene extends Phaser.Scene {
   private hit(events: RoundEvent[]) {
     if (!events.length) gameSound.click();
     this.show(events);
+  }
+
+  /** Only the chosen controls play a round. The other ones cost nothing, and say so now and then. */
+  private wrongControls(hint: string) {
+    if (this.modeTime < this.nextHint) return;
+    this.nextHint = this.modeTime + HINT_SECONDS;
+    this.float(WIDTH / 2, HINT_Y, hint, true);
   }
 
   private leaveResult(button: number) {
@@ -257,7 +275,8 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'nap' || this.mode === 'demo') return action === 'press' ? this.begin() : undefined;
     if (this.mode === 'name') return this.namePage!.key(action);
     if (this.mode === 'round') {
-      if (action === 'press') this.hit(this.round.grab(this.aim));
+      if (controls.now === 'mouse') this.wrongControls('USE THE MOUSE');
+      else if (action === 'press') this.hit(this.round.grab(this.aim));
       else if (action === 'left' || action === 'right') this.aim = Phaser.Math.Clamp(this.aim + (action === 'left' ? -1 : 1), 0, SLOTS.length - 1);
     } else if (this.modeTime < this.readyAt) return;
     else if (action === 'press') this.leaveResult(this.focus);
@@ -325,7 +344,7 @@ export class PlayScene extends Phaser.Scene {
     this.room.toughen(0);
     this.stopWaiting();
     this.waiting = new Waiting(this, this.shelf, this.entries, DEPTH.hud);
-    this.announce('sign_start', null);
+    this.announce(START_SIGNS[controls.wanted], null);
   }
 
   private get room() {
@@ -344,16 +363,18 @@ export class PlayScene extends Phaser.Scene {
 
   private begin() {
     this.travelNext = true;
+    controls.begin();
     this.aim = 3;
     this.start('round', 0);
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
-    this.announce('sign_fall', 3.2);
+    this.announce(FALL_SIGNS[controls.now], 3.2);
     this.draw(0);
   }
 
   /** Nobody is here, so the cat causes trouble and a pointer shows how to play. Nothing is scored or damaged. */
   private demo() {
+    controls.forget();
     this.start('demo', DEMO_MOOD);
     this.hand = new DemoHand();
     this.pointer.setVisible(true);
@@ -376,6 +397,7 @@ export class PlayScene extends Phaser.Scene {
   private start(mode: 'round' | 'demo', mood: number) {
     this.mode = mode;
     this.modeTime = 0;
+    this.nextHint = 0;
     this.round = new Round(Date.now(), mood);
     this.gold = null;
     this.tidy();
@@ -669,7 +691,7 @@ export class PlayScene extends Phaser.Scene {
     for (const e of events) {
       if (e.kind === 'fall') {
         const warning = this.warnings[e.id]!;
-        const word = fallCue(state.mood, this.falls++, this.mode === 'demo');
+        const word = fallCue(state.mood, this.falls++, this.mode === 'demo', this.mode === 'demo' ? 'mouse' : controls.now);
         warning.wanted = word !== null;
         if (!word) continue;
         warning.text.setText(word);

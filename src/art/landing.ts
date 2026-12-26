@@ -2,7 +2,7 @@ import { HEIGHT, WIDTH, type View } from '../game/screen';
 
 /** Everything the landing page needs. Load these first, and the page can show while the rest loads. */
 export const LANDING_ART = {
-  sheets: ['bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'menu_github', 'page_credits', 'page_help', 'help_show'],
+  sheets: ['bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'menu_github', 'page_credits', 'page_help', 'help_show', 'help_show_keys'],
   pictures: ['landing_sky', ...['back', 'mid', 'front'].flatMap((layer) => [`cover_${layer}`, `cover_${layer}_left`, `cover_${layer}_right`])],
 };
 
