@@ -3,15 +3,20 @@ import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
+import { PLAIN_TROPHIES, Shelf, makeName, trophyFor, type Entry } from '../game/shelf';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
 import type { CatClip } from '../game/tricks';
+import { showProblem } from '../problem';
+import { Recovery } from '../recovery';
+import { askToClear } from '../staff';
 
-const TROPHIES = ['trophy_silver_cup', 'trophy_star', 'trophy_yarn', 'trophy_fish', 'trophy_winged_paw', 'trophy_statue', 'trophy_grand_cup', 'trophy_cat_tree'];
 const GOLD = 'trophy_gold_cup';
 const MOOD_LINES = ['', 'NOW IT BLUFFS!', 'WATCH THE DARK!', 'IT WILL NOT SIT STILL!', '+15 SECONDS. GUARD THE GOLD!'];
 /** A result cannot be skipped by a click meant for the last trophy. */
 const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
+const BOARD_ROWS = 7;
+const TAG_SECONDS = 2.5;
 const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
@@ -27,6 +32,12 @@ function catSheet(clip: string): string {
 type Panel = Phaser.GameObjects.NineSlice;
 type Letters = Phaser.GameObjects.BitmapText;
 
+/** The date on the booth computer, such as 2026-12-27. */
+function today(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
+
 /** Nap, round and result. The rules live in `Round`; this only passes in time and clicks and draws the answer. */
 export class PlayScene extends Phaser.Scene {
   private mode: 'nap' | 'round' | 'result' = 'nap';
@@ -38,9 +49,12 @@ export class PlayScene extends Phaser.Scene {
   private darkness = 0;
   private trophies: Phaser.GameObjects.Sprite[] = [];
   private marks: Phaser.GameObjects.Sprite[] = [];
-  private names: string[] = [];
-  /** Drops today for each kind of trophy, before this round. */
-  private readonly dropsToday = new Map<string, number>();
+  private readonly shelf = new Shelf(() => window.localStorage, today());
+  private readonly recovery = new Recovery();
+  /** Whose trophy stands in each place. */
+  private entries: Entry[] = [];
+  /** The name tag that visits the trophies while the cat naps. */
+  private tag: { box: Phaser.GameObjects.Container; at: number } | null = null;
   private gold: { id: number; dropsBefore: number } | null = null;
   private savedFrom: number[] = [];
   private lastPhase: Trophy['phase'][] = [];
@@ -68,7 +82,7 @@ export class PlayScene extends Phaser.Scene {
     this.cat = this.add.sprite(SLOTS[3]!, SHELF_Y, 'cat_moods').setDepth(DEPTH.cat);
     this.eyes = this.add.sprite(0, SHELF_Y, 'cat_moods_eyes').setDepth(DEPTH.eyes).setAlpha(0);
     this.dark = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x04121c).setOrigin(0).setDepth(DEPTH.dark).setAlpha(0);
-    this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
+    this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, PLAIN_TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
     this.marks = SLOTS.map((x) => this.add.sprite(x, FLOOR_Y + 22, 'effects', 'landing_mark_0').setDepth(DEPTH.mark).setVisible(false));
     this.mouse = this.add.sprite(0, 0, 'toy_mouse', 'still_0').setDepth(DEPTH.extras).setVisible(false);
     this.clock = this.add.sprite(CLOCK_AT.x, CLOCK_AT.y, 'clock').setDepth(DEPTH.extras);
@@ -86,18 +100,40 @@ export class PlayScene extends Phaser.Scene {
     this.timer = this.letters(CLOCK_AT.x + 42, CLOCK_AT.y, '', 'ink');
     this.hud = [scorePanel, this.timerPanel, this.score, this.times, moodPanel, this.moodName, this.streakPanel, this.streak, this.timer, this.clock];
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.press(p.x, p.y));
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.x, p.y)));
+    this.input.keyboard?.on('keydown-C', (key: KeyboardEvent) => {
+      if (key.shiftKey && this.mode === 'nap') askToClear(this.shelf.count, this.shelf.saving, () => { this.shelf.clear(); this.nap(); });
+    });
     this.nap();
   }
 
   override update(_time: number, delta: number) {
-    // One very long frame must not skip the result screen or the nap either.
-    const seconds = Math.min(delta / 1000, ROUND.longestStep);
+    this.safely(() => this.advance(Math.min(delta / 1000, ROUND.longestStep)));
+  }
+
+  /** A crash must never leave a frozen screen at the booth. */
+  private safely(work: () => void) {
+    try {
+      work();
+    } catch (error) {
+      console.error(error);
+      try {
+        if (this.recovery.crashed(performance.now() / 1000) === 'nap') return this.nap();
+      } catch (again) {
+        console.error(again);
+      }
+      this.scene.pause();
+      showProblem('The cat knocked something over. Starting again.', 5);
+    }
+  }
+
+  private advance(seconds: number) {
     this.modeTime += seconds;
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
       if (this.mode === 'round') this.draw(seconds);
-    } else if (this.mode === 'result' && this.modeTime >= RESULT_SECONDS) this.nap();
+    } else if (this.mode === 'nap') this.moveTag();
+    else if (this.modeTime >= RESULT_SECONDS) this.nap();
   }
 
   private press(x: number, y: number) {
@@ -114,7 +150,8 @@ export class PlayScene extends Phaser.Scene {
     this.result?.destroy();
     this.result = null;
     this.setDarkness(0);
-    this.names = Phaser.Utils.Array.Shuffle([...TROPHIES]).slice(0, SLOTS.length);
+    this.shelf.openDay(today());
+    this.entries = this.shelf.pick(Math.random);
     this.gold = null;
     this.trophies.forEach((sprite, id) => {
       sprite.stop().setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
@@ -127,6 +164,7 @@ export class PlayScene extends Phaser.Scene {
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
+    this.clearTag();
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
 
@@ -136,6 +174,7 @@ export class PlayScene extends Phaser.Scene {
     this.round = new Round(Date.now());
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
+    this.clearTag();
     this.lastBeat = -1;
     this.lastCatX = this.round.state.cat.x;
     this.lastPhase = this.trophies.map(() => 'standing');
@@ -151,9 +190,13 @@ export class PlayScene extends Phaser.Scene {
     const { state } = this.round;
     for (const t of state.trophies) {
       const dropsHere = this.gold?.id === t.id ? this.gold.dropsBefore : t.drops;
-      const name = this.names[t.id]!;
-      this.dropsToday.set(name, (this.dropsToday.get(name) ?? 0) + dropsHere);
+      this.shelf.record(this.entries[t.id]!, t.saves, dropsHere);
     }
+    const player: Entry = {
+      name: makeName(this.shelf.names(), Math.random), award: awardFor(state), trophy: trophyFor(state.score, Math.random),
+      score: state.score, survived: 0, drops: 0, sample: false,
+    };
+    this.shelf.add(player);
     // Nothing hangs in the air behind the result.
     this.trophies.forEach((sprite, id) => {
       sprite.stop().setTexture(this.sheetFor(id, 0), 'still_0').setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
@@ -167,6 +210,12 @@ export class PlayScene extends Phaser.Scene {
     this.cat.anims.timeScale = 1;
     this.cat.play('cat_moods/purr');
 
+    this.result = this.add.container(0, 0, [...this.wonPanel(player), ...this.boardPanel(player)]).setDepth(DEPTH.result);
+  }
+
+  /** The player's trophy, silly award, made-up name and numbers. */
+  private wonPanel(player: Entry): Phaser.GameObjects.GameObject[] {
+    const { state } = this.round;
     const reaction = typicalReaction(state.reactions);
     const lines: [string, string][] = [
       ['POINTS', state.score.toLocaleString('en-US')],
@@ -174,21 +223,66 @@ export class PlayScene extends Phaser.Scene {
       ['BLUFFS RESISTED', String(state.bluffsResisted)],
       ['TYPICAL REACTION', reaction === null ? 'NONE' : `${Math.round(reaction * 1000)} MS`],
     ];
-    const left = WIDTH / 2 - 124;
-    const right = WIDTH / 2 + 124;
-    const next = this.letters(WIDTH / 2, 194, 'CLICK FOR THE NEXT PLAYER', 'ink').setVisible(false);
+    const [left, right, middle] = [36, 260, 148];
+    const next = this.letters(middle, 214, 'CLICK FOR THE NEXT PLAYER', 'ink').setVisible(false);
     this.time.delayedCall(RESULT_LOCK * 1000, () => next.active && next.setVisible(true));
-    this.result = this.add.container(0, 0, [
-      this.panel(WIDTH / 2, 130, 280, 156),
-      this.letters(WIDTH / 2, 68, 'YOU WON', 'ink'),
-      this.panel(WIDTH / 2, 88, 220, 24, 'blue'),
-      this.letters(WIDTH / 2, 88, awardFor(state).toUpperCase(), 'ink'),
+    return [
+      this.panel(middle, 135, 252, 190),
+      this.add.sprite(left + 26, 74, player.trophy).play(`${player.trophy}/saved`),
+      this.letters(left + 60, 58, 'YOU WON THE TROPHY OF', 'ink').setOrigin(0, 0.5),
+      this.letters(left + 60, 74, player.name.toUpperCase(), 'ink').setOrigin(0, 0.5),
+      this.panel(middle, 108, 228, 24, 'blue'),
+      this.letters(middle, 108, player.award.toUpperCase(), 'ink'),
       ...lines.flatMap(([label, value], i) => [
-        this.letters(left, 114 + i * 17, label, 'ink').setOrigin(0, 0.5),
-        this.letters(right, 114 + i * 17, value, 'ink').setOrigin(1, 0.5),
+        this.letters(left, 134 + i * 14, label, 'ink').setOrigin(0, 0.5),
+        this.letters(right, 134 + i * 14, value, 'ink').setOrigin(1, 0.5),
       ]),
+      this.letters(middle, 196, 'IT IS ON THE SHELF NOW. GOOD LUCK!', 'ink'),
       next,
-    ]).setDepth(DEPTH.result);
+    ];
+  }
+
+  /** Today's best, with this player marked. A player below the list gets the last line. */
+  private boardPanel(player: Entry): Phaser.GameObjects.GameObject[] {
+    const rows = this.shelf.top(BOARD_ROWS);
+    if (!rows.includes(player)) rows[rows.length - 1] = player;
+    const [left, right, middle] = [292, 456, 374];
+    return [
+      this.panel(middle, 135, 184, 190),
+      this.letters(middle, 54, "TODAY'S SHELF", 'ink'),
+      ...rows.flatMap((entry, i) => {
+        const y = 78 + i * 18;
+        const parts: Phaser.GameObjects.GameObject[] = [
+          this.letters(left, y, entry.sample ? '-' : String(this.shelf.rank(entry)), 'ink').setOrigin(0, 0.5),
+          this.letters(left + 20, y, entry.name.toUpperCase(), 'ink').setOrigin(0, 0.5),
+          this.letters(right, y, entry.score.toLocaleString('en-US'), 'ink').setOrigin(1, 0.5),
+        ];
+        if (entry === player) parts.unshift(this.panel(middle, y, 176, 20, 'blue'));
+        return parts;
+      }),
+    ];
+  }
+
+  // ---- the name tags during the nap ----
+
+  private moveTag() {
+    const at = Math.floor(this.modeTime / TAG_SECONDS);
+    if (this.tag?.at === at) return;
+    this.clearTag();
+    // The sleeping cat hides the middle trophy, so its tag is skipped.
+    const id = [0, 4, 2, 6, 1, 5][at % 6]!;
+    const entry = this.entries[id]!;
+    const text = entry.name.toUpperCase();
+    const story = `SAVED ${entry.survived}, DROPPED ${entry.drops}`;
+    const width = Math.max(text.length, story.length) * 6 + 20;
+    const x = Phaser.Math.Clamp(SLOTS[id]!, width / 2 + 6, WIDTH - width / 2 - 6);
+    const box = this.add.container(Math.round(x), 98, [this.panel(0, 0, width, 34), this.letters(0, -7, text, 'ink'), this.letters(0, 5, story, 'ink')]);
+    this.tag = { box: box.setDepth(DEPTH.hud), at };
+  }
+
+  private clearTag() {
+    this.tag?.box.destroy();
+    this.tag = null;
   }
 
   // ---- drawing the round ----
@@ -280,8 +374,8 @@ export class PlayScene extends Phaser.Scene {
 
   private sheetFor(id: number, dropsThisRound: number): string {
     if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore);
-    const name = this.names[id]!;
-    return wornSheet(this, name, (this.dropsToday.get(name) ?? 0) + dropsThisRound);
+    const entry = this.entries[id]!;
+    return wornSheet(this, entry.trophy, entry.drops + dropsThisRound);
   }
 
   private setDarkness(amount: number) {
