@@ -15,18 +15,19 @@ function browserStore(): Store | null {
 
 export const speaker = new Speaker(new Volumes(browserStore()));
 let director = new Director();
+type Watch = (seconds: number, clip: Cheer['clip']) => void;
 const crowd = new Crowd(Math.random);
-const watchers = new Set<(seconds: number) => void>();
+const watchers = new Set<Watch>();
 
 /** The watchers hear about it even with no sound, so the audience still moves on mute. */
 function cheer(cheer: Cheer | null) {
   if (!cheer) return;
   speaker.cheer(cheer);
-  watchers.forEach((watch) => watch(cheer.seconds));
+  watchers.forEach((watch) => watch(cheer.seconds, cheer.clip));
 }
 function settle() {
   speaker.stopCrowd();
-  watchers.forEach((watch) => watch(0));
+  watchers.forEach((watch) => watch(0, 'cheer'));
 }
 
 /** What the play scene tells the sound. Leave these calls out to keep a cat that plays by itself quiet. */
@@ -48,6 +49,7 @@ export const gameSound = {
   },
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf) {
     speaker.play(director.events(events, state, kindOf));
+    cheer(crowd.react(events, state));
   },
   frame(state: RoundState, kindOf: KindOf) {
     speaker.play(director.frame(state, kindOf));
@@ -61,8 +63,8 @@ export const gameSound = {
     if (id !== 'arena') settle();
     crowd.here = id === 'arena';
   },
-  /** Calls `watch` with how many seconds to cheer for, or 0 to settle at once. */
-  onCheer: (watch: (seconds: number) => void) => void watchers.add(watch),
+  /** Calls `watch` with how many seconds to cheer or gasp for, or 0 to settle at once. */
+  onCheer: (watch: Watch) => void watchers.add(watch),
   click: () => speaker.play([{ sound: 'click' }]),
   /** The landing page's clouds move, and one that bursts. */
   clouds: () => speaker.play([{ sound: 'swipe', rate: 0.55, volume: 0.9 }, { sound: 'swipe', rate: 0.45, delay: 0.32, volume: 0.7 }]),

@@ -43,9 +43,10 @@ An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood st
 
 ## The arena's audience
 
-The arena has a crowd that cheers as a new game starts, then at random moments 7 to 14 seconds apart, and claps for everyone at the end. The other places have none.
+The arena has a crowd that cheers as a new game starts, then at random moments 7 to 14 seconds apart, and claps for everyone at the end. It also cheers every fifth save in a row, every new mood and the finale, and gasps at a drop. The audience and both teams move to match. The other places have none.
 
-- `crowd.ts` picks the moments from the clock and chance alone, never from the cat, so a cheer gives nothing away.
+- `crowd.ts` follows the clock, chance and what has already happened, never what the cat is about to do, so a cheer gives nothing away.
+- The finale begins with a rumble, together with the aftershock.
 - The crowd drops to under half its volume whenever a trophy, the cat or a click makes a sound. It follows the effects volume.
 - A pause fades it out within a tenth of a second.
 - `gameSound.place(id)` says which place is on screen. `gameSound.onCheer(watch)` tells the picture how many seconds to move for, or 0 to settle, even when the sound is off.

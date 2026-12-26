@@ -38,7 +38,12 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
 | `cat_..._boss`, `cat_..._boss_eyes` | Boss Cat: red eyes, a crown and a spiked collar, on the same frames as the plain sheets |
 | `..._m2` to `..._m5` | every place, wall and shelf in the look of a tougher mood: evening, night, storm, red alert. Same size and holes. `src/art/places.ts` picks them |
-| `boss_shadow`, `mood_air` | the giant shadow behind Boss Cat (loom, finale) and rising sparks (few, many, finale). `src/art/stages.ts` has the positions |
+| `boss_aura` | the aura round Boss Cat, on the cat's own pivot: rise, burn, surge (finale), run_right, run_left |
+| `aftershock` | stones and dust, 240 wide and repeating: burst, dust |
+| `..._m6` | walls and desks in ruins, for the finale. The desk's surface stays level. `src/art/stages.ts` has the rest |
+| `mood_air` | rising sparks (few, many, finale) |
+
+![The final round: the aura, the places in ruins and the arena's people](../docs/pictures/final-round-art.png)
 
 ## Using it in Phaser
 
@@ -113,7 +118,7 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 
 ## Style lock
 
-One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 21 colours, all in `source/pixelkit.py`; red is for the exit button and the last ten seconds; gold is reserved for points and the Boss Cat trophy.
+One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 23 colours, all in `source/pixelkit.py`; red is for the exit button and the last ten seconds; gold is reserved for points and the Boss Cat trophy.
 
 `python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big.
 

@@ -4,8 +4,6 @@
   24,
   24
  ],
- "columns": 2,
- "rows": 1,
  "fps": 20,
  "pivot_pixels_from_top_left": [
   12,
@@ -26,7 +24,7 @@
  "meta": {
   "image": "fullscreen.png",
   "size": {
-   "w": 48,
+   "w": 64,
    "h": 24
   },
   "scale": "1",
@@ -47,6 +45,6 @@
  },
  "frames": [
   {"filename":"enter_0","frame":{"x":0,"y":0,"w":24,"h":24},"rotated":false,"trimmed":false,"sourceSize":{"w":24,"h":24},"spriteSourceSize":{"x":0,"y":0,"w":24,"h":24},"duration":50,"pivot":{"x":0.5,"y":0.5}},
-  {"filename":"leave_0","frame":{"x":24,"y":0,"w":24,"h":24},"rotated":false,"trimmed":false,"sourceSize":{"w":24,"h":24},"spriteSourceSize":{"x":0,"y":0,"w":24,"h":24},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+  {"filename":"leave_0","frame":{"x":25,"y":0,"w":24,"h":24},"rotated":false,"trimmed":false,"sourceSize":{"w":24,"h":24},"spriteSourceSize":{"x":0,"y":0,"w":24,"h":24},"duration":50,"pivot":{"x":0.5,"y":0.5}}
  ]
 }
