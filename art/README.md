@@ -1,0 +1,86 @@
+# Trophy Cat art set
+
+Status: Neil approved the cat and silver cup on 2026-12-27 (Manila). Everything else is matched to them and is waiting for Neil's look. All sheets and clips load and play in Phaser 4.3.0.
+
+Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loops and event frames. The three room layers are single pictures.
+
+| Files | Clips |
+|---|---|
+| `cat_right`, `cat_left` | idle (in `cat_right`), reach, hold, push, fake |
+| `cat_moods` | nap, wake, doze_off, doze, offended (false click), purr (gift), boss_rise, boss, arrive (landing after a run) |
+| `cat_tricks` | tail_right, tail_left, nap_push_right, nap_push_left, run_right, run_left |
+| `cat_..._eyes` | only the eyes, on exactly the same frames as the matching cat sheet, for lights off |
+| `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. Gold is only for Boss Cat |
+| `trophy_winged_paw`, `trophy_statue`, `trophy_grand_cup`, `trophy_cat_tree` | the same clips, taller and grander. Original cat ideas, not real event trophies |
+| `trophy_..._worn1` to `_worn4` | the same nine trophies after being dropped. See Dropped trophies |
+| `toy_mouse` | still, wiggle, tumble |
+| `clock` | tick, ring, tumble. The timer the cat can push off |
+| `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
+| `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
+| `panels` | white, blue, dark. Nine-slice, 8 pixel border |
+| `cursor` | up, down. The hot spot is the middle |
+| `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
+
+## Using it in Phaser
+
+Made for Phaser 4 (checked with 4.3.0, MIT licence). Every sheet's `.json` is a Phaser atlas with frame names, positions, durations and pivots, plus the clip, event and click data. `sheets.json` lists everything to load.
+
+- Game settings: `width: 480, height: 270, pixelArt: true, roundPixels: true`, and a whole-number zoom.
+- Copy `phaser/sprites.js` into the game. It loads the art, creates the clips and the letter fonts, and tells you when a trophy really leaves the shelf. The top of the file shows how.
+- Clips are named `sheet/clip`, such as `trophy_star/wobble`, because the trophies share clip names. Frames are named `clip_number`, such as `push_right_4`.
+- Pivots are applied for you. Place the cat with y on the shelf line. Place a trophy by its middle, 22 pixels above that line.
+- `panels` work with `this.add.nineslice` without extra numbers. For the letters, use `setLetterSpacing(-2)`.
+- Never scale or rotate a sprite in code. Use the drawn frames, so the pixels stay square.
+
+## Playing the clips
+
+- 20 frames a second.
+- Push: reach, hold (loop as long as the game wants), push. Bluff: reach, hold, fake. Fake nap: doze_off, doze (loop), nap_push, wake.
+- `trophy_leaves_shelf` in the JSON is the frame where a real fall starts. Open the click window there.
+- `tail_right` knocks off the trophy on the right while the cat looks left.
+- The target trophy stands 58 pixels left or right of the cat's pivot. The shelf's standing line is 1 pixel below the top of `room_3_shelf`; in the preview that is y = 166.
+- `tumble` is one clockwise turn in 16 steps. For a fall to the left, play it backwards. Pick the frame from the angle instead of rotating the sprite.
+- Running moves about 7 pixels a frame.
+- Lights off: darken everything, then draw the eyes sheet and any falling trophy on top at full brightness.
+
+## Dropped trophies
+
+A trophy that has never been dropped always uses its plain sheet. Count the drops of each trophy, and swap the sheet when it comes back to the shelf:
+
+| Drops | Sheet | Look |
+|---|---|---|
+| 0 | plain | clean |
+| 1 | `_worn1` | one plaster |
+| 2 | `_worn2` | two plasters and a crack |
+| 3 or 4 | `_worn3` | a longer crack and parcel tape |
+| 5 or more | `_worn4` | wrapped in gauze, even the base has a plaster |
+
+- `wornSheet(scene, 'trophy_star', drops)` in `phaser/sprites.js` gives the right sheet name. The limits are in `worn_from_drops` in the JSON.
+- Only a trophy that hits the floor counts. A saved trophy keeps the look it had.
+- Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: the proposed plan keeps them for the day, and only the gold cup starts clean every round.
+- The clips, pivots and click areas are the same at every stage.
+
+## Click areas
+
+The numbers are in `click_area` in each trophy's JSON, in game pixels from the pivot. They are the same for every trophy, so no award is harder to save than another.
+
+- Falling trophy: a circle, radius 36. It covers every pixel of every trophy at every angle, with at least 6 to spare.
+- Trail: also accept a click inside the same circle at any place the trophy was in the last 0.10 seconds.
+- Standing trophy (false click): a box 32 wide and 44 tall, smaller than most of the art, so grazing one costs nothing.
+- Test falling trophies first. If two overlap, take the nearest middle.
+- A miss within 60 pixels of a falling trophy is never a false click, even on top of its neighbour.
+- Hold a false click for 0.10 seconds before judging it. If that same trophy starts to fall in that time, ignore the click: no points and no penalty.
+- Clicks on empty space do nothing. The toy mouse uses radius 28 and the clock radius 36.
+- Do not use the sprite's outline or `pixelPerfect` input for clicks.
+
+`python source/click_check.py` compares these areas using pretend players. Those players are assumptions, so real playtests should confirm the numbers.
+
+## Style lock
+
+One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 19 colours, all in `source/pixelkit.py`; gold is reserved for points and the Boss Cat trophy.
+
+`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big.
+
+## Source and licence
+
+Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Neil's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. This work was done outside JetBrains tools, so it does not count toward the bonus story. The licence is whichever one the game repository uses.

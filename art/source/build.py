@@ -1,0 +1,324 @@
+"""Draws every frame, checks it, and writes the sheets. Run: python build.py"""
+import json, math, sys
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import fields, replace
+from pathlib import Path
+import numpy as np
+from PIL import Image
+import cat, extras, trophy
+from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
+from cat import Pose
+from pixelkit import C, RGBA
+
+OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
+FPS = 20
+TAU = math.tau
+ease = lambda q: q * q * (3 - 2 * q)
+NUM = [f.name for f in fields(Pose) if f.name not in ("eyes", "mouth", "side")]
+
+
+def play(keys, n, **fixed):
+    """keys: (frame, {pose values}). Numbers ease between keys, faces switch on the key."""
+    out, state, track = [], Pose(**fixed), []
+    for f, change in keys:
+        state = replace(state, **change)
+        track.append((f, state))
+    for i in range(n):
+        a = [k for k in track if k[0] <= i][-1]
+        later = [k for k in track if k[0] > i]
+        p = a[1]
+        if later:
+            q = ease((i - a[0]) / (later[0][0] - a[0]))
+            p = replace(p, **{k: getattr(p, k) + (getattr(later[0][1], k) - getattr(p, k)) * q for k in NUM})
+        out.append(p)
+    return out
+
+
+def idle():
+    n, out = 48, []
+    for i in range(n):
+        t = i / n
+        eyes = {30: "half", 31: "shut", 32: "shut", 33: "half"}.get(i, "open")
+        twitch = {9: .25, 10: .5, 11: .15, 12: .4, 13: .1}.get(i, 0)
+        look = ease(min(1, max(0, (i - 14) / 3))) * (1 - ease(min(1, max(0, (i - 31) / 2))))
+        out.append(Pose(tail=TAU * t, breath=math.sin(TAU * t * 2), squash=0.012 * math.sin(TAU * t * 2 + 2.6),
+                        head_x=0.7 * math.sin(TAU * t), ear_r=twitch, eyes=eyes, look_x=-2 * look))
+    return out
+
+
+def reach(s):
+    return play([(0, {}), (2, dict(look_x=2 * s, head_x=s, squash=.05, tail_side=s if s > 0 else .45)),
+                 (4, dict(eyes="stare", mouth="flat", look_x=2 * s, squash=.06, reach=.35, lift=5, tail_side=s, tail_amp=.6)),
+                 (7, dict(reach=1.05, lift=2, lean=4 * s, squash=-.02, head_x=2 * s)),
+                 (9, dict(reach=1.0, lift=0, lean=3.4 * s))], 10, side=s)
+
+
+def touch(s):
+    """Same pose as the last frame of reach."""
+    return dict(side=s, eyes="stare", mouth="flat", look_x=2 * s, reach=1.0, lean=3.4 * s, head_x=2 * s,
+                squash=-.02, tail_side=s, tail_amp=.6)
+
+
+def hold(s):
+    n = 24
+    out = []
+    for i in range(n):
+        t = i / n
+        look = {True: 0.0, False: 2.0 * s}[6 <= i < 20]        # it turns to stare at the player
+        out.append(replace(Pose(**touch(s)), look_x=look, tail=TAU * t, reach=1 + .035 * math.sin(TAU * t * 3),
+                           breath=math.sin(TAU * t), tilt=.05 * s * math.sin(math.pi * t) ** 2))
+    return out
+
+
+def push(s):
+    return play([(0, {}), (2, dict(reach=.72, lean=-1.5 * s, squash=.05, look_x=2 * s, eyes="cross", tail_amp=.6)),
+                 (4, dict(reach=1.5, lean=9 * s, squash=-.04, head_x=4 * s, tail_amp=1.6, tail=1.2)),
+                 (6, dict(reach=1.42, lean=8 * s, eyes="open", look_y=2, mouth="o", ear_l=.25, ear_r=.25, tail=2.2)),
+                 (11, dict(look_y=3, tail=4.0)),
+                 (15, dict(reach=.3, lift=3, lean=1 * s, head_x=0, squash=.05, look_y=0, ear_l=0, ear_r=0, mouth="smirk", eyes="glad",
+                           look_x=0, tail_amp=1.3, tail_side=s if s > 0 else -.3)),
+                 (17, dict(reach=0, lift=0, lean=0, squash=.07, tilt=.05 * s, tail_side=1)),
+                 (19, dict(squash=-.015)), (24, dict(squash=0, tilt=0, tail=TAU, tail_amp=1.0)),
+                 (25, dict(mouth="calm", eyes="half"))], 26, **touch(s))
+
+
+def fake(s):
+    return play([(0, {}), (2, dict(reach=.6, lift=4, lean=-2 * s, squash=.03, look_x=0)),
+                 (4, dict(reach=0, lift=0, lean=0, head_x=0, squash=.07, eyes="smug", mouth="smirk", tail_side=s if s > 0 else -.2,
+                          tail=1.4, tail_amp=1.4)),
+                 (6, dict(squash=-.02, tilt=.09 * s, tail_side=1)), (8, dict(squash=0, tilt=.1 * s, tail=2.8)),
+                 (18, dict(tail=5.4, tilt=.1 * s)), (21, dict(eyes="half", mouth="calm", tilt=0, tail=TAU, tail_amp=1.0))],
+                22, **touch(s))
+
+
+# ---------- moods: one sheet, faces the player ----------
+ASLEEP = dict(squash=.27, head_y=6, eyes="shut", tail_curl=.75, tail_amp=.5)
+DOZE = dict(squash=.10, head_y=4, eyes="shut", tail_amp=.6)
+
+
+def nap():
+    return [Pose(**{**ASLEEP, "squash": .27 + .022 * math.sin(TAU * i / 40), "head_y": 6 - .9 * math.sin(TAU * i / 40 - .5)},
+                 tail=TAU * i / 40, ear_l={25: .4, 26: .6, 27: .2}.get(i, 0)) for i in range(40)]
+
+
+def wake():
+    return play([(0, {}), (3, dict(squash=.31, eyes="half")), (6, dict(squash=-.07, head_y=-2, eyes="open", mouth="o", tail_curl=1.0)),
+                 (9, dict(squash=.05, head_y=0, eyes="shut", mouth="calm")), (10, dict(eyes="open")), (11, dict(squash=-.015, tail_amp=1.0)),
+                 (13, dict(squash=0, tail=TAU))], 14, **ASLEEP)
+
+
+def doze_off():
+    return play([(0, dict(eyes="half")), (4, dict(squash=.05, head_y=2)), (6, dict(eyes="shut", head_y=5)), (8, dict(head_y=1, eyes="half")),
+                 (11, dict(DOZE))], 12)
+
+
+def doze():
+    return [Pose(**{**DOZE, "head_y": 4 + .9 * math.sin(TAU * i / 24), "squash": .10 + .014 * math.sin(TAU * i / 24 + .6)}, tail=TAU * i / 24)
+            for i in range(24)]
+
+
+def offended():
+    """A false click: it cannot believe you."""
+    return play([(0, dict(eyes="stare", mouth="o")), (2, dict(squash=-.07, ear_l=.2, ear_r=.2, head_y=-2)),
+                 (4, dict(squash=.05, head_y=1, eyes="cross", mouth="flat", ear_l=.85, ear_r=.85, tail_amp=1.6)),
+                 (7, dict(squash=0, tilt=-.08, tail=2.4)), (15, dict(tail=5.0, tilt=-.08, look_x=0)),
+                 (17, dict(eyes="half", look_x=-2)), (20, dict(ear_l=0, ear_r=0, tilt=0, look_x=0, head_y=0, tail=TAU, tail_amp=1.0, mouth="calm"))], 21)
+
+
+def purr():
+    return [Pose(eyes="glad", squash=.04 + .012 * math.sin(TAU * i / 8), head_x=1.6 * math.sin(TAU * i / 32), tilt=.09 * math.sin(TAU * i / 32),
+                 tail=TAU * i / 32, tail_amp=1.4, ear_l=.12, ear_r=.12) for i in range(32)]
+
+
+def boss_rise():
+    return play([(0, dict(eyes="half")), (4, dict(squash=.12, eyes="shut", ear_l=.5, ear_r=.5)),
+                 (7, dict(squash=-.10, eyes="stare", fluff=1, tail_lift=.55, tail_curl=.4, ear_l=.1, ear_r=.1, head_y=-2)),
+                 (9, dict(squash=.05, eyes="cross", mouth="smirk", head_y=0)), (11, dict(BOSS))], 12)
+
+
+BOSS = dict(eyes="cross", mouth="smirk", ear_l=.35, ear_r=.35, tail_lift=.45, tail_curl=.45, fluff=.8, tail_amp=1.3, squash=0, head_y=0)
+
+
+def boss():
+    return [Pose(**BOSS, tail=TAU * i / 24, breath=math.sin(TAU * i / 24), head_x=1.2 * math.sin(TAU * i / 24), look_x=round(1.6 * math.sin(TAU * i / 24)))
+            for i in range(24)]
+
+
+def arrive():
+    return play([(0, dict(squash=-.08, ear_l=.5, ear_r=.5)), (2, dict(squash=.18, head_y=2)), (4, dict(squash=-.05, head_y=0, ear_l=0, ear_r=0)),
+                 (6, dict(squash=.02)), (7, dict(squash=0))], 8)
+
+
+# ---------- tricks that have a side ----------
+def tail_sweep(s):
+    """Looks one way while the tail knocks a trophy off on side s."""
+    t = -s                                             # tail_side: 1 is the left
+    return play([(0, {}), (3, dict(tail_side=t, look_x=-2 * s, head_x=-2 * s, tilt=-.05 * s)),
+                 (7, dict(tail_lift=.95, tail_curl=.5, squash=.05, lean=-2 * s, eyes="open")),
+                 (10, dict(tail_lift=1.05, tail_curl=.5)),
+                 (12, dict(tail_lift=.05, tail_curl=0, tail_amp=0, squash=-.03, lean=-4 * s)),
+                 (14, dict(tail_lift=.12, tail_curl=.1, eyes="smug", mouth="smirk")),
+                 (18, dict(tail_curl=.8, tail_lift=0, tail_amp=1.0, lean=0, squash=0)),
+                 (22, dict(tail_side=1 if t > 0 else -.2, look_x=0, head_x=0)), (24, dict(tail_side=1, tilt=0)),
+                 (25, dict(eyes="half", mouth="calm", tail_curl=1))], 26)
+
+
+def nap_push(s):
+    """Still asleep, says the face. The paw disagrees."""
+    return play([(0, {}), (3, dict(reach=.35, lift=4)), (8, dict(reach=1.0, lift=0, lean=2 * s)), (11, dict(reach=.85)),
+                 (13, dict(reach=1.5, lean=6 * s, squash=.04)), (16, dict(eyes="half", look_x=2 * s)), (18, dict(eyes="shut", look_x=0)),
+                 (22, dict(reach=0, lean=0, squash=.10, tail=TAU))], 23, side=s, **DOZE)
+
+
+def run(d):
+    return [("run", i / 10, d) for i in range(10)]
+
+
+# ---------- trophies and objects ----------
+def trophies(kind, worn):
+    k = dict(kind=kind, worn=worn)
+    tall = kind in trophy.GRAND          # no room to hop inside the cell, the game moves them instead
+    clips = {"still": [trophy.draw(**k)]}
+    clips["wobble"] = []
+    for i in range(12):
+        a = .15 * math.sin(TAU * i / 12)
+        clips["wobble"].append(trophy.draw(a, foot=1 if a > 0 else -1, **k) if abs(a) > 1e-6 else trophy.draw(**k))
+    clips["tumble"] = [trophy.draw(TAU * i / 16, **k) for i in range(16)]
+    clips["saved"] = []
+    pop = [(.0, 0, True), (-.09, 2, True), (-.07, 4, False), (.03, 5, False), (.12, 2, False), (.05, 0, False), (-.03, 0, False), (0, 0, False),
+           (0, 0, False), (0, 0, False)]
+    spots = [(8, 18, 0), (55, 12, 1), (56, 41, 2), (9, 44, 3)]
+    for i, (sq, up, fl) in enumerate(pop):
+        cv = trophy.draw(squash=sq if sq > 0 or not tall else sq * .3, rise=0 if tall else up, flash=fl, **k)
+        for x, y, d in spots:
+            r = {0: 1, 1: 3, 2: 5, 3: 3, 4: 1, 5: 0}.get(i - d)
+            if r is not None:
+                trophy.star(cv, x, y, r)
+        clips["saved"].append(cv)
+    clips["broken"] = trophy.shatter(kind, worn=worn)
+    return clips
+
+
+def sheet(name, clips, w, h, cols, pivot, extra):
+    frames = [(k, i, cv) for k, v in clips.items() for i, cv in enumerate(v)]
+    rows = -(-len(frames) // cols)
+    im = Image.new("RGBA", (cols * w, rows * h))
+    meta = {"image": f"{name}.png", "cell": [w, h], "columns": cols, "rows": rows, "fps": FPS,
+            "pivot_pixels_from_top_left": pivot, "clips": {}}
+    if "trophy_x" in extra:
+        meta["trophy_pivot_offset_x"] = extra["trophy_x"]   # where the pushed trophy should stand, from the cat pivot
+    bad = []
+    for n, (k, i, cv) in enumerate(frames):
+        edge = cv.px[0].any() or cv.px[-1].any() or cv.px[:, 0].any() or cv.px[:, -1].any()
+        if edge and not extra.get("to_edge"):
+            bad.append(f"{name}: {k} {i} touches the cell edge")
+        im.paste(cv.image(), (n % cols * w, n // cols * h))
+        c = meta["clips"].setdefault(k, {"first": n, "frames": 0, "loop": k in extra["loops"]})
+        c["frames"] += 1
+        if k in extra.get("events", {}):
+            c["events"] = extra["events"][k]
+    for key in ("same_frames_as", "order", "nine_slice_border", "click_area", "worn_level", "worn_from_drops"):
+        if key in extra:
+            meta[key] = extra[key]
+    for k in extra["loops"]:                        # a loop's last step must be no bigger than its other steps
+        px = [c.px for c in clips[k]]
+        steps = [int((p != q).sum()) for p, q in zip(px, px[1:] + px[:1])]
+        if steps[-1] > 1.35 * max(steps[:-1]) + 12:
+            bad.append(f"{name}: {k} jumps when it loops ({steps[-1]} against {max(steps[:-1])})")
+    if im.width > 2048 or im.height > 2048:
+        bad.append(f"{name}: larger than 2048")
+    a = np.array(im)
+    used = {tuple(c) for c in a.reshape(-1, 4)}
+    allowed = {tuple(c) for c in RGBA}
+    if used - allowed:
+        bad.append(f"{name}: {len(used - allowed)} colours are not in the palette")
+    im.save(OUT / f"{name}.png")
+    # Phaser atlas: named frames with positions, durations and pivots. The clip data travels in the same file.
+    atlas = []
+    for n, (k, i, _) in enumerate(frames):
+        f = {"filename": f"{k}_{i}", "frame": {"x": n % cols * w, "y": n // cols * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
+             "sourceSize": {"w": w, "h": h}, "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h},
+             "duration": 1000 // FPS, "pivot": {"x": pivot[0] / w, "y": pivot[1] / h}}
+        if "nine_slice_border" in extra:
+            b = extra["nine_slice_border"]
+            f["scale9Borders"] = {"x": b, "y": b, "w": w - 2 * b, "h": h - 2 * b}
+        atlas.append(f)
+    tags = [{"name": k, "from": c["first"], "to": c["first"] + c["frames"] - 1, "direction": "forward"} for k, c in meta["clips"].items()]
+    head = json.dumps({**meta, "meta": {"image": f"{name}.png", "size": {"w": im.width, "h": im.height}, "scale": "1", "frameTags": tags}}, indent=1)
+    rows_text = ",\n  ".join(json.dumps(f, separators=(",", ":")) for f in atlas)
+    (OUT / f"{name}.json").write_text(head[:-2] + ',\n "frames": [\n  ' + rows_text + "\n ]\n}\n")
+    print(name, im.size, len(frames), "frames,", len(used) - 1, "colours,", "OK" if not bad else bad)
+    return bad
+
+
+def pose_frame(p):
+    return cat.draw_run(p[1], p[2]) if isinstance(p, tuple) else cat.draw(p)
+
+
+def cat_sheet(name, poses, loops, events=None, **more):
+    frames = {k: [pose_frame(p) for p in v] for k, v in poses.items()}
+    extra = {"loops": loops, "events": events or {}, **more}
+    bad = sheet(name, frames, cat.W, cat.H, 12, [cat.CX, cat.BASE], extra)
+    for cv in (c for v in frames.values() for c in v):
+        cv.px = cv.eyes
+        if not (cv.px == C["blue"]).any():          # closed eyes: both lids glow the same
+            cv.px[cv.px > 0] = C["sky"]
+    return bad + sheet(name + "_eyes", frames, cat.W, cat.H, 12, [cat.CX, cat.BASE], {**extra, "same_frames_as": name})
+
+
+def job(which):
+    if which in ("cat_right", "cat_left"):
+        tag, s = which[4:], 1 if which == "cat_right" else -1
+        poses = {"idle": idle()} if s > 0 else {}
+        for fn in (reach, hold, push, fake):
+            poses[f"{fn.__name__}_{tag}"] = fn(s)
+        return cat_sheet(which, poses, (["idle"] if s > 0 else []) + [f"hold_{tag}"], {f"push_{tag}": {"trophy_leaves_shelf": 4}}, trophy_x=58 * s)
+    if which == "cat_moods":
+        poses = {f.__name__: f() for f in (nap, wake, doze_off, doze, offended, purr, boss_rise, boss, arrive)}
+        return cat_sheet(which, poses, ["nap", "doze", "purr", "boss"])
+    if which == "cat_tricks":
+        poses, ev = {}, {}
+        for tag, s in (("right", 1), ("left", -1)):
+            poses[f"tail_{tag}"], ev[f"tail_{tag}"] = tail_sweep(s), {"trophy_leaves_shelf": 12}
+            poses[f"nap_push_{tag}"], ev[f"nap_push_{tag}"] = nap_push(s), {"trophy_leaves_shelf": 13}
+        for tag, s in (("right", 1), ("left", -1)):
+            poses[f"run_{tag}"] = run(s)
+        return cat_sheet(which, poses, ["run_right", "run_left"], ev)
+    if which.startswith("trophy_"):
+        base, _, level = which.partition("_worn")
+        kind, worn = KINDS[base], int(level or 0)
+        return sheet(which, trophies(kind, worn), 64, 64, 10, list(trophy.PIVOT),
+                     {"loops": ["wobble", "tumble"], "click_area": CLICK, "worn_level": worn, "worn_from_drops": trophy.WORN_FROM})
+    if which == "objects":
+        bad = sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
+                                  "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
+        bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, 0, i + 1) for i in range(4)],
+                               "tumble": [extras.clock(TAU * i / 16) for i in range(16)]}, 64, 64, 10, [32, 32], {"loops": ["tick", "ring", "tumble"], "click_area": {"catch_circle_radius": CATCH_RADIUS}})
+        bad += sheet("effects", extras.effects(), 48, 48, 12, [24, 24], {"loops": ["zzz", "huff"]})
+        bad += sheet("letters", {"ink": extras.letters("ink"), "white": extras.letters("white")}, 8, 10, len(extras.LETTERS), [0, 10],
+                     {"loops": [], "order": "".join(extras.LETTERS)})
+        bad += sheet("panels", {"white": [extras.panel("white", "shade")], "blue": [extras.panel("blue", "blue_dk")], "dark": [extras.panel("coal", "ink")]},
+                     24, 24, 3, [12, 12], {"loops": [], "nine_slice_border": 8, "to_edge": True})
+        return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
+    if which == "room":
+        for n, cv in (("room_1_sky", extras.sky()), ("room_2_wall", extras.room()), ("room_3_shelf", extras.shelf())):
+            cv.image().save(OUT / f"{n}.png")
+        bad = sheet("clouds", {"small": [extras.cloud(0)], "large": [extras.cloud(1)]}, 64, 32, 2, [32, 16], {"loops": []})
+        return bad + sheet("bunting", {"sway": [extras.bunting(i, 24) for i in range(24)]}, 480, 32, 4, [0, 0], {"loops": ["sway"], "to_edge": True})
+
+
+# The same for every trophy, so no award is harder to save than another. Pixels, measured from the pivot.
+CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "early_click_ignored_seconds": EARLY,
+         "near_miss_forgiven_radius": NEAR_MISS,
+         "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
+KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
+         "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in ("", "_worn1", "_worn2", "_worn3", "_worn4")] + ["objects", "room"]
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor() as pool:
+        problems = [b for r in pool.map(job, JOBS) for b in r]
+    names = sorted(p.stem for p in OUT.glob("*.json") if p.stem != "sheets")
+    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf"]}, indent=1) + "\n")
+    print(f"{len(problems)} problems", *problems, sep="\n  ")
+    sys.exit(1 if problems else 0)

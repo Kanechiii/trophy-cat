@@ -1,0 +1,56 @@
+# Trophy Cat design
+
+These are working choices. Numbers marked * are first guesses that playtests should change.
+
+## The idea
+
+A cat walks along a shelf, looks you in the eye and pushes a trophy off. **Click a trophy only when it falls.** Everything else is the cat trying to make you break that rule. Every player wins a trophy, and it joins the shelf for later players to save.
+
+It must work for one person or a whole queue, need no gaming knowledge or tutorial, and stay comfortable for shy players: no talking, typing or public failure.
+
+## A round
+
+1. The cat naps. "Save the trophies. Don't trust the cat." Click to start.
+2. The first push is slow and obvious, so it teaches the rule.
+3. The round lasts 45 seconds. Reaching Boss Cat adds 15 seconds once, so 60 is the longest possible.
+4. Results: a silly award, points, trophies saved, bluffs resisted and typical reaction time.
+5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
+
+## Moods
+
+The mood follows the score and never drops during a round.
+
+| Mood | From score* | Points | Fall time* | What is new |
+| --- | --- | --- | --- | --- |
+| Curious | 0 | x1 | 1.50 s | Single pushes |
+| Cheeky | 500 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift |
+| Scheming | 1,500 | x3 | 1.05 s | The room dims, tail sweeps, fake naps, the clock can fall |
+| Zoomies | 3,500 | x4 | 0.95 s | The cat runs the shelf and drops up to three |
+| Boss Cat | 6,000 | x5 | 0.90 s | 15 more seconds and a golden trophy worth double |
+
+The room dims slowly and never flashes. Falling trophies and the cat's eyes stay bright.
+
+## Scoring
+
+- Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
+- Toy mouse: 150 x mood. Falling clock: 100 x mood. If the clock lands, the timer is hidden for 5 seconds.
+- A false click ends the streak. It never takes points away.
+- A trophy that lands ends the streak and comes back more battered.
+
+Click areas are in [art/README.md](../art/README.md#click-areas).
+
+## The shelf
+
+- Seven trophies stand on the shelf, chosen from everyone who played today. The newest player's trophy is always one of them.
+- Each trophy remembers how many saves it has survived and how often it was dropped. The gold one starts clean every round.
+- *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it.
+- Sample trophies fill an empty shelf and are labelled as samples.
+- A second window shows the cat and Today's Shelf to the crowd.
+
+## Look
+
+480 x 270 pixels, whole-number zoom, 19 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
+
+## Not included
+
+Logins, online play, a camera, microphones, phones, real players' likenesses, betting or chance-based prizes.

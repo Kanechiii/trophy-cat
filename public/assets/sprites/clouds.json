@@ -1,0 +1,52 @@
+{
+ "image": "clouds.png",
+ "cell": [
+  64,
+  32
+ ],
+ "columns": 2,
+ "rows": 1,
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  32,
+  16
+ ],
+ "clips": {
+  "small": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  },
+  "large": {
+   "first": 1,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "clouds.png",
+  "size": {
+   "w": 128,
+   "h": 32
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "small",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   },
+   {
+    "name": "large",
+    "from": 1,
+    "to": 1,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"small_0","frame":{"x":0,"y":0,"w":64,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":64,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"large_0","frame":{"x":64,"y":0,"w":64,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":64,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}
