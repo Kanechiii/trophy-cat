@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Round, type RoundEvent, type RoundState } from '../src/game/round';
+import { SLOTS } from '../src/game/screen';
+import type { CatClip } from '../src/game/tricks';
+import { Director, TROPHY_SOUND } from '../src/sound/director';
+
+const kinds = ['trophy_silver_cup', 'trophy_yarn', 'trophy_statue', 'trophy_cat_tree', 'trophy_star', 'trophy_fish', 'trophy_grand_cup'];
+const kind = (id: number) => kinds[id]!;
+const fresh = (): RoundState => new Round(1).state;
+const heard = (event: RoundEvent, state = fresh()) => new Director().events([event], state, kind).map((c) => c.sound);
+const save = (id: number, close = false): RoundEvent => ({ kind: 'save', id, points: 100, x: SLOTS[id]!, y: 190, close });
+
+describe('trophies', () => {
+  it('sound like what they are made of when they are dropped and caught', () => {
+    expect(heard({ kind: 'drop', id: 0 })).toContain('drop_metal');
+    expect(heard({ kind: 'drop', id: 1 })).toContain('drop_soft');
+    expect(heard({ kind: 'drop', id: 2 })).toContain('drop_stone');
+    expect(heard({ kind: 'drop', id: 3 })).toContain('drop_wood');
+    expect(heard(save(3))).toContain('catch_wood');
+  });
+
+  it('use metal for a trophy nobody has listed yet, and the gold cup for a gold one', () => {
+    const director = new Director();
+    expect(director.events([{ kind: 'drop', id: 0 }], fresh(), () => 'trophy_brand_new').map((c) => c.sound)).toContain('drop_metal');
+    const state = fresh();
+    state.trophies[1]!.gold = true;
+    expect(heard({ kind: 'drop', id: 1 }, state)).toContain('drop_gold');
+  });
+
+  it('slide off when pushed and swish when the tail knocks them', () => {
+    const state = fresh();
+    state.cat.clip = 'push_right';
+    expect(heard({ kind: 'fall', id: 0 }, state)).toEqual(expect.arrayContaining(['slide', 'fall']));
+    state.cat.clip = 'tail_left';
+    expect(heard({ kind: 'fall', id: 0 }, state)).toEqual(expect.arrayContaining(['swipe', 'fall']));
+  });
+
+  it('ring higher as the streak grows, then stop climbing', () => {
+    const rate = (streak: number) => {
+      const state = fresh();
+      state.streak = streak;
+      return new Director().events([save(0)], state, kind).find((c) => c.sound === 'blip')!.rate!;
+    };
+    expect(rate(2)).toBeGreaterThan(rate(1));
+    expect(rate(50)).toBe(rate(90));
+  });
+
+  it('come from the side of the screen they are on', () => {
+    const pan = (id: number) => new Director().events([{ kind: 'drop', id }], fresh(), kind)[0]!.pan!;
+    expect(pan(0)).toBeLessThan(0);
+    expect(pan(3)).toBeCloseTo(0);
+    expect(pan(6)).toBeGreaterThan(0);
+  });
+
+  it('knock on the shelf when they are put back', () => {
+    const director = new Director();
+    const state = fresh();
+    director.frame(state, kind);
+    state.trophies[2]!.phase = 'back';
+    expect(director.frame(state, kind)).toEqual([]);
+    state.trophies[2]!.phase = 'standing';
+    expect(director.frame(state, kind).map((c) => c.sound)).toEqual(['set_stone']);
+  });
+});
+
+describe('the cat', () => {
+  const during = (clip: CatClip, change: (s: RoundState) => void = () => {}) => {
+    const director = new Director();
+    const state = fresh();
+    director.frame(state, kind);
+    state.cat = { ...state.cat, clip, time: 0, beat: state.cat.beat + 1 };
+    change(state);
+    return director.frame(state, kind).map((c) => c.sound);
+  };
+
+  it('has its own voice for each mood', () => {
+    const voices = [1, 2, 3, 4].map((mood) => heard({ kind: 'mood', mood }).filter((s) => s !== 'rise').join());
+    expect(new Set(voices).size).toBe(4);
+    expect(voices.every(Boolean)).toBe(true);
+  });
+
+  it('huffs at a false click, chirps after a bluff and purrs with a gift', () => {
+    expect(heard({ kind: 'false', id: 0 })).toEqual(expect.arrayContaining(['tap', 'huff']));
+    expect(heard({ kind: 'bluff' })).toEqual(['chirp']);
+    expect(during('purr')).toEqual(['purr']);
+    expect(during('doze')).toEqual(['snore']);
+  });
+
+  it('gives nothing away: a push and a bluff sound the same until the trophy falls', () => {
+    expect(during('push_right')).toEqual(during('fake_right'));
+    expect(during('hold_right')).toEqual(['wobble_metal']); // from slot 3 it touches slot 4, the star
+  });
+
+  it('patters as it runs, by distance and not by frame', () => {
+    const steps = (frames: number) => {
+      const director = new Director();
+      const state = fresh();
+      state.cat.clip = 'run_right';
+      state.cat.x = 100;
+      let count = 0;
+      for (let i = 0; i <= frames; i++) {
+        state.cat.x = 100 + (240 * i) / frames;
+        count += director.frame(state, kind).filter((c) => c.sound === 'paw').length;
+      }
+      return count;
+    };
+    expect(steps(30)).toBeGreaterThan(5);
+    expect(Math.abs(steps(30) - steps(120))).toBeLessThanOrEqual(1);
+  });
+});
+
+it('ticks once a second in the last ten, but not after the clock is knocked down', () => {
+  const ticks = (phase: 'ticking' | 'gone') => {
+    const director = new Director();
+    const state = fresh();
+    state.clock.phase = phase;
+    let count = 0;
+    for (let left = 12; left > 0; left -= 0.05) {
+      state.left = left;
+      count += director.frame(state, kind).filter((c) => c.sound === 'tick').length;
+    }
+    return count;
+  };
+  expect(ticks('ticking')).toBe(10);
+  expect(ticks('gone')).toBe(0);
+});
+
+it('has a sound for every kind of event a whole round makes', () => {
+  const director = new Director();
+  const round = new Round(5);
+  const silent = new Set<string>();
+  while (!round.state.over) {
+    for (const e of round.step(0.016)) if (!director.events([e], round.state, kind).length) silent.add(e.kind);
+    const t = round.state.trophies.find((x) => x.phase === 'falling' && x.time > 0.3);
+    if (t) for (const e of round.click(t.x, t.y)) if (!director.events([e], round.state, kind).length) silent.add(e.kind);
+    director.frame(round.state, kind);
+  }
+  expect(round.state.saved).toBeGreaterThan(5);
+  expect([...silent]).toEqual(['trick']);
+});
+
+it('lists a material for every trophy in the art', () => {
+  const { sheets } = JSON.parse(readFileSync('public/assets/sprites/sheets.json', 'utf8')) as { sheets: string[] };
+  const trophies = sheets.filter((s) => /^trophy_/.test(s) && !/_worn\d$/.test(s));
+  expect(Object.keys(TROPHY_SOUND).sort()).toEqual(trophies.sort());
+});

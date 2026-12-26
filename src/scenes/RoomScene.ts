@@ -21,6 +21,7 @@ export class RoomScene extends Phaser.Scene {
     this.add.sprite(0, 0, 'bunting').play('bunting/sway');
     this.add.image(20, SHELF_Y - 1, 'room_3_shelf').setOrigin(0);
     this.scene.launch('play');
+    this.scene.launch('sound');
   }
 
   override update(_time: number, delta: number) {

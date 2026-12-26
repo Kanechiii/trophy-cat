@@ -10,6 +10,7 @@ import type { CatClip } from '../game/tricks';
 import { showProblem } from '../problem';
 import { Recovery } from '../recovery';
 import { askToClear } from '../staff';
+import { gameSound } from '../sound';
 
 const GOLD = 'trophy_gold_cup';
 const MOOD_LINES = ['', 'NOW IT BLUFFS!', 'WATCH THE DARK!', 'IT WILL NOT SIT STILL!', '+15 SECONDS. GUARD THE GOLD!'];
@@ -60,6 +61,7 @@ export class PlayScene extends Phaser.Scene {
   private entries: Entry[] = [];
   /** The name tag that visits the trophies while the cat naps. */
   private tag: { box: Phaser.GameObjects.Container; at: number } | null = null;
+  private readonly kindOf = (id: number) => this.entries[id]!.trophy;
   private gold: { id: number; dropsBefore: number } | null = null;
   private savedFrom: number[] = [];
   private lastPhase: Trophy['phase'][] = [];
@@ -157,8 +159,14 @@ export class PlayScene extends Phaser.Scene {
 
   private press(x: number, y: number) {
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
-    else if (this.mode === 'round') this.show(this.round.click(x, y));
-    else if (this.modeTime >= RESULT_LOCK) this.nap();
+    else if (this.mode === 'round') {
+      const events = this.round.click(x, y);
+      if (!events.length) gameSound.click();
+      this.show(events);
+    } else if (this.modeTime >= RESULT_LOCK) {
+      gameSound.click();
+      this.nap();
+    }
   }
 
   // ---- the four modes ----
@@ -166,6 +174,7 @@ export class PlayScene extends Phaser.Scene {
   private nap() {
     this.mode = 'nap';
     this.modeTime = 0;
+    gameSound.nap();
     this.result?.destroy();
     this.result = null;
     this.setDarkness(0);
@@ -184,6 +193,7 @@ export class PlayScene extends Phaser.Scene {
 
   private begin() {
     this.start('round', 0);
+    gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
     this.say('CLICK ONLY WHEN ONE FALLS', undefined, 3.2);
     this.draw(0);
@@ -241,6 +251,7 @@ export class PlayScene extends Phaser.Scene {
   private finish() {
     this.mode = 'result';
     this.modeTime = 0;
+    gameSound.finish();
     const { state } = this.round;
     for (const t of state.trophies) {
       const dropsHere = this.gold?.id === t.id ? this.gold.dropsBefore : t.drops;
@@ -339,6 +350,7 @@ export class PlayScene extends Phaser.Scene {
   private draw(seconds: number) {
     const { state } = this.round;
     this.drawCat(seconds);
+    if (this.mode === 'round') gameSound.frame(state, this.kindOf);
     state.trophies.forEach((t) => this.drawTrophy(t));
 
     const { mouse, clock } = state;
@@ -441,6 +453,7 @@ export class PlayScene extends Phaser.Scene {
 
   private show(events: RoundEvent[]) {
     const { state } = this.round;
+    if (events.length && this.mode === 'round') gameSound.events(events, state, this.kindOf);
     for (const e of events) {
       if (e.kind === 'fall') {
         // The first two falls spell it out. After that, a "!" is enough, with or without sound.

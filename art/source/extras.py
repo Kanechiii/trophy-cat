@@ -187,6 +187,22 @@ def panel(face, shade):
     return cv
 
 
+SPEAKER = ["....#...", "...##...", "..###...", "#####...", "#####...", "#####...", "..###...", "...##...", "....#..."]
+WAVES = {
+    "on": ["....b.", ".b...b", "..b..b", "..b..b", "..b..b", ".b...b", "....b."],
+    "off": ["......", "s...s.", ".s.s..", "..s...", ".s.s..", "s...s.", "......"],
+}
+
+
+def sound_button(waves):
+    """The volume button: the white panel with a speaker on it."""
+    cv = panel("white", "shade")
+    key = {"#": "ink", "b": "blue_dk", "s": "slate"}
+    cv.stamp(SPEAKER, 5, 6, key)
+    cv.stamp(WAVES[waves], 12, 7, key)
+    return cv
+
+
 def cursor(down):
     cv = Canvas(32, 32)
     r = 8 if down else 10
