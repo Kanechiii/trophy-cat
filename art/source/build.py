@@ -299,6 +299,7 @@ def job(which):
                      {"loops": [], "order": "".join(extras.LETTERS)})
         bad += sheet("panels", {"white": [extras.panel("white", "shade")], "blue": [extras.panel("blue", "blue_dk")], "dark": [extras.panel("coal", "ink")]},
                      24, 24, 3, [12, 12], {"loops": [], "nine_slice_border": 8, "to_edge": True})
+        bad += sheet("sound", {w: [extras.sound_button(w)] for w in ("on", "off")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
     if which == "room":
         for n, cv in (("room_1_sky", extras.sky()), ("room_2_wall", extras.room()), ("room_3_shelf", extras.shelf())):

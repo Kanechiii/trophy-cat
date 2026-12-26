@@ -18,6 +18,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
 | `panels` | white, blue, dark. Nine-slice, 8 pixel border |
+| `sound` | on, off. The volume button |
 | `cursor` | up, down. The hot spot is the middle |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
 

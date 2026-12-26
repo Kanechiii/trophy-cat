@@ -1,0 +1,36 @@
+import { MOODS } from '../src/game/score';
+import { SOUNDS, type SoundName } from '../src/sound/effects';
+import { speaker, startSound } from '../src/sound';
+import { LEVELS, type Level } from '../src/sound/song';
+
+const names = Object.keys(SOUNDS) as SoundName[];
+const starting = (...words: string[]) => names.filter((name) => words.some((word) => name.startsWith(`${word}_`)));
+const cat: SoundName[] = ['yawn', 'mew', 'sly', 'yowl', 'boss', 'chirp', 'huff', 'purr', 'snore', 'paw'];
+const trophies = [...starting('drop', 'catch', 'set', 'wobble'), 'slide', 'swipe', 'fall'] as SoundName[];
+const rest = names.filter((name) => !cat.includes(name) && !trophies.includes(name));
+
+const main = document.querySelector('main')!;
+function group(title: string, buttons: HTMLButtonElement[]) {
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const row = document.createElement('div');
+  row.append(...buttons);
+  main.append(heading, row);
+}
+function button(label: string, press: (self: HTMLButtonElement) => void) {
+  const self = document.createElement('button');
+  self.textContent = label;
+  self.addEventListener('click', () => press(self));
+  return self;
+}
+
+const levels: [Level, string][] = [['nap', 'Nap'], ...Array.from({ length: LEVELS }, (_, i): [Level, string] => [i, `${MOODS[i >> 1]!.name}${i % 2 ? ', halfway' : ''}`])];
+const music = levels.map(([level, label]) => button(label, (self) => {
+  speaker.setLevel(level);
+  music.forEach((b) => b.setAttribute('aria-pressed', String(b === self)));
+}));
+group('Music (changes at the next bar)', music);
+for (const [title, list] of [['Trophies', trophies], ['Cat', cat], ['Clock, toy mouse, clicks and tunes', rest]] as const) {
+  group(title, list.map((name) => button(name.replaceAll('_', ' '), () => speaker.play([{ sound: name }]))));
+}
+startSound();
