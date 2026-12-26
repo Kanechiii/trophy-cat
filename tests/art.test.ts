@@ -35,7 +35,7 @@ it('gives every trophy the same clips and click area', () => {
   }
 });
 
-it('has a clean sheet and four worn ones for each trophy', () => {
-  const clean = trophies.filter((name) => !/_worn\d$/.test(name));
-  for (const name of clean) for (const level of [1, 2, 3, 4]) expect(trophies).toContain(`${name}_worn${level}`);
+it('has a clean sheet, four bandaged ones and four gauze ones for each trophy', () => {
+  const clean = trophies.filter((name) => !/_(worn|gauze)\d$/.test(name));
+  for (const name of clean) for (const wrap of ['worn', 'gauze']) for (const level of [1, 2, 3, 4]) expect(trophies).toContain(`${name}_${wrap}${level}`);
 });

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Recovery } from '../src/recovery';
-import { GRAND_FROM, GRAND_TROPHIES, PLAIN_TROPHIES, Shelf, TROPHIES, makeName, trophyFor, type Entry } from '../src/game/shelf';
+import { GRAND_FROM, GRAND_TROPHIES, PLAIN_TROPHIES, Shelf, TROPHIES, bandageFor, makeName, trophyFor, type Entry } from '../src/game/shelf';
 import { makeRandom } from '../src/game/tricks';
 
 const DAY = '2026-12-27';
@@ -16,6 +16,26 @@ const fine = (shelf: Shelf) => {
   expect(shown).toHaveLength(7);
   return shown;
 };
+
+describe('bandages', () => {
+  it('gives a trophy the same kind every time', () => {
+    for (const name of ['Cosmic Waffle', 'Tiny Otter']) expect(bandageFor(name)).toBe(bandageFor(name));
+  });
+
+  it('mixes both kinds fairly over many players', () => {
+    const random = makeRandom(4);
+    const names = new Set<string>();
+    while (names.size < 300) names.add(makeName(names, random));
+    const gauze = [...names].filter((name) => bandageFor(name) === 'gauze').length;
+    expect(gauze).toBeGreaterThan(110);
+    expect(gauze).toBeLessThan(190);
+  });
+
+  it('shows both kinds among the damaged samples', () => {
+    const damaged = open().top(8).filter((e) => e.drops > 0);
+    expect(new Set(damaged.map((e) => bandageFor(e.name))).size).toBe(2);
+  });
+});
 
 describe('an empty shelf', () => {
   it('shows seven different samples, all labelled', () => {

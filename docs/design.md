@@ -39,7 +39,7 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
 - Toy mouse: 150 x mood. Falling clock: 100 x mood. If the clock lands, the timer is hidden for 5 seconds.
 - A false click ends the streak. It never takes points away.
-- A trophy that lands ends the streak and comes back more battered.
+- A trophy that lands ends the streak and comes back more battered. It gets plasters or a long gauze wrap, fitted to its own shape, and more of it with every few drops.
 
 Click areas are in [art/README.md](../art/README.md#click-areas).
 

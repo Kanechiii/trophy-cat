@@ -47,9 +47,10 @@ export function onTrophyLeaves(scene, sprite, sheet, clip, callback) {
 }
 
 // The sheet for a trophy that has hit the floor this many times. Never dropped means the clean sheet.
-export function wornSheet(scene, trophy, drops) {
+// `bandage` is 'worn' for plasters or 'gauze' for one long strip.
+export function wornSheet(scene, trophy, drops, bandage) {
   const level = sheetInfo(scene, trophy).worn_from_drops.filter((from) => drops >= from).length;
-  return level ? `${trophy}_worn${level}` : trophy;
+  return level ? `${trophy}_${bandage}${level}` : trophy;
 }
 
 // The tumble picture for an angle in radians. Never rotate the sprite itself, that breaks the pixel grid.

@@ -12,7 +12,8 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `cat_..._eyes` | only the eyes, on exactly the same frames as the matching cat sheet, for lights off |
 | `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. Gold is only for Boss Cat |
 | `trophy_winged_paw`, `trophy_statue`, `trophy_grand_cup`, `trophy_cat_tree` | the same clips, taller and grander. Original cat ideas, not real event trophies |
-| `trophy_..._worn1` to `_worn4` | the same nine trophies after being dropped. See Dropped trophies |
+| `trophy_..._worn1` to `_worn4` | the same nine trophies with plasters after being dropped. See Dropped trophies |
+| `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
 | `toy_mouse` | still, wiggle, tumble |
 | `clock` | tick, ring, tumble. The timer the cat can push off |
 | `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
@@ -27,7 +28,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 Made for Phaser 4 (checked with 4.3.0, MIT licence). Every sheet's `.json` is a Phaser atlas with frame names, positions, durations and pivots, plus the clip, event and click data. `sheets.json` lists everything to load.
 
 - Game settings: `width: 480, height: 270, pixelArt: true, roundPixels: true`, and a whole-number zoom.
-- Copy `phaser/sprites.js` into the game. It loads the art, creates the clips and the letter fonts, and tells you when a trophy really leaves the shelf. The top of the file shows how.
+- `src/art/sprites.js` loads the art, creates the clips and the letter fonts, and tells you when a trophy really leaves the shelf. The top of the file shows how.
 - Clips are named `sheet/clip`, such as `trophy_star/wobble`, because the trophies share clip names. Frames are named `clip_number`, such as `push_right_4`.
 - Pivots are applied for you. Place the cat with y on the shelf line. Place a trophy by its middle, 22 pixels above that line.
 - `panels` work with `this.add.nineslice` without extra numbers. For the letters, use `setLetterSpacing(-2)`.
@@ -48,15 +49,19 @@ Made for Phaser 4 (checked with 4.3.0, MIT licence). Every sheet's `.json` is a 
 
 A trophy that has never been dropped always uses its plain sheet. Count the drops of each trophy, and swap the sheet when it comes back to the shelf:
 
-| Drops | Sheet | Look |
-|---|---|---|
-| 0 | plain | clean |
-| 1 | `_worn1` | one plaster |
-| 2 | `_worn2` | two plasters and a crack |
-| 3 or 4 | `_worn3` | a longer crack and parcel tape |
-| 5 or more | `_worn4` | wrapped in gauze, even the base has a plaster |
+| Drops | Level | Plasters, `_worn` | Gauze, `_gauze` |
+|---|---|---|---|
+| 0 | plain sheet | clean | clean |
+| 1 | 1 | one, on that trophy's weak spot | one turn round the trophy |
+| 2 | 2 | a second one somewhere else | a wider wrap |
+| 3 or 4 | 3 | a third, and handles, tails or wings | wider still, on to other parts |
+| 5 or more | 4 | nearly every part patched | wrapped almost all over |
 
-- `wornSheet(scene, 'trophy_star', drops)` in `phaser/sprites.js` gives the right sheet name. The limits are in `worn_from_drops` in the JSON.
+![Every trophy clean, then with plasters at each level, then with gauze at each level](bandages.png)
+
+- Every bandage is placed for its own trophy in `PLASTERS` and `GAUZE` in `source/trophy.py`: across a star's arm, round the fish's tail, over the statue's forehead. It bends with the surface and goes out of sight behind the edge. `build.py` fails if one changes the trophy's outline.
+- `bandageFor(name)` in `src/game/shelf.ts` picks plasters or gauze from the player's made-up name. It looks random but never changes during the day. Boss Cat's gold cup always gets plasters.
+- `wornSheet(scene, 'trophy_star', drops, 'gauze')` in `src/art/sprites.js` gives the right sheet name. The limits are in `worn_from_drops` in the JSON.
 - Only a trophy that hits the floor counts. A saved trophy keeps the look it had.
 - Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: the proposed plan keeps them for the day, and only the gold cup starts clean every round.
 - The clips, pivots and click areas are the same at every stage.

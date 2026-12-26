@@ -4,7 +4,7 @@ import { awardFor, typicalReaction } from '../game/award';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
-import { PLAIN_TROPHIES, Shelf, makeName, trophyFor, type Entry } from '../game/shelf';
+import { PLAIN_TROPHIES, Shelf, bandageFor, makeName, trophyFor, type Entry } from '../game/shelf';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
 import type { CatClip } from '../game/tricks';
 import { showProblem } from '../problem';
@@ -437,10 +437,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private sheetFor(id: number, dropsThisRound: number): string {
-    if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore);
+    if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore, 'worn');
     const entry = this.entries[id]!;
     // The demo never damages a player's trophy.
-    return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound));
+    return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound), bandageFor(entry.name));
   }
 
   private setDarkness(amount: number) {
