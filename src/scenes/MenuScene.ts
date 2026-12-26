@@ -81,7 +81,13 @@ export class MenuScene extends Phaser.Scene {
 
     const fullChanged = () => this.fullChanged();
     document.addEventListener('fullscreenchange', fullChanged);
-    this.events.once('shutdown', () => document.removeEventListener('fullscreenchange', fullChanged));
+    // Another tab or a minimised window. The round waits, instead of going on the moment somebody comes back.
+    const hidden = () => document.hidden && this.pause();
+    document.addEventListener('visibilitychange', hidden);
+    this.events.once('shutdown', () => {
+      document.removeEventListener('fullscreenchange', fullChanged);
+      document.removeEventListener('visibilitychange', hidden);
+    });
 
     followView(this, (view) => {
       this.view = view;
