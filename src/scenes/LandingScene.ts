@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import { BANK, CURTAIN, MENU, PAGE, TITLE, curtainX, type CurtainState } from '../art/landing';
+import { githubMark, openProfile } from '../art/github';
+import { BANK, CREDITS, CURTAIN, HELP_SHOW, MENU, PAGE, TITLE, curtainX, type CurtainState } from '../art/landing';
+import type { SharpPicture } from '../art/sharp';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
 import type { MenuScene } from './MenuScene';
@@ -15,12 +17,12 @@ const PUFFS = [{ x: 30, y: 40, speed: 5 }, { x: 420, y: 96, speed: 4 }, { x: 90,
 const PUFF_BACK_SECONDS = 4;
 const DEPTH = { sky: 0, puff: 1, title: 2, menu: 3, page: 10, curtain: 20 };
 
-const CREDITS = [
+const MARK_WIDTH = 16;
+const CREDIT_LINES = [
   'A GAME BY KANECHIII',
-  'MADE FOR CLOUD9 X JETBRAINS:',
-  "SKY'S THE LIMIT HACKATHON 2026",
+  'CLOUD9 X JETBRAINS HACKATHON 2026',
   'RUNS ON PHASER 4, MIT LICENCE',
-  'CLOUD9 LOGO: TRADEMARK OF CLOUD9',
+  'LOGOS BELONG TO THEIR OWNERS',
   'UNOFFICIAL. NOT ENDORSED BY',
   'CLOUD9 OR JETBRAINS.',
 ];
@@ -52,6 +54,8 @@ export class LandingScene extends Phaser.Scene {
   /** Everything that hides behind the closed clouds. */
   private scenery: Phaser.GameObjects.Components.Visible[] = [];
   private page: { name: PageName; box: Phaser.GameObjects.Container; words: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite } | null = null;
+  private mark!: SharpPicture;
+  private markLower = 0;
   private pressed: Phaser.GameObjects.Sprite | null = null;
 
   constructor() {
@@ -92,6 +96,9 @@ export class LandingScene extends Phaser.Scene {
     });
     this.scenery = [this.sky.picture, this.sky.below, this.title, this.play, this.percent, settings, credits, help];
 
+    const { x, y } = CREDITS.icon;
+    this.mark = githubMark({ x: PAGE.x + x - MARK_WIDTH / 2, y: PAGE.y + y - MARK_WIDTH / 2, width: MARK_WIDTH });
+
     this.input.on(Phaser.Input.Events.POINTER_MOVE, () => (this.idle = 0));
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => (this.idle = 0));
     const release = () => (this.pressed = null);
@@ -102,6 +109,8 @@ export class LandingScene extends Phaser.Scene {
       this.view = view;
       this.layout();
     });
+    // Drawn last by the browser, so it has to know when something else is in front.
+    this.events.on('update', () => this.mark.show(this.page?.name === 'credits' && this.page.words.visible && !this.menuOpen));
   }
 
   /** True until the clouds have parted. */
@@ -159,6 +168,10 @@ export class LandingScene extends Phaser.Scene {
 
   // ---- waiting for Play ----
 
+  private get menuOpen() {
+    return this.scene.get<MenuScene>('menu').isOpen;
+  }
+
   private wait(seconds: number) {
     if (!this.ready) {
       // The menu scene starts last, so by then everything is there.
@@ -169,7 +182,7 @@ export class LandingScene extends Phaser.Scene {
       if (this.ready && this.wanted) this.open();
       return;
     }
-    const busy = this.scene.get<MenuScene>('menu').isOpen || !!document.querySelector('#staff, #problem');
+    const busy = this.menuOpen || !!document.querySelector('#staff, #problem');
     this.idle = busy ? 0 : this.idle + seconds;
     if (this.idle >= ALONE_SECONDS) this.open();
   }
@@ -239,6 +252,7 @@ export class LandingScene extends Phaser.Scene {
 
   private layout() {
     const { left, top, width, height, bottom } = this.view;
+    this.mark.place(this.view, this.markLower);
     this.sky.above.setPosition(left, top).setSize(width, height);
     this.sky.picture.setPosition(left, 0).setSize(width, HEIGHT).setTilePosition(left, 0);
     this.sky.below.setPosition(left, HEIGHT).setSize(width, Math.max(1, bottom - HEIGHT)).setTilePosition(left, HEIGHT);
@@ -313,8 +327,9 @@ export class LandingScene extends Phaser.Scene {
     shade.on(Phaser.Input.Events.POINTER_UP, () => this.closePage());
     const sprite = this.add.sprite(0, 0, `page_${name}`).setInteractive();
     sprite.on(Phaser.Input.Events.POINTER_UP, () => this.closePage());
-    const words = this.add.container(0, 0, name === 'credits' ? this.credits() : []).setVisible(false);
-    words.add(this.add.bitmapText(0, PAGE.bottom + 34, 'bold_white', 'CLICK TO CLOSE').setLetterSpacing(-2).setOrigin(0.5));
+    const words = this.add.container(0, 0, []).setVisible(false);
+    const note = this.add.bitmapText(0, PAGE.bottom + 34, 'bold_white', 'CLICK TO CLOSE').setLetterSpacing(-2).setOrigin(0.5);
+    words.add([note, ...(name === 'credits' ? this.credits(note) : [this.add.sprite(HELP_SHOW.x - PAGE.x, HELP_SHOW.y - PAGE.y, 'help_show').play('help_show/loop')])]);
     const box = this.add.container(PAGE.x, PAGE.y, [shade, sprite, words]).setDepth(DEPTH.page);
     this.page = { name, box, words, sprite };
     sprite.play(`page_${name}/open`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
@@ -323,9 +338,31 @@ export class LandingScene extends Phaser.Scene {
     });
   }
 
-  private credits() {
-    const step = 19;
-    const from = (PAGE.top + PAGE.bottom - (CREDITS.length - 1) * step) / 2;
-    return CREDITS.map((text, i) => this.add.bitmapText(0, Math.round(from + i * step), i ? 'bold_ink' : 'bold_blue', text).setLetterSpacing(-2).setOrigin(0.5));
+  private credits(note: Phaser.GameObjects.BitmapText) {
+    const { first, github, rest, step } = CREDITS;
+    const lines = CREDIT_LINES.map((text, i) => this.add.bitmapText(0, i ? rest + (i - 1) * step : first, i ? 'bold_ink' : 'bold_blue', text).setLetterSpacing(-2).setOrigin(0.5));
+    return [...lines, this.githubButton(github, note)];
+  }
+
+  private githubButton({ x, y }: { x: number; y: number }, note: Phaser.GameObjects.BitmapText) {
+    const button = this.add.sprite(x, y, 'menu_github').play('menu_github/idle').setInteractive({ useHandCursor: true });
+    const show = (clip: 'idle' | 'over' | 'down') => {
+      button.play(`menu_github/${clip}`);
+      this.markLower = clip === 'down' ? CREDITS.icon.down : 0;
+    };
+    this.markLower = 0;
+    button.on(Phaser.Input.Events.POINTER_OVER, () => show('over'));
+    button.on(Phaser.Input.Events.POINTER_OUT, () => show('idle'));
+    button.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      this.pressed = button;
+      gameSound.click();
+      show('down');
+    });
+    button.on(Phaser.Input.Events.POINTER_UP, () => {
+      if (this.pressed !== button) return;
+      show('over');
+      if (!openProfile()) note.setText('GITHUB.COM/KANECHIII');
+    });
+    return button;
   }
 }

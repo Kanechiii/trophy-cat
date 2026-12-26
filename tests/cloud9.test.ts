@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOARD, LOGO, logoSpot, showsLogo, type Sight } from '../src/art/cloud9';
+import { BOARD, LOGO, showsLogo, type Sight } from '../src/art/cloud9';
+import { onPage } from '../src/art/sharp';
 import { fitView } from '../src/game/screen';
 
 const file = readFileSync('third-party/cloud9/C9_Stacked_Color.png');
@@ -32,7 +33,7 @@ describe('when it shows', () => {
 
 it.each([[960, 540, 1], [1340, 800, 1], [1920, 1080, 1.25], [700, 900, 1]])('stays on its board in a %i by %i window', (w, h, ratio) => {
   const view = fitView(w, h, ratio);
-  const spot = logoSpot(view);
+  const spot = onPage(LOGO, view);
   expect(spot.left / view.zoom + view.left).toBeCloseTo(LOGO.x);
   expect(spot.top / view.zoom + view.top).toBeCloseTo(LOGO.y);
   expect(spot.width / view.zoom).toBeCloseTo(LOGO.width);
