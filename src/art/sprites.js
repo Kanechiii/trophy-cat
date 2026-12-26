@@ -1,0 +1,69 @@
+// Loads the Trophy Cat art into a Phaser 4 scene.
+//
+//   preload() { loadSprites(this, 'assets/sprites', this.cache.json.get('sheets')); }
+//   create()  { createClips(this, this.cache.json.get('sheets'));
+//               this.add.sprite(240, 166, 'cat_right').play('cat_right/idle'); }
+//
+// Load sheets.json first (for example in a small boot scene): this.load.json('sheets', 'assets/sprites/sheets.json').
+// Every pivot is in the sheet data, so a sprite's x and y are the cat's spot on the shelf or a trophy's middle.
+
+export function loadSprites(scene, folder, index) {
+  for (const name of index.sheets) scene.load.atlas(name, `${folder}/${name}.png`, `${folder}/${name}.json`);
+  for (const name of index.pictures) scene.load.image(name, `${folder}/${name}.png`);
+}
+
+// Sheet facts such as click_area, trophy_pivot_offset_x and each clip's events.
+export function sheetInfo(scene, sheet) {
+  return scene.textures.get(sheet).customData;
+}
+
+// Animations are named 'sheet/clip', because every trophy has clips with the same names.
+export function createClips(scene, index) {
+  for (const sheet of index.sheets) {
+    const { clips, fps } = sheetInfo(scene, sheet);
+    for (const [clip, { frames, loop }] of Object.entries(clips)) {
+      const key = `${sheet}/${clip}`;
+      if (scene.anims.exists(key)) continue;
+      scene.anims.create({
+        key,
+        frames: Array.from({ length: frames }, (_, i) => ({ key: sheet, frame: `${clip}_${i}` })),
+        frameRate: fps,
+        repeat: loop ? -1 : 0,
+      });
+    }
+  }
+}
+
+// Calls back once on the frame where a pushed trophy really leaves the shelf.
+export function onTrophyLeaves(scene, sprite, sheet, clip, callback) {
+  const at = sheetInfo(scene, sheet).clips[clip].events.trophy_leaves_shelf;
+  const check = (animation, frame) => {
+    if (animation.key !== `${sheet}/${clip}`) return stop();
+    if (frame.index - 1 >= at) { stop(); callback(); }
+  };
+  const stop = () => sprite.off('animationupdate', check);
+  sprite.on('animationupdate', check);
+  return stop;
+}
+
+// The sheet for a trophy that has hit the floor this many times. Never dropped means the clean sheet.
+export function wornSheet(scene, trophy, drops) {
+  const level = sheetInfo(scene, trophy).worn_from_drops.filter((from) => drops >= from).length;
+  return level ? `${trophy}_worn${level}` : trophy;
+}
+
+// The tumble picture for an angle in radians. Never rotate the sprite itself, that breaks the pixel grid.
+export function tumbleFrame(angle) {
+  return `tumble_${((Math.round(angle / (Math.PI / 8)) % 16) + 16) % 16}`;
+}
+
+// Adds the pixel letters as the bitmap fonts 'letters_ink' and 'letters_white'. Capitals only.
+export function createLetters(scene, Phaser) {
+  const { order } = sheetInfo(scene, 'letters');
+  ['letters_ink', 'letters_white'].forEach((key, row) => {
+    const font = Phaser.GameObjects.RetroFont.Parse(scene, {
+      image: 'letters', width: 8, height: 10, chars: order, charsPerRow: order.length, spacing: { x: 0, y: 0 }, offset: { x: 0, y: row * 10 },
+    });
+    scene.cache.bitmapFont.add(key, font);
+  });
+}
