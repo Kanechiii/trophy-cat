@@ -8,6 +8,7 @@ import { PLAIN_TROPHIES, Shelf, bandageFor, makeName, trophyFor, type Entry } fr
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
 import type { CatClip } from '../game/tricks';
 import { showProblem } from '../problem';
+import { followView } from './view';
 import { Recovery } from '../recovery';
 import { askToClear } from '../staff';
 import { gameSound } from '../sound';
@@ -118,9 +119,13 @@ export class PlayScene extends Phaser.Scene {
     this.timer = this.letters(CLOCK_AT.x + 42, CLOCK_AT.y, '', 'ink');
     this.hud = [scorePanel, this.timerPanel, this.score, this.times, moodPanel, this.moodName, this.streakPanel, this.streak, this.timer, this.clock];
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.x, p.y)));
-    this.input.keyboard?.on('keydown-C', (key: KeyboardEvent) => {
-      if (key.shiftKey && (this.mode === 'nap' || this.mode === 'demo')) askToClear(this.shelf.count, this.shelf.saving, () => { this.shelf.clear(); this.nap(); });
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
+    const left = [scorePanel, this.score, this.times, this.streakPanel, this.streak].map((item) => ({ item, x: item.x, y: item.y }));
+    const right = [moodPanel, this.moodName].map((item) => ({ item, x: item.x, y: item.y }));
+    followView(this, (view) => {
+      this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
+      for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
+      for (const { item, x, y } of right) item.setPosition(x + view.right - WIDTH, y + view.top);
     });
     this.nap();
   }
@@ -167,6 +172,20 @@ export class PlayScene extends Phaser.Scene {
       gameSound.click();
       this.nap();
     }
+  }
+
+  /** The keyboard's click. It starts a round or moves on, and does nothing during play. */
+  go() {
+    if (this.mode !== 'round') this.safely(() => this.press(WIDTH / 2, HEIGHT / 2));
+  }
+
+  /** Asks staff before clearing the shelf. Never during a round or a result. */
+  askStaff() {
+    if (this.mode !== 'nap' && this.mode !== 'demo') return;
+    askToClear(this.shelf.count, this.shelf.saving, () => {
+      this.shelf.clear();
+      this.nap();
+    });
   }
 
   // ---- the four modes ----
