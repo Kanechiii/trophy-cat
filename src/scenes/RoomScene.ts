@@ -1,72 +1,142 @@
 import * as Phaser from 'phaser';
+import { layersOf, placeInAddress, type PlaceId } from '../art/places';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
+import { gameSound } from '../sound';
 import { followView } from './view';
 
-const WINDOW_CENTRES = [94, 386];
-/** Where the wallpaper has only stripes, and where the floor begins, in the wall picture. */
-const STRIPES = 20;
+/** In every wall picture the top rows can repeat upwards, and the floor downwards. */
+const TOP = 20;
 const FLOOR = 254;
+const DEPTH = { back: 0, drift: 1, wall: 2, people: 3, strip: 3, top: 4, shelf: 5 };
+/** The crowd's swaying, slower than its cheering. */
+const CALM = 0.4;
 
-/** The room behind everything: sky, clouds, wall, bunting and shelf. It repeats sideways to fill any window. */
+/** The place behind everything. It repeats sideways to fill any window. */
 export class RoomScene extends Phaser.Scene {
-  private clouds: Phaser.GameObjects.Image[] = [];
-  private walls = new Map<number, Phaser.GameObjects.GameObject[]>();
-  private above!: Phaser.GameObjects.TileSprite;
-  private below!: Phaser.GameObjects.TileSprite;
+  private place!: PlaceId;
+  private view?: View;
+  private parts: Phaser.GameObjects.GameObject[] = [];
+  private drifters: { image: Phaser.GameObjects.Sprite; tile: number; x: number; speed: number }[] = [];
+  private sliding: { strip: Phaser.GameObjects.TileSprite; speed: number }[] = [];
+  private crowd: Phaser.GameObjects.Sprite[] = [];
+  private cheering = 0;
+  private clock = 0;
+  /** One function for good, so a restarted scene is not told twice. */
+  private readonly whenCheered = (seconds: number) => this.cheer(seconds);
 
   constructor() {
     super('room');
   }
 
   create() {
-    this.clouds = [];
-    this.walls.clear();
-    const wall = this.textures.get('room_2_wall');
-    if (!wall.has('stripes')) {
-      wall.add('stripes', 0, 0, 0, WIDTH, STRIPES);
-      wall.add('floor', 0, 0, FLOOR, WIDTH, HEIGHT - FLOOR);
-    }
-    this.above = this.add.tileSprite(0, 0, WIDTH, STRIPES, 'room_2_wall', 'stripes').setOrigin(0, 1).setDepth(3);
-    this.below = this.add.tileSprite(0, HEIGHT, WIDTH, HEIGHT - FLOOR, 'room_2_wall', 'floor').setOrigin(0).setDepth(3);
-    this.add.image(20, SHELF_Y - 1, 'room_3_shelf').setOrigin(0).setDepth(5);
-    followView(this, (view) => this.fill(view));
+    this.view = undefined;
+    this.cheering = this.clock = 0;
+    this.parts = [];
+    this.place = placeInAddress(window.location.search);
+    followView(this, (view) => {
+      this.view = view;
+      this.build();
+    });
+    gameSound.place(this.place);
+    gameSound.onCheer(this.whenCheered);
+    this.events.once('shutdown', () => (this.crowd = []));
     this.scene.launch('play');
     this.scene.launch('menu');
   }
 
-  /** Adds copies of the room until both sides of the window are covered. */
-  private fill(view: View) {
-    const [from, to] = [Math.floor(view.left / WIDTH), Math.ceil(view.right / WIDTH) - 1];
-    for (let i = from; i <= to; i++) if (!this.walls.has(i)) this.walls.set(i, this.addWall(i * WIDTH));
-    const start = from * WIDTH;
-    const width = (to - from + 1) * WIDTH;
-    this.above.setPosition(start, 0).setSize(width, Math.max(1, -view.top)).setVisible(view.top < 0);
-    this.below.setPosition(start, HEIGHT).setSize(width, Math.max(1, view.bottom - HEIGHT)).setVisible(view.bottom > HEIGHT);
+  /** Changes the whole place at once. */
+  show(place: PlaceId) {
+    if (place === this.place) return;
+    this.place = place;
+    this.cheering = 0;
+    gameSound.place(place);
+    this.build();
   }
 
-  private addWall(x: number): Phaser.GameObjects.GameObject[] {
-    const clouds = WINDOW_CENTRES.flatMap((centre, i) => {
-      const home = x + centre;
-      return [
-        this.add.image(home - 20, 70, 'clouds', 'large_0').setDepth(1).setData({ home, speed: 3 + i }),
-        this.add.image(home + 30, 100, 'clouds', 'small_0').setDepth(1).setData({ home, speed: 5 + i }),
-      ];
-    });
-    this.clouds.push(...clouds);
-    return [
-      this.add.image(x, 0, 'room_1_sky').setOrigin(0),
-      ...clouds,
+  /** The crowd jumps for this long. 0 settles it at once. Places without a crowd ignore it. */
+  cheer(seconds: number) {
+    this.cheering = seconds;
+    this.moveCrowd();
+  }
+
+  private moveCrowd() {
+    const cheer = this.cheering > 0;
+    for (const fans of this.crowd) {
+      fans.anims.timeScale = cheer ? 1 : CALM;
+      fans.play(`${fans.texture.key}/${cheer ? 'cheer' : 'calm'}`, true);
+    }
+  }
+
+  private build() {
+    const view = this.view!;
+    const place = layersOf(this.place);
+    for (const part of this.parts) part.destroy();
+    this.parts = [];
+    this.drifters = [];
+    this.sliding = [];
+    this.crowd = [];
+    const keep = <T extends Phaser.GameObjects.GameObject>(part: T): T => {
+      this.parts.push(part);
+      return part;
+    };
+    const [from, to] = [Math.floor(view.left / WIDTH), Math.ceil(view.right / WIDTH) - 1];
+    const start = from * WIDTH;
+    const width = (to - from + 1) * WIDTH;
+    const loop = (x: number, y: number, sheet: string, clip: string, pace: number) => {
+      const sprite = keep(this.add.sprite(x, y, sheet));
+      sprite.anims.timeScale = pace;
+      return sprite.play(`${sheet}/${clip}`);
+    };
+
+    for (const { name, speed } of place.back) {
+      const strip = keep(this.add.tileSprite(start, 0, width, HEIGHT, name).setOrigin(0).setDepth(DEPTH.back));
+      if (speed) this.sliding.push({ strip, speed });
+    }
+    // One more on each side, so nothing appears or vanishes at the window's edge.
+    for (let tile = from - 1; tile <= to + 1; tile++) {
+      for (const d of place.drifters) {
+        this.drifters.push({ image: loop(0, d.y, d.sheet, d.clip, 0.6).setDepth(DEPTH.drift), tile, x: d.x, speed: d.speed });
+      }
+    }
+    const side = place.side ?? place.wall;
+    for (let tile = from; tile <= to; tile++) {
+      const x = tile * WIDTH;
+      if (place.crowd) this.crowd.push(keep(this.add.sprite(x, place.crowd.y, place.crowd.sheet).setDepth(DEPTH.drift)));
       // Named, because Phaser would otherwise pick one of the strips cut from this picture.
-      this.add.image(x, 0, 'room_2_wall', '__BASE').setOrigin(0).setDepth(2),
-      this.add.sprite(x, 0, 'bunting').setDepth(4).play('bunting/sway'),
-    ];
+      keep(this.add.image(x, 0, tile ? side : place.wall, '__BASE').setOrigin(0).setDepth(DEPTH.wall));
+      loop(x, place.top.y, place.top.sheet, place.top.clip, place.top.pace).setDepth(DEPTH.top);
+    }
+    if (place.people) loop(0, place.people.y, place.people.sheet, place.people.clip, place.people.pace).setDepth(DEPTH.people);
+    keep(this.add.image(20, SHELF_Y - 1, place.shelf).setOrigin(0).setDepth(DEPTH.shelf));
+
+    if (view.top < 0) {
+      for (const [name, depth] of [[place.back[0]!.name, DEPTH.back], [side, DEPTH.strip]] as const) {
+        keep(this.add.tileSprite(start, 0, width, -view.top, name, this.cut(name, 'above', 0, TOP)).setOrigin(0, 1).setDepth(depth));
+      }
+    }
+    if (view.bottom > HEIGHT) {
+      keep(this.add.tileSprite(start, HEIGHT, width, view.bottom - HEIGHT, side, this.cut(side, 'floor', FLOOR, HEIGHT - FLOOR)).setOrigin(0).setDepth(DEPTH.strip));
+    }
+    this.moveCrowd();
+    this.drift();
+  }
+
+  /** Names a strip of a picture, once. */
+  private cut(name: string, strip: string, y: number, height: number): string {
+    const picture = this.textures.get(name);
+    if (!picture.has(strip)) picture.add(strip, 0, 0, y, WIDTH, height);
+    return strip;
+  }
+
+  private drift() {
+    for (const d of this.drifters) d.image.x = Math.floor(d.tile * WIDTH + ((d.x + d.speed * this.clock) % WIDTH));
+    for (const s of this.sliding) s.strip.tilePositionX = Math.floor(s.speed * this.clock) % WIDTH;
   }
 
   override update(_time: number, delta: number) {
-    for (const cloud of this.clouds) {
-      cloud.x += (cloud.getData('speed') * delta) / 1000;
-      const home = cloud.getData('home') as number;
-      if (cloud.x > home + 74) cloud.x = home - 74;
-    }
+    const seconds = delta / 1000;
+    this.clock += seconds;
+    if (this.cheering > 0 && (this.cheering -= seconds) <= 0) this.moveCrowd();
+    this.drift();
   }
 }

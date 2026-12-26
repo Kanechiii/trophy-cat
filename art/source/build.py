@@ -5,7 +5,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 import numpy as np
 from PIL import Image
-import cat, extras, trophy
+import cat, extras, places, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
@@ -199,6 +199,13 @@ def trophies(kind, worn, gauze=False):
     return clips
 
 
+def save(name, numbers):
+    """Palette numbers instead of full colours: the same pixels in a much smaller file. Colour 0 is clear."""
+    small = Image.fromarray(numbers, "P")
+    small.putpalette(RGBA[:, :3].tobytes())
+    small.save(OUT / f"{name}.png", transparency=0, optimize=True)
+
+
 def sheet(name, clips, w, h, cols, pivot, extra):
     frames = [(k, i, cv) for k, v in clips.items() for i, cv in enumerate(v)]
     rows = -(-len(frames) // cols)
@@ -232,13 +239,10 @@ def sheet(name, clips, w, h, cols, pivot, extra):
     allowed = {tuple(c) for c in RGBA}
     if used - allowed:
         bad.append(f"{name}: {len(used - allowed)} colours are not in the palette")
-    # Palette numbers instead of full colours: the same pixels in a much smaller file. Colour 0 is clear.
     numbers = np.zeros((im.height, im.width), np.uint8)
     for n, (k, i, cv) in enumerate(frames):
         numbers[n // cols * h:(n // cols + 1) * h, n % cols * w:(n % cols + 1) * w] = cv.px
-    small = Image.fromarray(numbers, "P")
-    small.putpalette(RGBA[:, :3].tobytes())
-    small.save(OUT / f"{name}.png", transparency=0, optimize=True)
+    save(name, numbers)
     # Phaser atlas: named frames with positions, durations and pivots. The clip data travels in the same file.
     atlas = []
     for n, (k, i, _) in enumerate(frames):
@@ -315,6 +319,18 @@ def job(which):
         bad += sheet("fullscreen", {w: [extras.fullscreen_button(w)] for w in ("enter", "leave")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
+    if which == "places":
+        bad = []
+        for name, draw in places.PICTURES.items():
+            cv = draw()
+            save(name, cv.px)
+            if name.endswith("_back") and not cv.px.all():
+                bad.append(f"{name}: has a hole")
+            if name.endswith(("_wall", "_side")) and not cv.px[places.FLOOR:].all():
+                bad.append(f"{name}: has a hole in the floor")
+        for name, w, h, clips in places.living():
+            bad += sheet(name, clips, w, h, 2048 // w if w > 64 else 12, [w // 2, h // 2] if w == 64 else [0, 0], {"loops": [k for k, v in clips.items() if len(v) > 1], "to_edge": True})
+        return bad
     if which == "room":
         for n, cv in (("room_1_sky", extras.sky()), ("room_2_wall", extras.room()), ("room_3_shelf", extras.shelf())):
             cv.image().save(OUT / f"{n}.png")
@@ -328,12 +344,12 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room"]
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places"]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
         problems = [b for r in pool.map(job, JOBS) for b in r]
     names = sorted(p.stem for p in OUT.glob("*.json") if p.stem != "sheets")
-    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf"]}, indent=1) + "\n")
+    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES]}, indent=1) + "\n")
     print(f"{len(problems)} problems", *problems, sep="\n  ")
     sys.exit(1 if problems else 0)
