@@ -353,6 +353,7 @@ def job(which):
                      24, 24, 4, [12, 12], {"loops": [], "nine_slice_border": 8, "to_edge": True})
         bad += sheet("sound", {w: [extras.sound_button(w)] for w in ("on", "off")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("fullscreen", {w: [extras.fullscreen_button(w)] for w in ("enter", "leave")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
+        bad += sheet("gear", {"still": [extras.gear_button()]}, 24, 24, 1, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         bad += sheet("digits_small", {"ink": extras.small_digits("ink")}, 7, 11, 11, [3.5, 5.5], {"loops": []})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
@@ -365,7 +366,8 @@ def job(which):
         for name, w, h, cols, clips, loops in landing.sheets():
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
         poses = [fn(1) for fn in (reach, hold, push, fake)]
-        bad += sheet("help_show", {"loop": landing.help_show(poses)}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
+        for name, keys in (("help_show", False), ("help_show_keys", True)):
+            bad += sheet(name, {"loop": landing.help_show(poses, keys)}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
         for name, cv in landing.pictures():
             save(name, cv.px)
             solid = cv.px[:, :48] if name.endswith("_left") else cv.px[:, -48:] if name.endswith("_right") else cv.px

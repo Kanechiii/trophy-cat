@@ -322,6 +322,24 @@ def menu_clips(name):
     return out | ({"wait": [button(name, blank=True)]} if name == "play" else {})
 
 
+# ---------- keys of a keyboard ----------
+KEYS = {"left": 15, "right": 15, "space": 33}
+ARROW_LEFT = ["..#....", ".##....", "#######", "#######", ".##....", "..#...."]
+
+
+def key(cv, name, x, y, down=False):
+    """One key, 14 high. x, y: its upper left corner. Pressed, it sinks and turns blue."""
+    w, sunk = KEYS[name], 2 if down else 0
+    rect(cv, x + 1, y + sunk, w - 2, 14 - sunk, "ink"), rect(cv, x, y + 1 + sunk, w, 12 - sunk, "ink")
+    rect(cv, x + 1, y + 1 + sunk, w - 2, 12 - sunk, "navy" if down else "deep")
+    rect(cv, x + 1, y + 1 + sunk, w - 2, 9, "blue" if down else "white")
+    line = "white" if down else "ink"
+    if name == "space":
+        rect(cv, x + 8, y + 6 + sunk, w - 16, 2, line), rect(cv, x + 8, y + 4 + sunk, 2, 2, line), rect(cv, x + w - 10, y + 4 + sunk, 2, 2, line)
+    else:
+        cv.stamp([r if name == "left" else r[::-1] for r in ARROW_LEFT], x + 4, y + 2 + sunk, {"#": line})
+
+
 # ---------- messages on the waiting screen ----------
 def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
     """Like the signs for a tougher cat, only wider."""
@@ -343,12 +361,15 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
     cv.px[m & (drop(d, 1, -2) > 0)] = C["blue_lt"]
     if not text:
         return cv
-    if name == "sign_fall":
-        signs.comic(cv, signs.word(x, y + 4, "CLICK!", 24, 15.5, 9.4, 3.4, .1) * size, "blue", "navy", size)
+    keys = name.endswith("_keys")
+    if name.startswith("sign_fall"):
+        signs.comic(cv, signs.word(x, y + 4, "SPACE!" if keys else "CLICK!", 24, 15.5, 9.4, 3.4, .1) * size, "blue", "navy", size)
+        if keys and size == 1:                                           # left and right choose the trophy
+            key(cv, "left", 30, 40, 2 <= i < 8), key(cv, "right", w - 45, 40, 14 <= i < 20)
         line, colour = "ONLY WHEN ONE FALLS", None
     else:
         signs.comic(cv, signs.word(x + 2, y + 17, "SAVE THE TROPHIES!", 14, 7.6, 6.2, 2.1, .02) * size, "blue", "navy", size)
-        line, colour = "DON'T TRUST THE CAT", "CLICK TO START" if name == "sign_start" else "CLICK TO PLAY"
+        line, colour = "DON'T TRUST THE CAT", "PRESS SPACE TO PLAY" if keys else "CLICK TO START" if name == "sign_start" else "CLICK TO PLAY"
     if size != 1:
         return cv
     if not colour:
@@ -359,10 +380,13 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
         return cv
     bold.words(cv, line, (w - bold.width(line)) // 2, 49, "ink")
     lift = 1 if math.sin(t) > .3 else 0
-    long = bold.width(colour) + 44
+    long = bold.width(colour) + (62 if keys else 44)
     left = (w - long) // 2
     pill(cv, left, 66, long, 21, ("blue_lt" if lift else "blue", "sky", "navy"), 1 - lift)
-    bold.words(cv, colour, left + 28, 72 - lift, "white")
+    bold.words(cv, colour, left + (48 if keys else 28), 72 - lift, "white")
+    if keys:
+        key(cv, "space", left + 9, 70 - lift, not lift)
+        return cv
     # a mouse whose left button lights up
     u, v = cv.x - left - 16, cv.y - 77 + lift
     body = capsule(u, v, 0, -2, 0, 2, 4.4, 4.4)
@@ -429,6 +453,20 @@ LAST = 112
 CAPTIONS = [(0, "WATCH THE PAW"), (LEAVE, "IT FALLS? CLICK!"), (CLICK + 3, "SAVED!"), (BLUFF, "ONLY A BLUFF?"), (STOP, "DON'T CLICK!")]
 
 
+KEY_CAPTIONS = [(0, "ARROWS TO CHOOSE"), (LEAVE - 3, "IT FALLS? SPACE!"), (CLICK + 3, "SAVED!"), (BLUFF, "ONLY A BLUFF?"), (STOP, "DON'T PRESS!"), (LAST - 5, "ARROWS TO CHOOSE")]
+RIGHT, LEFT = 12, LAST - 5                                              # when the arrow keys are pressed
+
+
+def ring(cv, x0, y0, x1, y1):
+    """The same corners the game draws round the trophy that the arrow keys chose."""
+    for x, sx in ((x0, 1), (x1, -1)):
+        for y, sy in ((y0, 1), (y1, -1)):
+            for grow, colour in ((1, "ink"), (0, "white")):
+                for a, b in ((7, 2), (2, 7)):
+                    u, v = sorted((x - sx * grow, x + sx * (a - 1 + grow))), sorted((y - sy * grow, y + sy * (b - 1 + grow)))
+                    rect(cv, u[0], v[0], u[1] - u[0] + 1, v[1] - v[0] + 1, colour)
+
+
 def put(cv, art, x, y):
     """Lays one drawing on another, cut off at the edges."""
     h, w = cv.px.shape
@@ -447,8 +485,8 @@ def glide(keys, i):
     return round(a[1] + (b[1] - a[1]) * q), round(a[2] + (b[2] - a[2]) * q)
 
 
-def help_show(poses):
-    """One loop: the cat pushes a cup and a click saves it, then it only pretends. poses: the clips of the game's own cat."""
+def help_show(poses, keys=False):
+    """One loop: the cat pushes a cup and a click saves it, then it only pretends. poses: the clips of the game's own cat. keys: played with the arrow keys and Space."""
     reach, hold, push, fake = poses
     rest = [Pose(tail=TAU * k / 12) for k in range(12)]
     acts = rest[-8:] + reach + hold[:12] + push + rest[:BLUFF - 56] + reach + hold[:STOP - BLUFF - 10] + fake + rest
@@ -467,7 +505,7 @@ def help_show(poses):
         cv.px[:] = back.px
         put(cv, trophy.draw(kind="star").px, 20 - 32, cup_y - 32)
         put(cv, cat.draw(acts[i]).px, CAT_X - cat.CX, SHOW_SHELF - cat.BASE)
-        words = [text for f, text in CAPTIONS if f <= i][-1]
+        words = [text for f, text in (KEY_CAPTIONS if keys else CAPTIONS) if f <= i][-1]
         rect(cv, 6, 120, bold.width(words) + 14, 17, "ink"), rect(cv, 7, 121, bold.width(words) + 12, 15, "coal")
         bold.words(cv, words, 13, 123, "white")
         t = i - LEAVE
@@ -497,7 +535,13 @@ def help_show(poses):
             points.px[points.px == C["white"]] = C["gold_lt"]            # points are always gold
             points.px[points.px == C["sky"]] = C["gold"]
             put(cv, points.px, 0, 0)
-        arrow(cv, *glide(pointer, i), i - CLICK if i >= CLICK else 99)
+        if keys:
+            chosen = RIGHT <= i < LEFT                                   # the cup, and the corners follow it when it falls
+            u, v, half = (round(x), round(y) - cup_y, 24) if chosen else (20, 0, 19)
+            ring(cv, u - half, 58 + v, u + half - 1, SHOW_SHELF + 3 + v)
+            key(cv, "left", 184, 121, LEFT <= i < LEFT + 4), key(cv, "right", 200, 121, RIGHT <= i < RIGHT + 5), key(cv, "space", 216, 121, CLICK <= i < CLICK + 5)
+        else:
+            arrow(cv, *glide(pointer, i), i - CLICK if i >= CLICK else 99)
         rect(cv, 0, 0, SHOW[0], 1, "ink"), rect(cv, 0, SHOW[1] - 1, SHOW[0], 1, "ink"), rect(cv, 0, 0, 1, SHOW[1], "ink"), rect(cv, SHOW[0] - 1, 0, 1, SHOW[1], "ink")
         out.append(cv)
     return out
@@ -516,7 +560,7 @@ def sheets():
         yield f"menu_{name}", *size, 5, menu_clips(name), [] if name == "github" else ["over"]
     for name in ("page_credits", "page_help"):
         yield name, *PAGE, 3, page_clips(name), []
-    for name in ("sign_start", "sign_demo", "sign_fall"):
+    for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys"):
         yield name, *SIGN, 6, message_clips(name), ["hold"]
 
 

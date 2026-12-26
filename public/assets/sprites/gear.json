@@ -1,0 +1,38 @@
+{
+ "image": "gear.png",
+ "cell": [
+  24,
+  24
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  12,
+  12
+ ],
+ "clips": {
+  "still": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "gear.png",
+  "size": {
+   "w": 64,
+   "h": 24
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "still",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":24,"h":24},"rotated":false,"trimmed":false,"sourceSize":{"w":24,"h":24},"spriteSourceSize":{"x":0,"y":0,"w":24,"h":24},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

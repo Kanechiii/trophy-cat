@@ -19,6 +19,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `digits` | ink, red. Numbers 0 to 9 for the clock's face |
 | `digits_small` | ink. Numbers 0 to 9 and a colon, for minutes and seconds on the clock |
 | `fullscreen` | enter, leave. The full screen button |
+| `gear` | still. The settings button |
 | `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
 | `panels` | white, blue, dark, red. Nine-slice, 8 pixel border |
@@ -34,6 +35,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `bold_ink`, `bold_white`, `bold_blue` | heavy letters, 8 pixels apart, with the same characters as `letters` |
 | `title`, `puff`, `menu_...`, `page_...` | the landing page: the title, a loose cloud to click, the buttons, and the pages for Credits and help. `src/art/landing.ts` has every position |
 | `help_show` | the moving part of the help page, one loop: a push, a click that saves the cup, and a bluff. 15 frames a second |
+| `sign_start_keys`, `sign_fall_keys`, `help_show_keys` | the same for players who use the arrow keys and Space, with the same sizes and clips |
 | `menu_github` | the button for Credits. The left side is free for GitHub's own icon, which is never redrawn |
 | `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
 | `cat_..._boss`, `cat_..._boss_eyes` | Boss Cat: red eyes, a crown and a spiked collar, on the same frames as the plain sheets |
