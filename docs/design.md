@@ -43,8 +43,10 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 
 - Seven trophies stand on the shelf, chosen from everyone who played today. The newest player's trophy is always one of them.
 - Each trophy remembers how many saves it has survived and how often it was dropped. The gold one starts clean every round.
-- *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it.
+- *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it with Shift + C while the cat naps, and a new day starts empty.
 - Sample trophies fill an empty shelf and are labelled as samples.
+- The four grand trophies are only for players who reach 3,500* points. Everyone else wins one of the plain four.
+- Damage stays on a trophy all day, for every player who plays after it.
 - A second window shows the cat and Today's Shelf to the crowd.
 
 ## Look

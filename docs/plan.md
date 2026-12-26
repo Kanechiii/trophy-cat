@@ -81,14 +81,14 @@ Each of these has a test in the task named beside it.
 
 ### 5. The shelf that remembers
 
-`src/game/shelf.ts`, `tests/shelf.test.ts`, `src/scenes/ResultScene.ts`
+`src/game/shelf.ts`, `tests/shelf.test.ts`, `src/scenes/PlayScene.ts`
 
 - `type Entry = { name: string; award: string; trophy: string; score: number; survived: number; drops: number; sample: boolean }`
-- `class Shelf { constructor(store: Pick<Storage, 'getItem' | 'setItem'>); pick(random: () => number): Entry[]; add(entry: Entry): void; top(count: number): Entry[]; clear(): void }`
+- `class Shelf { constructor(store: () => Pick<Storage, 'getItem' | 'setItem'>, day: string); pick(random: () => number): Entry[]; add(entry: Entry): void; top(count: number): Entry[]; clear(): void }`
 
-- [ ] Failing tests: `pick` gives seven including the newest. Damaged text and a store that throws both give the labelled samples. `clear` keeps only samples.
-- [ ] If a scene throws, go back to the nap instead of freezing.
-- [ ] Write the code. Add the result screen with the award, and a staff clear button that asks first.
+- [x] Failing tests: `pick` gives seven including the newest. Damaged text and a store that throws both give the labelled samples. `clear` keeps only samples.
+- [x] If a scene throws, go back to the nap instead of freezing.
+- [x] Write the code. Add the result screen with the award, and a staff clear button that asks first.
 
 ### 6. Pretend players
 
@@ -99,7 +99,10 @@ Each of these has a test in the task named beside it.
 
 ### 7. Feel and sound
 
-- [ ] Add dust, catch ring, sparkles and hearts, plus the dimmed room with bright eyes. Make original sounds in code with Web Audio, and add a mute button.
+- [ ] Give every fall and every finished bluff a clear picture cue, so the game works on mute.
+- [ ] Attract mode: while nobody plays, the cat causes trouble by itself. A click starts a real round.
+- [ ] Music that builds with the mood, trophy, cat and click sounds, and separate volumes for everything, music and effects.
+- [x] Add dust, catch ring, sparkles and hearts, plus the dimmed room with bright eyes.
 - [ ] Run for 30 minutes unattended and record frame rate and memory at the start and end.
 
 ### 8. The booth
