@@ -6,7 +6,7 @@
 
 **Tools:** Phaser 4.3.0, TypeScript, Vite, Vitest. **Spec:** [design.md](design.md). **Always:** the rules in [AGENTS.md](../AGENTS.md).
 
-Claude writes the code outside JetBrains tools. Junie wrote task 1 and is planned to review each phase with its Lite model. [ai-log.md](ai-log.md) records which tool really did what, because only JetBrains tools count toward the AI workflow story.
+Claude writes the code outside JetBrains tools. Junie wrote task 1. [ai-log.md](ai-log.md) records which tool really did what, because only JetBrains tools count toward the AI workflow story.
 
 ## Phases
 
@@ -73,10 +73,11 @@ Each of these has a test in the task named beside it.
 
 `src/scenes/PlayScene.ts`, `src/scenes/RoomScene.ts`
 
-- [ ] If the art cannot load, say so in plain words and offer a retry.
-- [ ] Click to start, run a `Round`, and play the matching cat and trophy clips. The round decides when a trophy falls. Its times match the `trophy_leaves_shelf` frames, and a test checks that.
-- [ ] Add the score, mood, timer, false-click huff and short prompts. Return to the nap 14 seconds after the end.
-- [ ] Play three rounds in a row, one of them without touching the mouse. **Show it to three people before adding anything else.**
+- [x] If the art cannot load, say so in plain words and offer a retry.
+- [x] Click to start, run a `Round`, and play the matching cat and trophy clips. The round decides when a trophy falls. Its times match the `trophy_leaves_shelf` frames, and a test checks that.
+- [x] Add the score, mood, timer, false-click huff and short prompts. Return to the nap 14 seconds after the end.
+- [x] Play rounds in a browser, one of them without touching the mouse.
+- [ ] **Show it to three people before adding anything else.**
 
 ### 5. The shelf that remembers
 
