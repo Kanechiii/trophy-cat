@@ -5,7 +5,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 import numpy as np
 from PIL import Image
-import cat, extras, places, trophy
+import cat, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
@@ -319,6 +319,8 @@ def job(which):
         bad += sheet("fullscreen", {w: [extras.fullscreen_button(w)] for w in ("enter", "leave")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
+    if which in signs.SIGNS:
+        return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})
     if which == "places":
         bad = []
         for name, draw in places.PICTURES.items():
@@ -344,7 +346,7 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places"]
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
