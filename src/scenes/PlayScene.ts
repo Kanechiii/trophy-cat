@@ -64,6 +64,8 @@ export class PlayScene extends Phaser.Scene {
   private readonly shelf = new Shelf(() => window.localStorage, today());
   private readonly recovery = new Recovery();
   private readonly places = new Turns(PLACES);
+  /** True once a game was played here, so the next nap is somewhere else. */
+  private travelNext = true;
   /** Whose trophy stands in each place. */
   private entries: Entry[] = [];
   /** The name tag that visits the trophies while the cat naps. */
@@ -183,7 +185,7 @@ export class PlayScene extends Phaser.Scene {
     return this.mode === 'round';
   }
 
-  /** A new round in a new place, with the same trophies. */
+  /** A new round in the same place, with the same trophies. */
   restart() {
     this.safely(() => this.begin());
   }
@@ -205,6 +207,9 @@ export class PlayScene extends Phaser.Scene {
   // ---- the four modes ----
 
   private nap() {
+    // The next game's place shows from here on, so nothing changes at the click. The demo and Restart stay in it too.
+    if (this.travelNext) this.travel();
+    this.travelNext = false;
     this.mode = 'nap';
     this.modeTime = 0;
     gameSound.nap();
@@ -224,7 +229,7 @@ export class PlayScene extends Phaser.Scene {
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
 
-  /** Every new game is played somewhere at random. A place named in the address stays, for looking at just that one. */
+  /** Picks the place for the next game at random. A place named in the address stays, for looking at just that one. */
   private travel() {
     const named = new URLSearchParams(window.location.search).get('place');
     const place = PLACES.some((p) => p === named) ? placeInAddress(window.location.search) : this.places.next();
@@ -236,7 +241,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private begin() {
-    this.travel();
+    this.travelNext = true;
     this.start('round', 0);
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
