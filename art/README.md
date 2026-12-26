@@ -17,6 +17,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `toy_mouse` | still, wiggle, tumble |
 | `clock` | tick, ring, tumble. The timer the cat can push off. The game writes the time on its face |
 | `digits` | ink, red. Numbers 0 to 9 for the clock's face |
+| `digits_small` | ink. Numbers 0 to 9 and a colon, for minutes and seconds on the clock |
 | `fullscreen` | enter, leave. The full screen button |
 | `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
@@ -65,10 +66,10 @@ A trophy that has never been dropped always uses its plain sheet. Count the drop
 | Drops | Level | Plasters, `_worn` | Gauze, `_gauze` |
 |---|---|---|---|
 | 0 | plain sheet | clean | clean |
-| 1 | 1 | one, on that trophy's weak spot | one turn round the trophy |
-| 2 | 2 | a second one somewhere else | a wider wrap |
-| 3 or 4 | 3 | a third, and handles, tails or wings | wider still, on to other parts |
-| 5 or more | 4 | nearly every part patched | wrapped almost all over |
+| 1 or 2 | 1 | one, on that trophy's weak spot | one turn round the trophy |
+| 3 to 5 | 2 | a second one somewhere else | a wider wrap |
+| 6 to 9 | 3 | a third, and handles, tails or wings | wider still, on to other parts |
+| 10 or more | 4 | nearly every part patched | wrapped almost all over |
 
 ![Every trophy clean, then with plasters at each level, then with gauze at each level](bandages.png)
 

@@ -53,9 +53,9 @@
  "worn_level": 4,
  "worn_from_drops": [
   1,
-  2,
   3,
-  5
+  6,
+  10
  ],
  "meta": {
   "image": "trophy_grand_cup_gauze4.png",

@@ -1,3 +1,4 @@
+import { warm } from './pace';
 import { SLOTS } from './screen';
 
 export type Trick = 'push' | 'tap' | 'stare' | 'double' | 'tail' | 'nap' | 'gift' | 'clock' | 'zoomies';
@@ -14,11 +15,11 @@ export const LEAVES = { push: 0.2, tail: 0.6, nap_push: 0.65 } as const;
 /** Clip lengths in seconds. These match the art. */
 export const LENGTH = { reach: 0.5, fake: 1.1, doze_off: 0.6, arrive: 0.4, boss_rise: 0.6 } as const;
 
-/** One number for each mood, Curious first. First guesses, to be tuned with players. */
-const RUN_SPEED = [140, 170, 200, 240, 260];
-const HOLD = [0.45, 0.4, 0.35, 0.3, 0.25];
-const AFTER_PUSH = [1.1, 0.8, 0.65, 0.55, 0.5];
-const REST = [0.6, 0.45, 0.35, 0.25, 0.2];
+/** One number for each mood, Curious first, and one for the finale. First guesses, to be tuned with players. */
+const RUN_SPEED = [140, 170, 200, 240, 260, 280];
+const HOLD = [0.45, 0.4, 0.35, 0.3, 0.25, 0.2];
+const AFTER_PUSH = [1.1, 0.8, 0.65, 0.55, 0.5, 0.4];
+const REST = [0.6, 0.45, 0.35, 0.25, 0.2, 0.1];
 /** The first push of a round is held this long, so it teaches the rule. */
 const FIRST_HOLD = 1.1;
 const GOLD_TARGET_CHANCE = 0.3;
@@ -31,6 +32,11 @@ const DECKS: Trick[][] = [
   ['push', 'tap', 'double', 'tail', 'nap', 'clock', 'zoomies', 'zoomies'],
   ['push', 'tap', 'stare', 'double', 'tail', 'clock', 'zoomies', 'zoomies'],
 ];
+/** The clock stays on the wall for the last seconds, and there is no time for a nap. */
+const FINALE_DECK: Trick[] = ['push', 'tap', 'double', 'double', 'tail', 'zoomies', 'zoomies'];
+
+/** What a mood opens with: a toy to catch while its sign is up, then the trick that is new. */
+export const OPENING: readonly (readonly Trick[])[] = [[], ['gift', 'tap'], ['gift', 'tail', 'nap'], ['gift', 'zoomies'], ['zoomies']];
 
 /** Numbers from 0 up to 1. The same seed always gives the same list (mulberry32, public domain). */
 export function makeRandom(seed: number): () => number {
@@ -47,17 +53,18 @@ export function makeRandom(seed: number): () => number {
 const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
 
 /** Only a push may come twice in a row, or the player could rule it out. */
-export function nextTrick(mood: number, last: Trick | null, random: () => number): Trick {
-  return pick(DECKS[mood]!.filter((trick) => trick === 'push' || trick !== last), random);
+export function nextTrick(mood: number, last: Trick | null, random: () => number, finale = false): Trick {
+  return pick((finale ? FINALE_DECK : DECKS[mood]!).filter((trick) => trick === 'push' || trick !== last), random);
 }
 
-export type Shelf = { catX: number; standing: boolean[]; gold: number | null; mood: number; first: boolean };
+export type Shelf = { catX: number; standing: boolean[]; gold: number | null; mood: number; first: boolean; heat?: number; finale?: boolean };
 
 /** Turns a trick into beats. Falls back to a push, or a short wait, when the trick has no room. */
 export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Beat[] {
-  const { catX, standing, gold, mood, first } = shelf;
-  const speed = RUN_SPEED[mood]!;
-  const rest: Beat = { clip: 'idle', seconds: REST[mood]! };
+  const { catX, standing, gold, mood, first, heat = 0, finale = false } = shelf;
+  const now = (list: readonly number[]) => warm(list, mood, heat);
+  const speed = now(RUN_SPEED);
+  const rest: Beat = { clip: 'idle', seconds: now(REST) };
   const run = (to: number, from = catX, cues?: Cue[]): Beat[] =>
     to === from ? [] : [{ clip: to > from ? 'run_right' : 'run_left', seconds: Math.abs(to - from) / speed, to, cues }];
 
@@ -71,7 +78,7 @@ export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Bea
     // Every other trophy at most, so each fall can still be reached.
     const odd = random() < 0.5 ? 1 : 0;
     const passed = SLOTS.map((_, slot) => slot).filter((slot) => slot % 2 === odd && standing[slot]);
-    while (passed.length > 3) passed.splice(Math.floor(random() * passed.length), 1);
+    while (passed.length > (finale ? 4 : 3)) passed.splice(Math.floor(random() * passed.length), 1);
     const cues = passed
       .map((slot): Cue => ({ at: Math.abs(SLOTS[slot]! - start) / speed, kind: 'fall', slot }))
       .sort((a, b) => a.at - b.at);
@@ -94,24 +101,24 @@ export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Bea
   const reach: Beat = { clip: `reach_${side}`, seconds: LENGTH.reach };
   const hold = (seconds: number): Beat => ({ clip: `hold_${side}`, seconds });
   const push = (toward: Side, at: number, seconds: number): Beat => ({ clip: `push_${toward}`, seconds, cues: [{ at: LEAVES.push, kind: 'fall', slot: at }] });
-  const pushed = push(side, slot, AFTER_PUSH[mood]!);
+  const pushed = push(side, slot, now(AFTER_PUSH));
   const fake: Beat = { clip: `fake_${side}`, seconds: LENGTH.fake, cues: [{ at: 0.6, kind: 'bluff' }] };
   const go = run(spot.x);
 
   switch (trick) {
     case 'tap':
-      return [...go, reach, hold(HOLD[mood]!), fake, rest];
+      return [...go, reach, hold(now(HOLD)), fake, rest];
     case 'stare':
       return [...go, reach, hold(1.2), random() < 0.5 ? pushed : fake, rest];
     case 'double':
-      return [...go, reach, hold(HOLD[mood]!), push(side, slot, 0.5), push(otherSide, spot.other, AFTER_PUSH[mood]!), rest];
+      return [...go, reach, hold(now(HOLD)), push(side, slot, 0.5), push(otherSide, spot.other, now(AFTER_PUSH)), rest];
     case 'tail':
       // It reaches one way and knocks the trophy on the other side with its tail.
-      return [...go, reach, hold(HOLD[mood]!), { clip: `tail_${otherSide}`, seconds: 1.3, cues: [{ at: LEAVES.tail, kind: 'fall', slot: spot.other }] }, rest];
+      return [...go, reach, hold(now(HOLD)), { clip: `tail_${otherSide}`, seconds: 1.3, cues: [{ at: LEAVES.tail, kind: 'fall', slot: spot.other }] }, rest];
     case 'nap':
       return [...go, { clip: 'doze_off', seconds: LENGTH.doze_off }, { clip: 'doze', seconds: 0.5 + random() * 0.6 },
         { clip: `nap_push_${side}`, seconds: 1.15, cues: [{ at: LEAVES.nap_push, kind: 'fall', slot }] }, rest];
     default:
-      return [...go, reach, hold(first ? FIRST_HOLD : HOLD[mood]!), pushed, rest];
+      return [...go, reach, hold(first ? FIRST_HOLD : now(HOLD)), pushed, rest];
   }
 }

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { signFor } from '../src/art/signs';
-import { ROUND } from '../src/game/round';
+import { FINALE_SIGN, signFor } from '../src/art/signs';
 import { MOODS } from '../src/game/score';
 
 const drawn = readFileSync('art/source/signs.py', 'utf8');
@@ -24,6 +23,7 @@ describe.each(MOODS.map((mood, i) => ({ ...mood, i })).slice(1))('the sign for $
   });
 });
 
-it('promises the seconds that Boss Cat really adds', () => {
-  expect(words(signFor(MOODS.length - 1))?.[2]).toContain(`+${ROUND.bossSeconds} SECONDS`);
+it('has a sign for the finale, with the points of Boss Cat', () => {
+  expect(sheets).toContain(FINALE_SIGN);
+  expect(words(FINALE_SIGN)?.slice(0, 2)).toEqual(['FINALE!', `X${MOODS.at(-1)!.points}`]);
 });

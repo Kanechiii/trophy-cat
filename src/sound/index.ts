@@ -48,10 +48,10 @@ export const gameSound = {
   },
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf) {
     speaker.play(director.events(events, state, kindOf));
-    speaker.setLevel(musicLevel(state.score));
   },
   frame(state: RoundState, kindOf: KindOf) {
     speaker.play(director.frame(state, kindOf));
+    speaker.setLevel(musicLevel(state));
     cheer(crowd.at(state.time));
   },
   /** The round stands still. The audience stops, and the next frame carries on. */

@@ -1,8 +1,7 @@
 import * as Phaser from 'phaser';
-import { BOARD, CARD, PAWS, cardX, pawsFor, rankLook, rowY } from '../art/leaderboard';
-import { moodFor } from '../game/score';
+import { BOARD, CARD, PAWS, cardX, rankLook, rowY } from '../art/leaderboard';
 import { SLOTS } from '../game/screen';
-import type { Entry, Shelf } from '../game/shelf';
+import { pawsFor, type Entry, type Shelf } from '../game/shelf';
 import { showingAt, waitingSeconds } from '../game/waiting';
 
 /** The rows come in one after the other. */
@@ -119,7 +118,7 @@ export class Waiting {
 
   /** How far the player got with the cat, as filled paws. */
   private paws(entry: Entry, x: number, y: number, step: number) {
-    const filled = pawsFor(moodFor(entry.score));
+    const filled = pawsFor(entry.score);
     return Array.from({ length: PAWS }, (_, i) => this.image(x + i * step, y, 'icons', i < filled ? 'paw_on_0' : 'paw_off_0'));
   }
 
