@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANK, CURTAIN, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
+import { BANK, CREDITS, CURTAIN, HELP_SHOW, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
 import { HEIGHT, WIDTH, fitView } from '../src/game/screen';
 
 const read = (name: string) => JSON.parse(readFileSync(`public/assets/sprites/${name}.json`, 'utf8'));
@@ -22,7 +22,7 @@ it('lists only art that exists', () => {
 });
 
 it('keeps everything inside the smallest window', () => {
-  for (const b of [box('title', TITLE), box('page_help', PAGE), box('page_credits', PAGE), ...Object.entries(MENU).map(([name, spot]) => box(name, spot))]) {
+  for (const b of [box('title', TITLE), box('page_help', PAGE), box('page_credits', PAGE), box('help_show', HELP_SHOW), ...Object.entries(MENU).map(([name, spot]) => box(name, spot))]) {
     expect(b.left).toBeGreaterThanOrEqual(0);
     expect(b.right).toBeLessThanOrEqual(WIDTH);
     expect(b.top).toBeGreaterThanOrEqual(0);
@@ -34,6 +34,30 @@ it('leaves room between the buttons', () => {
   const list = [box('title', TITLE), box('menu_play', MENU.menu_play), box('menu_settings', MENU.menu_settings), box('menu_credits', MENU.menu_credits)];
   for (let i = 1; i < list.length; i++) expect(list[i]!.top).toBeGreaterThanOrEqual(list[i - 1]!.bottom - 1);
   expect(box('menu_help', MENU.menu_help).left).toBeGreaterThan(list[3]!.right);
+});
+
+it('gives Play, Settings and Credits one size, and help the same height', () => {
+  const [play, settings, credits, help] = ['menu_play', 'menu_settings', 'menu_credits', 'menu_help'].map((name) => sheet(name).cell);
+  expect(settings).toEqual(play);
+  expect(credits).toEqual(play);
+  expect(help![1]).toBe(play![1]);
+  expect(MENU.menu_help.y).toBe(MENU.menu_credits.y);
+});
+
+it('fits the moving help and the credits on their pages', () => {
+  const show = box('help_show', { x: HELP_SHOW.x - PAGE.x, y: HELP_SHOW.y - PAGE.y });
+  expect(show.left).toBeGreaterThanOrEqual(PAGE.left);
+  expect(show.right).toBeLessThanOrEqual(PAGE.right);
+  expect(show.top).toBeGreaterThanOrEqual(PAGE.top - 4);
+  expect(show.bottom).toBeLessThanOrEqual(PAGE.bottom);
+  expect(sheet('help_show').clips.loop!.loop).toBe(true);
+
+  const button = box('menu_github', CREDITS.github);
+  expect(button.top).toBeGreaterThan(CREDITS.first + 6);
+  expect(button.bottom).toBeLessThan(CREDITS.rest - 6);
+  expect(CREDITS.rest + 5 * CREDITS.step + 6).toBeLessThanOrEqual(PAGE.bottom + 4);
+  expect(CREDITS.icon.x - 8).toBeGreaterThan(button.left + 4);
+  expect(CREDITS.icon.y - 8).toBeGreaterThan(button.top + 2);
 });
 
 it('has every clip the page and the messages play', () => {

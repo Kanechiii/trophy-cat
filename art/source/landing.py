@@ -214,7 +214,7 @@ def title_clips():
 
 
 # ---------- the menu ----------
-MENU = {"play": (156, 40), "settings": (136, 32), "credits": (136, 32), "help": (38, 38)}
+MENU = {"play": (150, 36), "settings": (150, 36), "credits": (150, 36), "help": (40, 36), "github": (126, 32)}
 
 
 def pill(cv, x, y, w, h, faces, sunk):
@@ -231,6 +231,21 @@ def pill(cv, x, y, w, h, faces, sunk):
     cv.px[(top < 1.1) & (top >= 0) & (cv.y > y + r)] = C["ink"]
     cv.px[top < 0] = C[face]
     cv.px[(top < -1.6) & (top > -4.2) & (cv.y < y + sunk + r - 2)] = C[light]
+
+
+def slab(cv, w, h, faces, sunk, deep=5):
+    """A thick rectangular button with stepped corners, like the panels. It fills its cell but for one clear pixel."""
+    face, light, side = faces
+
+    def block(x, y, w, h, colour, cut):
+        for k in range(cut + 1):                                         # each step cuts one pixel more off the corner
+            rect(cv, x + cut - k, y + k, w - 2 * (cut - k), h - 2 * k, colour)
+    top, tall = 1 + sunk, h - 2 - deep
+    block(1, top, w - 2, h - 2 - sunk, "ink", 2)
+    block(2, top + 1, w - 4, h - 4 - sunk, side, 1)
+    block(2, top + 1, w - 4, tall - 1, "ink", 1)
+    block(2, top + 1, w - 4, tall - 2, face, 1)
+    rect(cv, 4, top + 2, w - 8, 2, light)
 
 
 GEAR = [[".....###.......", "..##.#l#.##....", ".#ll##b##bb#...", ".#lbbbbbbbb#...", "..#bbbbbbb#....", "###bb###bb###..", "#lbb#...#bbb#..", "###bb###bb###..", "..#bbbbbbb#....",
@@ -257,15 +272,36 @@ def icon(cv, name, x, y, t, pale):
     cv.px[d < 0] = C[main]
 
 
+HANDLE = ["..####. .##..##. ##....## ##.##### ##.##.## ##.##.## ##.##### ##...... .##..... ..#####. ........",                  # the at sign is 8 wide
+          "##...## ##..##. ##.##.. ####... ###.... ###.... ####... ##.##.. ##..##. ##...## ##...##", "...... ...... ...... .####. .##### ....## .##### ###### ##..## ###### .##.##",
+          "...... ...... ...... ##.##. ###### ###.## ##..## ##..## ##..## ##..## ##..##", "...... ...... ...... .####. ###### ##..## ###### ###### ##.... ###### .####.",
+          "...... ...... ...... .####. ###### ##..## ##.... ##.... ##..## ###### .####.", "##.... ##.... ##.... ##.##. ###### ###.## ##..## ##..## ##..## ##..## ##..##"] + [".. ## ## .. ## ## ## ## ## ## ##"] * 3
+
+
+def handle(cv, x, y):
+    """@Kanechiii in capitals and small letters, as heavy as the other words."""
+    for art in HANDLE:
+        rows = art.split(" ")
+        cv.stamp(rows, x, y, {"#": "ink"})
+        x += max(len(r) for r in rows) + 1
+    return x - 1
+
+
 def button(name, state="idle", i=0, blank=False):
     w, h = MENU[name]
     cv = Canvas(w, h)
     over, down = state == "over", state == "down"
     blue = name in ("play", "help")
     faces = ("blue_lt" if over else "blue", "sky", "navy") if blue else ("frost" if over else "white", "white", "deep")
+    if name == "github":                                                 # its icon stays still, so only the thick side moves
+        slab(cv, w, h, ("white", "sky" if over else "white", "blue" if over else "deep"), 2 if down else 0, 3 if down else 5)
+        handle(cv, 44, 8 + (2 if down else 0))                           # GitHub's own icon goes at the left, 16 wide
+        return cv
     sunk = 4 if down else 0 if over else 1
-    pill(cv, 3, 3, w - 6, h - 12, faces, sunk)
-    mid = 3 + sunk + (h - 12) / 2
+    slab(cv, w, h, faces, sunk, 5)
+    if down:
+        cv.px[h - 1:] = 0
+    mid = 1 + sunk + (h - 7) / 2
     if blank:
         return cv
     if name == "help":
@@ -275,15 +311,14 @@ def button(name, state="idle", i=0, blank=False):
         cv.px[d < 0] = C["white"]
         return cv
     text = name.upper()
-    size = bold.width(text) + 22
-    x = (w - size) // 2
+    x = (w - bold.width(text) - 22) // 2
     icon(cv, name, x + 7, mid, i / 8 if over else 0, blue)
     bold.words(cv, text, x + 22, round(mid - 5.5), "white" if blue else "ink")
     return cv
 
 
 def menu_clips(name):
-    out = {"idle": [button(name)], "over": [button(name, "over", i) for i in range(8)], "down": [button(name, "down")]}
+    out = {"idle": [button(name)], "over": [button(name, "over", i) for i in range(1 if name == "github" else 8)], "down": [button(name, "down")]}
     return out | ({"wait": [button(name, blank=True)]} if name == "play" else {})
 
 
@@ -372,61 +407,104 @@ def cloud_page(heading, size=1.0):
     return cv
 
 
-def arrow(cv, x, y, down):
-    """The mouse pointer, with rings when it clicks."""
-    d = polygon(cv.x - x, cv.y - y, [(0, 0), (0, 13), (3.4, 10), (6, 15.5), (8.4, 14.2), (6, 9), (10, 8.8)])
-    if down:
-        ring = np.hypot(cv.x - x, cv.y - y)
-        cv.px[np.abs(ring - 11) < 1.9] = C["ink"]
-        cv.px[np.abs(ring - 11) < .9] = C["gold"]
+def arrow(cv, x, y, since=99):
+    """The mouse pointer. since: frames after a click, for the ring that runs outwards."""
+    if since < 7:
+        r = np.hypot(cv.x - x, cv.y - y)
+        size, fat = 7 + since * 2.4, 1.7 - since * .16
+        cv.px[np.abs(r - size) < fat + 1] = C["ink"]
+        cv.px[np.abs(r - size) < fat] = C["gold" if since < 5 else "gold_lt"]
+    push = 1 if since < 3 else 0
+    d = polygon(cv.x - x - push, cv.y - y - push, [(0, 0), (0, 13), (3.4, 10), (6, 15.5), (8.4, 14.2), (6, 9), (10, 8.8)])
     cv.px[tidy(d < 1.3)] = C["ink"]
     cv.px[d < 0] = C["white"]
 
 
-def step(k):
-    """Three pictures: the cat pushes, a click saves, a bluff needs no click."""
-    w, h = 96, 90
-    cv = Canvas(w, h)
-    rect(cv, 0, 0, w, h, "ink"), rect(cv, 1, 1, w - 2, h - 2, "blue"), rect(cv, 1, 60, w - 2, h - 61, "blue_dk")
-
-    def put(art, x, y):
-        for j in range(max(1, y), min(h - 1, y + art.shape[0])):
-            for i in range(max(1, x), min(w - 1, x + art.shape[1])):
-                if art[j - y, i - x]:
-                    cv.px[j, i] = art[j - y, i - x]
-    shelf = 78 if k != 1 else 20
-    rect(cv, 1, shelf, w - 2, 7, "white"), rect(cv, 1, shelf - 1, w - 2, 1, "ink"), rect(cv, 1, shelf + 5, w - 2, 2, "shade"), rect(cv, 1, shelf + 7, w - 2, 1, "ink")
-    if k == 1:
-        for a in (22, 32, 42):
-            rect(cv, a, 32, 1, 10, "sky"), rect(cv, a + 34, 30, 1, 8, "sky")
-        put(trophy.draw(.9, kind="star").px, 14, 28)
-        arrow(cv, 56, 62, True)
-    else:
-        pose = Pose(side=1, eyes="stare", mouth="flat", look_x=2, reach=1.3, lean=6, head_x=2, squash=-.02, tail_side=1) if k == 0 else Pose(side=1, eyes="smug", mouth="smirk", tilt=.08, tail_side=1)
-        put(cat.draw(pose).px, -54, 78 - cat.BASE)
-        tilt = .3 if k == 0 else 0
-        put(trophy.draw(tilt, foot=1 if k == 0 else None, kind="cup").px, 40, 78 - 54)
-        if k == 2:
-            arrow(cv, 78, 60, False)
-    return cv
+# ---------- the moving part of the help page ----------
+SHOW = (256, 140)
+CAT_X, CUP_X, SHOW_SHELF = 98, 156, 105
+LEAVE, CLICK, HOME = 34, 45, 54                                         # the cup leaves the shelf, the click, and it is back
+BLUFF, STOP = 62, 84                                                    # the second reach, and where the paw gives up
+LAST = 112
+CAPTIONS = [(0, "WATCH THE PAW"), (LEAVE, "IT FALLS? CLICK!"), (CLICK + 3, "SAVED!"), (BLUFF, "ONLY A BLUFF?"), (STOP, "DON'T CLICK!")]
 
 
-HELP = [("THE CAT", "PUSHES ONE"), ("IT FALLS?", "CLICK IT!"), ("A BLUFF?", "DON'T CLICK")]
+def put(cv, art, x, y):
+    """Lays one drawing on another, cut off at the edges."""
+    h, w = cv.px.shape
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(w, x + art.shape[1]), min(h, y + art.shape[0])
+    if x0 < x1 and y0 < y1:
+        part, spot = art[y0 - y:y1 - y, x0 - x:x1 - x], cv.px[y0:y1, x0:x1]
+        spot[part > 0] = part[part > 0]
 
 
-def help_page():
-    cv = cloud_page("HELP")
-    for k, lines in enumerate(HELP):
-        x = 21 + k * 105
-        art = step(k).px
-        cv.px[52:52 + art.shape[0], x:x + art.shape[1]] = art
-        for j, line in enumerate(lines):
-            bold.words(cv, line, x + (97 - bold.width(line)) // 2, 148 + j * 15, "ink")
-    return cv
+def glide(keys, i):
+    """A place at frame i, with a soft start and stop between the keys (frame, x, y)."""
+    a = [k for k in keys if k[0] <= i][-1]
+    b = next((k for k in keys if k[0] > i), a)
+    q = (i - a[0]) / max(1, b[0] - a[0])
+    q = q * q * (3 - 2 * q)
+    return round(a[1] + (b[1] - a[1]) * q), round(a[2] + (b[2] - a[2]) * q)
+
+
+def help_show(poses):
+    """One loop: the cat pushes a cup and a click saves it, then it only pretends. poses: the clips of the game's own cat."""
+    reach, hold, push, fake = poses
+    rest = [Pose(tail=TAU * k / 12) for k in range(12)]
+    acts = rest[-8:] + reach + hold[:12] + push + rest[:BLUFF - 56] + reach + hold[:STOP - BLUFF - 10] + fake + rest
+    room, shelf = extras.room().px, extras.shelf().px[:13]
+    left, top = 240 - 128, extras.SHELF - SHOW_SHELF
+    back = Canvas(*SHOW)
+    back.px[:] = C["blue"]
+    for art, at in ((room, (-left, -top)), (shelf, (20 - left, SHOW_SHELF))):
+        put(back, art, *at)
+    cup_y = SHOW_SHELF - trophy.FOOT
+    fall = lambda t: (CUP_X + 1.3 * t, cup_y + .22 * t * t, .1 + .17 * t)
+    pointer = [(0, 232, 122), (20, 232, 122), (CLICK - 3, 172, 110), (CLICK + 6, 172, 110), (BLUFF + 2, 212, 114), (BLUFF + 13, 180, 88), (STOP + 12, 180, 88), (LAST, 232, 122)]
+    out = []
+    for i in range(LAST):
+        cv = Canvas(*SHOW)
+        cv.px[:] = back.px
+        put(cv, trophy.draw(kind="star").px, 20 - 32, cup_y - 32)
+        put(cv, cat.draw(acts[i]).px, CAT_X - cat.CX, SHOW_SHELF - cat.BASE)
+        words = [text for f, text in CAPTIONS if f <= i][-1]
+        rect(cv, 6, 120, bold.width(words) + 14, 17, "ink"), rect(cv, 7, 121, bold.width(words) + 12, 15, "coal")
+        bold.words(cv, words, 13, 123, "white")
+        t = i - LEAVE
+        if t < 0 or i > HOME + 8:                                        # it stands, and rocks a little under the paw
+            held = 0 <= i - 18 < 12 or 0 <= i - BLUFF - 10 < STOP - BLUFF - 10
+            rock = .1 * math.sin(TAU * i / 8) if held else .1 * (t + 4) / 4 if -4 < t < 0 else 0
+            cup, x, y = trophy.draw(rock, foot=1 if rock > 0 else -1) if rock else trophy.draw(), CUP_X, cup_y
+        elif i <= CLICK + 2:                                             # it falls, and hangs a moment when the click lands
+            x, y, turn = fall(min(t, CLICK - LEAVE))
+            cup = trophy.draw(turn, flash=CLICK <= i < CLICK + 2)
+        elif i < HOME:
+            q = (i - CLICK - 2) / (HOME - CLICK - 2)
+            x, y, turn = fall(CLICK - LEAVE)
+            x, y, turn = x + (CUP_X - x) * q, y + (cup_y - y) * q - 26 * math.sin(math.pi * q), turn * (1 - q)
+            cup = trophy.draw(turn)
+        else:
+            sq = [.12, .05, -.03, 0][min(3, (i - HOME) // 2)]
+            cup, x, y = trophy.draw(squash=sq), CUP_X, cup_y
+            for k, (a, b) in enumerate(((8, 18), (55, 12), (56, 41), (9, 44))):
+                r = {0: 1, 1: 3, 2: 5, 3: 3, 4: 1}.get(i - HOME - k)
+                if r:
+                    trophy.star(cup, a, b, r)
+        put(cv, cup.px, round(x) - 32, round(y) - 32)
+        if CLICK + 3 <= i < BLUFF - 1:
+            points = Canvas(*SHOW)
+            bold.words(points, "+100", 194, 86 - min(14, (i - CLICK - 3) * 2), "white")
+            points.px[points.px == C["white"]] = C["gold_lt"]            # points are always gold
+            points.px[points.px == C["sky"]] = C["gold"]
+            put(cv, points.px, 0, 0)
+        arrow(cv, *glide(pointer, i), i - CLICK if i >= CLICK else 99)
+        rect(cv, 0, 0, SHOW[0], 1, "ink"), rect(cv, 0, SHOW[1] - 1, SHOW[0], 1, "ink"), rect(cv, 0, 0, 1, SHOW[1], "ink"), rect(cv, SHOW[0] - 1, 0, 1, SHOW[1], "ink")
+        out.append(cv)
+    return out
 
 
 def page_clips(name):
-    last = help_page() if name == "page_help" else cloud_page("CREDITS")
+    last = cloud_page("HELP" if name == "page_help" else "CREDITS")
     return {"open": [cloud_page("", q) for q in (.3, .75, 1.02)], "still": [last], "close": [cloud_page("", q) for q in (.8, .35)]}
 
 
@@ -435,7 +513,7 @@ def sheets():
     yield "title", *TITLE, 6, title_clips(), ["idle"]
     yield "puff", 56, 40, 8, {"float": [puff(i, 24) for i in range(24)], "pop": [puff(0, 24, q) for q in (.25, .5, .7, .85)]}, ["float"]
     for name, size in MENU.items():
-        yield f"menu_{name}", *size, 5, menu_clips(name), ["over"]
+        yield f"menu_{name}", *size, 5, menu_clips(name), [] if name == "github" else ["over"]
     for name in ("page_credits", "page_help"):
         yield name, *PAGE, 3, page_clips(name), []
     for name in ("sign_start", "sign_demo", "sign_fall"):

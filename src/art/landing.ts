@@ -2,7 +2,7 @@ import { HEIGHT, WIDTH, type View } from '../game/screen';
 
 /** Everything the landing page needs. Load these first, and the page can show while the rest loads. */
 export const LANDING_ART = {
-  sheets: ['bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'page_credits', 'page_help'],
+  sheets: ['bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'menu_github', 'page_credits', 'page_help', 'help_show'],
   pictures: ['landing_sky', ...['back', 'mid', 'front'].flatMap((layer) => [`cover_${layer}`, `cover_${layer}_left`, `cover_${layer}_right`])],
 };
 
@@ -10,14 +10,21 @@ type Spot = { x: number; y: number };
 /** Middles, in game pixels. */
 export const TITLE: Spot = { x: WIDTH / 2, y: 68 };
 export const MENU = {
-  menu_play: { x: WIDTH / 2, y: 154 },
-  menu_settings: { x: WIDTH / 2, y: 192 },
-  menu_credits: { x: WIDTH / 2, y: 227 },
+  menu_play: { x: WIDTH / 2, y: 153 },
+  menu_settings: { x: WIDTH / 2, y: 191 },
+  menu_credits: { x: WIDTH / 2, y: 229 },
   /** Away from the list. */
-  menu_help: { x: 349, y: 219 },
+  menu_help: { x: 343, y: 229 },
 } satisfies Record<string, Spot>;
 /** Both pages, and the part of them that is free for words, counted from their middle. */
 export const PAGE = { x: WIDTH / 2, y: HEIGHT / 2, left: -148, right: 148, top: -56, bottom: 84 };
+/** The moving part of the help page. */
+export const HELP_SHOW: Spot = { x: WIDTH / 2, y: 145 };
+/**
+ * The credits page, counted from its middle: the first line, the GitHub button under it, and the lines after that.
+ * `icon` is the middle of GitHub's own icon, 16 pixels wide, on the button. It sits `down` pixels lower while the button is pressed.
+ */
+export const CREDITS = { first: -51, github: { x: 0, y: -25 }, icon: { x: -34, y: -28, down: 2 }, rest: 2, step: 16 };
 /** The messages on the waiting screen, in the same place as the signs for a tougher cat. */
 export const MESSAGE: Spot = { x: WIDTH / 2, y: 220 };
 

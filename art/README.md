@@ -32,6 +32,8 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `sign_start`, `sign_demo`, `sign_fall` | the messages on the waiting screen and at the start of a round, with the same clips |
 | `bold_ink`, `bold_white`, `bold_blue` | heavy letters, 8 pixels apart, with the same characters as `letters` |
 | `title`, `puff`, `menu_...`, `page_...` | the landing page: the title, a loose cloud to click, the buttons, and the pages for Credits and help. `src/art/landing.ts` has every position |
+| `help_show` | the moving part of the help page, one loop: a push, a click that saves the cup, and a bluff. 15 frames a second |
+| `menu_github` | the button for Credits. The left side is free for GitHub's own icon, which is never redrawn |
 | `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
 
 ## Using it in Phaser
