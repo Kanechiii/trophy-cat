@@ -9,7 +9,7 @@ Hear everything one at a time with `npm run sounds`.
 | Item | Source | Licence |
 | --- | --- | --- |
 | Music, `song.ts` | Original tune, written as notes by Claude (Anthropic) for this project on 2026-12-27 (Manila) | MIT, with the game |
-| Trophy, cat, clock, mouse and click sounds, `effects.ts` and `synth.ts` | Original, calculated from physics and voice models by Claude for this project on the same day | MIT, with the game |
+| Trophy, cat, clock, mouse, click and crowd sounds, `effects.ts` and `synth.ts` | Original, calculated from physics and voice models by Claude for this project on the same day | MIT, with the game |
 
 No third-party sound, music or audio library is used. The work was done outside JetBrains tools, so it does not count toward the bonus story.
 
@@ -38,6 +38,16 @@ An 8-bit tune of 16 bars that repeats. It has nine levels: one where each mood s
 - The save sound climbs with the streak. The clock ticks for the last ten seconds.
 - The cat has a voice for each mood, and also yawns, chirps, huffs, purrs, snores and patters.
 - The demo that plays while nobody is there makes no effects. Only the quiet nap music goes on.
+
+## The arena's audience
+
+The arena has a crowd that cheers as a new game starts, then at random moments 7 to 14 seconds apart, and claps for everyone at the end. The other places have none.
+
+- `crowd.ts` picks the moments from the clock and chance alone, never from the cat, so a cheer gives nothing away.
+- The crowd drops to under half its volume whenever a trophy, the cat or a click makes a sound. It follows the effects volume.
+- A pause fades it out within a tenth of a second.
+- `gameSound.place(id)` says which place is on screen. `gameSound.onCheer(watch)` tells the picture how many seconds to move for, or 0 to settle, even when the sound is off.
+- The voices are calculated like the cat's and say no words. No real event, game or broadcast was recorded.
 
 ## Volume
 

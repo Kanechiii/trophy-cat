@@ -6,7 +6,7 @@ import { RoomScene } from './scenes/RoomScene';
 import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
 import { setView } from './scenes/view';
-import { speaker, startSound } from './sound';
+import { gameSound, speaker, startSound } from './sound';
 
 const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 const first = fit();
@@ -31,4 +31,4 @@ listenForKeys(game);
 startSound();
 
 // Lets a test in the browser read the round. Left out of the real build.
-if (import.meta.env.DEV) Object.assign(window, { trophyCat: game, trophySound: speaker });
+if (import.meta.env.DEV) Object.assign(window, { trophyCat: game, trophySound: speaker, trophyGameSound: gameSound });

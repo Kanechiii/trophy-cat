@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { enterFull, isFull, leaveFull } from '../fullscreen';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
-import { speaker } from '../sound';
+import { gameSound, speaker } from '../sound';
 import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
 import type { PlayScene } from './PlayScene';
 import { followView } from './view';
@@ -116,6 +116,7 @@ export class MenuScene extends Phaser.Scene {
     this.stopCount();
     this.paused = true;
     this.scene.pause('play');
+    gameSound.pause();
     this.open('pause');
   }
 
@@ -224,6 +225,7 @@ export class MenuScene extends Phaser.Scene {
     if (this.page) return this.page === 'settings' ? this.back() : this.open('settings');
     if (this.play.playing) return this.pause();
     this.scene.pause('play');
+    gameSound.pause();
     this.open('settings');
   }
 

@@ -7,7 +7,8 @@ const names = Object.keys(SOUNDS) as SoundName[];
 const starting = (...words: string[]) => names.filter((name) => words.some((word) => name.startsWith(`${word}_`)));
 const cat: SoundName[] = ['yawn', 'mew', 'sly', 'yowl', 'boss', 'chirp', 'huff', 'purr', 'snore', 'paw'];
 const trophies = [...starting('drop', 'catch', 'set', 'wobble'), 'slide', 'swipe', 'fall'] as SoundName[];
-const rest = names.filter((name) => !cat.includes(name) && !trophies.includes(name));
+const crowd: SoundName[] = ['crowd_cheer', 'crowd_woo', 'applause'];
+const rest = names.filter((name) => ![...cat, ...trophies, ...crowd].includes(name));
 
 const main = document.querySelector('main')!;
 function group(title: string, buttons: HTMLButtonElement[]) {
@@ -30,7 +31,7 @@ const music = levels.map(([level, label]) => button(label, (self) => {
   music.forEach((b) => b.setAttribute('aria-pressed', String(b === self)));
 }));
 group('Music (changes at the next bar)', music);
-for (const [title, list] of [['Trophies', trophies], ['Cat', cat], ['Clock, toy mouse, clicks and tunes', rest]] as const) {
+for (const [title, list] of [['Trophies', trophies], ['Cat', cat], ['Arena audience', crowd], ['Clock, toy mouse, clicks and tunes', rest]] as const) {
   group(title, list.map((name) => button(name.replaceAll('_', ' '), () => speaker.play([{ sound: name }]))));
 }
 startSound();
