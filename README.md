@@ -6,7 +6,7 @@ Made for Category 3 of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost
 
 ## Status
 
-The project runs and shows the room with the finished art. The game itself is not built yet. The steps are in [docs/plan.md](docs/plan.md).
+The game is playable from start to finish, with music and sound. What comes next is in [docs/plan.md](docs/plan.md).
 
 ## Run it
 
@@ -22,6 +22,7 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Opens the game in your browser |
+| `npm run sounds` | Opens a page that plays every sound and music level one at a time |
 | `npm test` | Runs the tests |
 | `npm run build` | Checks the code and makes the final files in `dist` |
 
@@ -31,15 +32,16 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | --- | --- |
 | `src/game` | Rules and measurements, with no drawing code |
 | `src/scenes` | What appears on screen |
+| `src/sound` | Music, sound effects and volumes. See [docs/sound.md](docs/sound.md) |
 | `src/art` | Loads the sprites |
 | `public/assets/sprites` | The sprite sheets |
 | `art` | Notes on the art and the scripts that draw it |
 | `docs` | The game design, the build plan and the AI work log |
 
-## Licence
-
-[MIT](LICENSE), code and art. The game uses [Phaser](https://phaser.io/), also MIT.
-
 ## Without Wi-Fi
 
 `npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
+
+## Licence
+
+[MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/), also MIT.

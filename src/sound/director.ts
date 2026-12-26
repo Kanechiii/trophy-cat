@@ -1,0 +1,114 @@
+import type { RoundEvent, RoundState, Trophy } from '../game/round';
+import { PUSH_REACH, SLOTS, WIDTH } from '../game/screen';
+import type { Material, SoundName } from './effects';
+
+/** One sound to play now. `rate` 2 is an octave higher, and `pan` runs from -1, left, to 1, right. `delay` is in seconds. */
+export type Cue = { sound: SoundName; volume?: number; rate?: number; pan?: number; delay?: number };
+/** The art name of the trophy in a slot, such as `trophy_star`. */
+export type KindOf = (id: number) => string;
+
+type Body = { material: Material; rate: number };
+/** What each trophy is made of. Bigger ones sound lower. A name that is missing here sounds like metal. */
+export const TROPHY_SOUND: Record<string, Body> = {
+  trophy_silver_cup: { material: 'metal', rate: 1 },
+  trophy_star: { material: 'metal', rate: 1.22 },
+  trophy_yarn: { material: 'soft', rate: 1 },
+  trophy_fish: { material: 'stone', rate: 1.12 },
+  trophy_gold_cup: { material: 'gold', rate: 1 },
+  trophy_winged_paw: { material: 'metal', rate: 0.9 },
+  trophy_statue: { material: 'stone', rate: 0.86 },
+  trophy_cat_tree: { material: 'wood', rate: 1 },
+  trophy_grand_cup: { material: 'metal', rate: 0.8 },
+};
+const UNLISTED: Body = { material: 'metal', rate: 1 };
+
+const MOOD_VOICES: readonly SoundName[] = ['mew', 'mew', 'sly', 'yowl', 'boss'];
+/** Save sounds climb these keys as the streak grows, so they always fit the tune. */
+const CLIMB = [0, 3, 5, 7, 10, 12, 15, 17, 19];
+/** The cat's paws land this many pixels apart. */
+const STRIDE = 26;
+const RATTLE_SECONDS = 0.42;
+
+const panAt = (x: number) => Math.max(-1, Math.min(1, (x - WIDTH / 2) / (WIDTH / 2))) * 0.6;
+
+/** Decides which sounds the round makes. It plays nothing itself, so tests can read its answers. */
+export class Director {
+  private phases: Trophy['phase'][] = [];
+  private beat = -1;
+  private catX: number | null = null;
+  private walked = 0;
+  private rattles = 0;
+  private second = Infinity;
+
+  events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf): Cue[] {
+    return events.flatMap((e): Cue[] => {
+      switch (e.kind) {
+        case 'fall': {
+          const pan = panAt(SLOTS[e.id]!);
+          return [{ sound: state.cat.clip.startsWith('tail_') ? 'swipe' : 'slide', pan }, { sound: 'fall', pan }];
+        }
+        case 'drop': return [this.trophy('drop', e.id, state, kindOf)];
+        case 'save': {
+          const keys = CLIMB[Math.max(0, Math.min(CLIMB.length, state.streak) - 1)]!;
+          return [this.trophy('catch', e.id, state, kindOf), { sound: 'blip', rate: 2 ** (keys / 12), pan: panAt(e.x) }];
+        }
+        case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }];
+        case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
+        case 'mood': return [{ sound: 'rise' }, { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
+        case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
+        case 'clockFell': return [{ sound: 'unhook' }];
+        case 'clockLanded': return [{ sound: 'clock_crash' }];
+        case 'bonus': return [{ sound: e.what === 'mouse' ? 'squeak' : 'ding', rate: e.what === 'mouse' ? 1.2 : 1, pan: panAt(e.x) }, { sound: 'blip', rate: 1.5 }];
+        case 'end': return [{ sound: 'finish' }, { sound: 'ding' }];
+        default: return [];
+      }
+    });
+  }
+
+  /** Call once for every drawn frame. Finds the sounds that come from movement and time. */
+  frame(state: RoundState, kindOf: KindOf): Cue[] {
+    const cues: Cue[] = [];
+    const { cat } = state;
+
+    for (const t of state.trophies) {
+      const before = this.phases[t.id];
+      if (t.phase === 'standing' && before && before !== 'standing') cues.push(this.trophy('set', t.id, state, kindOf));
+      this.phases[t.id] = t.phase;
+    }
+
+    if (cat.beat !== this.beat) {
+      this.beat = cat.beat;
+      this.rattles = 0;
+      if (cat.clip === 'purr') cues.push({ sound: 'purr', pan: panAt(cat.x) });
+      else if (cat.clip === 'doze') cues.push({ sound: 'snore', pan: panAt(cat.x) });
+      else if (cat.clip === 'arrive') cues.push({ sound: 'paw', volume: 1.6, rate: 0.8, pan: panAt(cat.x) });
+    }
+    // A trophy under the paw rattles. A real push and a bluff must sound the same here.
+    const side = /^hold_(left|right)$/.exec(cat.clip)?.[1];
+    if (side && cat.time >= this.rattles * RATTLE_SECONDS) {
+      this.rattles = Math.floor(cat.time / RATTLE_SECONDS) + 1;
+      const at = cat.x + (side === 'left' ? -PUSH_REACH : PUSH_REACH);
+      const id = SLOTS.findIndex((x) => Math.abs(x - at) < 1);
+      if (id >= 0) cues.push(this.trophy('wobble', id, state, kindOf));
+    }
+
+    if (cat.clip.startsWith('run_') && this.catX !== null) {
+      this.walked += Math.abs(cat.x - this.catX);
+      if (this.walked >= STRIDE) {
+        this.walked %= STRIDE;
+        cues.push({ sound: 'paw', pan: panAt(cat.x) });
+      }
+    }
+    this.catX = cat.x;
+
+    const second = Math.ceil(state.left);
+    if (second < this.second && second >= 1 && second <= 10 && state.clock.phase === 'ticking') cues.push({ sound: 'tick', volume: second <= 3 ? 1.4 : 1 });
+    this.second = second;
+    return cues;
+  }
+
+  private trophy(action: 'drop' | 'catch' | 'set' | 'wobble', id: number, state: RoundState, kindOf: KindOf): Cue {
+    const { material, rate } = TROPHY_SOUND[state.trophies[id]!.gold ? 'trophy_gold_cup' : kindOf(id)] ?? UNLISTED;
+    return { sound: `${action}_${material}`, rate, pan: panAt(SLOTS[id]!) };
+  }
+}
