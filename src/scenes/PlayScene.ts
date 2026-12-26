@@ -91,6 +91,7 @@ export class PlayScene extends Phaser.Scene {
   private falls = 0;
   private hand = new DemoHand();
   private pointer!: Phaser.GameObjects.Sprite;
+  private unofficial!: Phaser.GameObjects.Container;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
   private prompt: Phaser.GameObjects.Container | Phaser.GameObjects.Sprite | null = null;
   private result: Phaser.GameObjects.Container | null = null;
@@ -122,6 +123,8 @@ export class PlayScene extends Phaser.Scene {
     this.streakPanel = this.panel(62, 46, 104, 22);
     this.streak = this.letters(62, 46, '', 'ink');
     this.digits = [0, 1].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
+    const line = 'UNOFFICIAL. NOT ENDORSED BY CLOUD9 OR JETBRAINS.';
+    this.unofficial = this.add.container(WIDTH / 2, HEIGHT - 11, [...this.edge(line), this.letters(0, 0, line, 'white')]).setDepth(DEPTH.hud);
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
@@ -186,6 +189,10 @@ export class PlayScene extends Phaser.Scene {
     return this.mode === 'round';
   }
 
+  get showsResult() {
+    return this.mode === 'result';
+  }
+
   /** A new round in a new place, with the same trophies. */
   restart() {
     this.safely(() => this.begin());
@@ -223,6 +230,7 @@ export class PlayScene extends Phaser.Scene {
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
+    this.unofficial.setVisible(true);
     this.clearTag();
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
@@ -277,6 +285,7 @@ export class PlayScene extends Phaser.Scene {
     this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
+    this.unofficial.setVisible(mode === 'demo');
     this.clearTag();
     this.setDarkness(0);
     this.lastBeat = -1;
@@ -560,10 +569,13 @@ export class PlayScene extends Phaser.Scene {
     else sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
   }
 
+  /** A dark edge keeps white letters readable over any wall. */
+  private edge(text: string): Letters[] {
+    return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
+  }
+
   private float(x: number, y: number, text: string, bubble = false) {
-    // A dark edge keeps the white letters readable over the windows.
-    const edge = (bubble ? [] : [[-1, 0], [1, 0], [0, -1], [0, 1]]).map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
-    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...edge, this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
+    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...this.edge(text), this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
