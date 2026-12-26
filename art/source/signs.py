@@ -27,6 +27,12 @@ GLYPHS = {
     "K": [[(0, 0), (0, 1)], [(1, 1), (.1, .46), (1, 0)]],
     "M": [[(0, 0), (.06, 1), (.5, .36), (.94, 1), (1, 0)]],
     "N": [[(0, 0), (0, 1), (1, 0), (1, 1)]],
+    "D": [[(0, 0), (0, 1), (.62, 1), (1, .7), (1, .3), (.62, 0), (0, 0)]],
+    "F": [[(1, 1), (0, 1), (0, 0)], [(0, .5), (.8, .5)]],
+    "L": [[(0, 1), (0, 0), (1, 0)]],
+    "P": [[(0, 0), (0, 1), (.72, 1), (1, .74), (.72, .46), (0, .46)]],
+    "R": [[(0, 0), (0, 1), (.72, 1), (1, .76), (.72, .5), (0, .5)], [(.5, .5), (1, 0)]],
+    "V": [[(0, 1), (.5, 0), (1, 1)]],
     "O": [[(.3, 0), (0, .28), (0, .72), (.3, 1), (.7, 1), (1, .72), (1, .28), (.7, 0), (.3, 0)]],
     "S": [[(1, .84), (.72, 1), (.26, 1), (0, .76), (.24, .54), (.76, .46), (1, .24), (.74, 0), (.28, 0), (0, .16)]],
     "T": [[(0, 1), (1, 1)], [(.5, 1), (.5, 0)]],
@@ -34,6 +40,7 @@ GLYPHS = {
     "Y": [[(0, 1), (.5, .5), (1, 1)], [(.5, .5), (.5, 0)]],
     "Z": [[(0, 1), (1, 1), (0, 0), (1, 0)]],
     "!": [[(.5, 1), (.5, .42)], [(.5, 0), (.5, .01)]],
+    "?": [[(0, .74), (.26, 1), (.74, 1), (1, .76), (.52, .48), (.5, .36)], [(.5, .02), (.5, .03)]],
     "2": [[(0, .78), (.28, 1), (.74, 1), (1, .72), (0, 0), (1, 0)]],
     "3": [[(0, 1), (1, 1), (.45, .58), (.8, .55), (1, .3), (.72, 0), (.26, 0), (0, .16)]],
     "4": [[(.76, 0), (.76, 1), (0, .3), (1, .3)]],
@@ -70,6 +77,18 @@ def small(cv, text, x, y, colour):
                     cv.dot(x + k * 6 + i, y + j, colour)
 
 
+def comic(cv, t, colour, dark, size=1.0):
+    """Thick letters with a dark edge, from the distance to their strokes."""
+    deep = t
+    for k in range(1, 5):                                                # the letters are thick, down and to the left
+        deep = np.minimum(deep, np.roll(np.roll(t, k, 0), -k if k < 4 else -3, 1))
+    cv.px[deep < 1.7] = C["ink"]
+    cv.px[np.minimum(t, np.roll(np.roll(t, 2, 0), -1, 1)) < 0] = C[dark]
+    cv.px[t < 0] = C[colour]
+    shine = (t < -1.2 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -1.2 * size)
+    cv.px[shine] = C["white"]
+
+
 def draw(name, size=1.0, puff=0.0, spread=1.0, text=True):
     """size: how big. puff: breathing, as an angle. spread: how far the loose bits have flown."""
     title, worth, line, colour, dark = SIGNS[name]
@@ -93,14 +112,7 @@ def draw(name, size=1.0, puff=0.0, spread=1.0, text=True):
     n = len(title)
     wide, gap, thick = (11.4, 8.4, 2.7) if n > 8 else (12.6, 8.8, 2.9) if n > 7 else (14.6, 9.2, 3.2)
     t = word(x + 6, y + 1, title, 21, wide, gap, thick, .1) * size
-    deep = t
-    for k in range(1, 5):                                                # the letters are thick, down and to the left
-        deep = np.minimum(deep, np.roll(np.roll(t, k, 0), -k if k < 4 else -3, 1))
-    cv.px[deep < 1.7] = C["ink"]
-    cv.px[np.minimum(t, np.roll(np.roll(t, 2, 0), -1, 1)) < 0] = C[dark]
-    cv.px[t < 0] = C[colour]
-    shine = (t < -1.2 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -1.2 * size)
-    cv.px[shine] = C["white"]
+    comic(cv, t, colour, dark, size)
     # what a save is worth now, on its own small puff
     bx, by = x - 95, y + 22
     b = np.minimum.reduce([np.hypot(bx - 13 * math.cos(a), (by - 9 * math.sin(a)) * 1.05) - 6.4 for a in np.arange(9) / 9 * TAU] + [ellipse(bx, by, 0, 0, 14, 10)]) * size

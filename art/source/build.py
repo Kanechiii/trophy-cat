@@ -9,7 +9,7 @@ import cat, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import board
+import board, bold, landing
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -325,6 +325,18 @@ def job(which):
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
     if which in signs.SIGNS:
         return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})
+    if which == "landing":
+        bad = []
+        for look in bold.LOOKS:
+            bad += sheet(f"bold_{look}", {look: bold.letters(look)}, 10, 15, len(extras.LETTERS), [0, 15], {"loops": [], "order": "".join(extras.LETTERS), "to_edge": True})
+        for name, w, h, cols, clips, loops in landing.sheets():
+            bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
+        for name, cv in landing.pictures():
+            save(name, cv.px)
+            solid = cv.px[:, :48] if name.endswith("_left") else cv.px[:, -48:] if name.endswith("_right") else cv.px
+            if not solid.all():
+                bad.append(f"{name}: has a hole")
+        return bad
     if which == "places":
         bad = []
         for name, draw in places.PICTURES.items():
@@ -350,12 +362,12 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", *signs.SIGNS]
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "landing", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
         problems = [b for r in pool.map(job, JOBS) for b in r]
     names = sorted(p.stem for p in OUT.glob("*.json") if p.stem != "sheets")
-    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES]}, indent=1) + "\n")
+    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES, *landing.PICTURES]}, indent=1) + "\n")
     print(f"{len(problems)} problems", *problems, sep="\n  ")
     sys.exit(1 if problems else 0)

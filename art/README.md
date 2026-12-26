@@ -29,6 +29,10 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
 | `place_<name>_...` | the other places. See Places |
 | `sign_...` | the comic signs for a tougher cat: `pop`, `hold`, `gone`. The words are part of the picture, drawn in `source/signs.py` |
+| `sign_start`, `sign_demo`, `sign_fall` | the messages on the waiting screen and at the start of a round, with the same clips |
+| `bold_ink`, `bold_white`, `bold_blue` | heavy letters, 8 pixels apart, with the same characters as `letters` |
+| `title`, `puff`, `menu_...`, `page_...` | the landing page: the title, a loose cloud to click, the buttons, and the pages for Credits and help. `src/art/landing.ts` has every position |
+| `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
 
 ## Using it in Phaser
 
