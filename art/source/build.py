@@ -207,11 +207,39 @@ def save(name, numbers):
     small.save(OUT / f"{name}.png", transparency=0, optimize=True)
 
 
+def pack(pictures, longest=2048):
+    """Finds a place for every picture without its empty edges. The same picture is stored once. Memory at the booth is what counts, not only the file."""
+    boxes, places, seen = [], [], {}
+    for px in pictures:
+        ys, xs = np.nonzero(px.any(1))[0], np.nonzero(px.any(0))[0]
+        x, y, w, h = (xs[0], ys[0], xs[-1] - xs[0] + 1, ys[-1] - ys[0] + 1) if len(xs) else (0, 0, 1, 1)
+        boxes.append(tuple(int(v) for v in (x, y, w, h)))
+    order = sorted(range(len(boxes)), key=lambda n: (-boxes[n][3], -boxes[n][2], n))
+    widest = max(b[2] for b in boxes)
+    best = None
+    for width in range(max(64, -(-widest // 16) * 16), longest + 1, 16):      # try every width and keep the smallest sheet
+        at, x, y, high, seen = [None] * len(boxes), 0, 0, 0, {}
+        for n in order:
+            bx, by, w, h = boxes[n]
+            key = (w, h, pictures[n][by:by + h, bx:bx + w].tobytes())
+            if key in seen:
+                at[n] = seen[key]
+                continue
+            if x + w > width:
+                x, y, high = 0, y + high + 1, 0                                # one clear pixel between neighbours, so none shows up in another
+            at[n] = seen[key] = (x, y)
+            x, high = x + w + 1, max(high, h)
+        size = (width, y + high)
+        if size[1] <= longest and (best is None or size[0] * size[1] < best[0][0] * best[0][1]):
+            best = (size, at)
+    return best and (best[0], boxes, best[1])
+
+
 def sheet(name, clips, w, h, cols, pivot, extra):
     frames = [(k, i, cv) for k, v in clips.items() for i, cv in enumerate(v)]
+    grid = "order" in extra or "nine_slice_border" in extra          # letters and panels are read by their cells
     rows = -(-len(frames) // cols)
-    im = Image.new("RGBA", (cols * w, rows * h))
-    meta = {"image": f"{name}.png", "cell": [w, h], "columns": cols, "rows": rows, "fps": extra.get("fps", FPS),
+    meta = {"image": f"{name}.png", "cell": [w, h], "fps": extra.get("fps", FPS),
             "pivot_pixels_from_top_left": pivot, "clips": {}}
     if "trophy_x" in extra:
         meta["trophy_pivot_offset_x"] = extra["trophy_x"]   # where the pushed trophy should stand, from the cat pivot
@@ -220,7 +248,6 @@ def sheet(name, clips, w, h, cols, pivot, extra):
         edge = cv.px[0].any() or cv.px[-1].any() or cv.px[:, 0].any() or cv.px[:, -1].any()
         if edge and not extra.get("to_edge"):
             bad.append(f"{name}: {k} {i} touches the cell edge")
-        im.paste(cv.image(), (n % cols * w, n // cols * h))
         c = meta["clips"].setdefault(k, {"first": n, "frames": 0, "loop": k in extra["loops"]})
         c["frames"] += 1
         if k in extra.get("events", {}):
@@ -233,32 +260,35 @@ def sheet(name, clips, w, h, cols, pivot, extra):
         steps = [int((p != q).sum()) for p, q in zip(px, px[1:] + px[:1])]
         if steps[-1] > 1.35 * max(steps[:-1]) + 12:
             bad.append(f"{name}: {k} jumps when it loops ({steps[-1]} against {max(steps[:-1])})")
-    if im.width > 2048 or im.height > 2048:
+    packed = None if grid else pack([cv.px for _, _, cv in frames])
+    if packed:
+        size, boxes, at = packed
+    else:                                           # full pictures already fill their cells, so there is nothing to gain
+        size, boxes, at = (cols * w, rows * h), [(0, 0, w, h)] * len(frames), [(n % cols * w, n // cols * h) for n in range(len(frames))]
+    if max(size) > 2048:
         bad.append(f"{name}: larger than 2048")
-    a = np.array(im)
-    used = {tuple(c) for c in a.reshape(-1, 4)}
-    allowed = {tuple(c) for c in RGBA}
-    if used - allowed:
-        bad.append(f"{name}: {len(used - allowed)} colours are not in the palette")
-    numbers = np.zeros((im.height, im.width), np.uint8)
-    for n, (k, i, cv) in enumerate(frames):
-        numbers[n // cols * h:(n // cols + 1) * h, n % cols * w:(n % cols + 1) * w] = cv.px
+    numbers = np.zeros((size[1], size[0]), np.uint8)
+    for (_, _, cv), (bx, by, bw, bh), (x, y) in zip(frames, boxes, at):
+        numbers[y:y + bh, x:x + bw] = cv.px[by:by + bh, bx:bx + bw]
+    used = np.unique(numbers)
+    if used.max() >= len(RGBA):
+        bad.append(f"{name}: colours that are not in the palette")
     save(name, numbers)
     # Phaser atlas: named frames with positions, durations and pivots. The clip data travels in the same file.
     atlas = []
-    for n, (k, i, _) in enumerate(frames):
-        f = {"filename": f"{k}_{i}", "frame": {"x": n % cols * w, "y": n // cols * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
-             "sourceSize": {"w": w, "h": h}, "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h},
+    for (k, i, _), (bx, by, bw, bh), (x, y) in zip(frames, boxes, at):
+        f = {"filename": f"{k}_{i}", "frame": {"x": x, "y": y, "w": bw, "h": bh}, "rotated": False, "trimmed": (bw, bh) != (w, h),
+             "sourceSize": {"w": w, "h": h}, "spriteSourceSize": {"x": bx, "y": by, "w": bw, "h": bh},
              "duration": 1000 // meta["fps"], "pivot": {"x": pivot[0] / w, "y": pivot[1] / h}}
         if "nine_slice_border" in extra:
             b = extra["nine_slice_border"]
             f["scale9Borders"] = {"x": b, "y": b, "w": w - 2 * b, "h": h - 2 * b}
         atlas.append(f)
     tags = [{"name": k, "from": c["first"], "to": c["first"] + c["frames"] - 1, "direction": "forward"} for k, c in meta["clips"].items()]
-    head = json.dumps({**meta, "meta": {"image": f"{name}.png", "size": {"w": im.width, "h": im.height}, "scale": "1", "frameTags": tags}}, indent=1)
+    head = json.dumps({**meta, "meta": {"image": f"{name}.png", "size": {"w": size[0], "h": size[1]}, "scale": "1", "frameTags": tags}}, indent=1)
     rows_text = ",\n  ".join(json.dumps(f, separators=(",", ":")) for f in atlas)
     (OUT / f"{name}.json").write_text(head[:-2] + ',\n "frames": [\n  ' + rows_text + "\n ]\n}\n")
-    print(name, im.size, len(frames), "frames,", len(used) - 1, "colours,", "OK" if not bad else bad)
+    print(name, size, len(frames), "frames,", len(used) - 1, "colours,", "OK" if not bad else bad)
     return bad
 
 

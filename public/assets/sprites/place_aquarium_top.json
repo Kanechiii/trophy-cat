@@ -4,8 +4,6 @@
   480,
   32
  ],
- "columns": 4,
- "rows": 6,
  "fps": 20,
  "pivot_pixels_from_top_left": [
   0,
@@ -21,8 +19,8 @@
  "meta": {
   "image": "place_aquarium_top.png",
   "size": {
-   "w": 1920,
-   "h": 192
+   "w": 480,
+   "h": 540
   },
   "scale": "1",
   "frameTags": [
@@ -35,29 +33,29 @@
   ]
  },
  "frames": [
-  {"filename":"sway_0","frame":{"x":0,"y":0,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_1","frame":{"x":480,"y":0,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_2","frame":{"x":960,"y":0,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_3","frame":{"x":1440,"y":0,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_4","frame":{"x":0,"y":32,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_5","frame":{"x":480,"y":32,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_6","frame":{"x":960,"y":32,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_7","frame":{"x":1440,"y":32,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_8","frame":{"x":0,"y":64,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_9","frame":{"x":480,"y":64,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_10","frame":{"x":960,"y":64,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_11","frame":{"x":1440,"y":64,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_12","frame":{"x":0,"y":96,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_13","frame":{"x":480,"y":96,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_14","frame":{"x":960,"y":96,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_15","frame":{"x":1440,"y":96,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_16","frame":{"x":0,"y":128,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_17","frame":{"x":480,"y":128,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_18","frame":{"x":960,"y":128,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_19","frame":{"x":1440,"y":128,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_20","frame":{"x":0,"y":160,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_21","frame":{"x":480,"y":160,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_22","frame":{"x":960,"y":160,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}},
-  {"filename":"sway_23","frame":{"x":1440,"y":160,"w":480,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":480,"h":32},"duration":50,"pivot":{"x":0.0,"y":0.0}}
+  {"filename":"sway_0","frame":{"x":0,"y":0,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_1","frame":{"x":0,"y":23,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_2","frame":{"x":0,"y":46,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_3","frame":{"x":0,"y":69,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_4","frame":{"x":0,"y":299,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_5","frame":{"x":0,"y":321,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_6","frame":{"x":0,"y":343,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_7","frame":{"x":0,"y":365,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_8","frame":{"x":0,"y":387,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_9","frame":{"x":0,"y":92,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_10","frame":{"x":0,"y":115,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_11","frame":{"x":0,"y":138,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_12","frame":{"x":0,"y":409,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":5,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_13","frame":{"x":0,"y":161,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_14","frame":{"x":0,"y":184,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_15","frame":{"x":0,"y":207,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_16","frame":{"x":0,"y":431,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_17","frame":{"x":0,"y":453,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_18","frame":{"x":0,"y":475,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_19","frame":{"x":0,"y":497,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_20","frame":{"x":0,"y":519,"w":480,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":21},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_21","frame":{"x":0,"y":230,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_22","frame":{"x":0,"y":253,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}},
+  {"filename":"sway_23","frame":{"x":0,"y":276,"w":480,"h":22},"rotated":false,"trimmed":true,"sourceSize":{"w":480,"h":32},"spriteSourceSize":{"x":0,"y":4,"w":480,"h":22},"duration":50,"pivot":{"x":0.0,"y":0.0}}
  ]
 }

@@ -4,8 +4,6 @@
   296,
   13
  ],
- "columns": 1,
- "rows": 1,
  "fps": 20,
  "pivot_pixels_from_top_left": [
   148.0,
@@ -21,7 +19,7 @@
  "meta": {
   "image": "board_new.png",
   "size": {
-   "w": 296,
+   "w": 304,
    "h": 13
   },
   "scale": "1",

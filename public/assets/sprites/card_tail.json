@@ -4,8 +4,6 @@
   15,
   10
  ],
- "columns": 1,
- "rows": 1,
  "fps": 20,
  "pivot_pixels_from_top_left": [
   7.5,
@@ -21,8 +19,8 @@
  "meta": {
   "image": "card_tail.png",
   "size": {
-   "w": 15,
-   "h": 10
+   "w": 64,
+   "h": 8
   },
   "scale": "1",
   "frameTags": [
@@ -35,6 +33,6 @@
   ]
  },
  "frames": [
-  {"filename":"still_0","frame":{"x":0,"y":0,"w":15,"h":10},"rotated":false,"trimmed":false,"sourceSize":{"w":15,"h":10},"spriteSourceSize":{"x":0,"y":0,"w":15,"h":10},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":13,"h":8},"rotated":false,"trimmed":true,"sourceSize":{"w":15,"h":10},"spriteSourceSize":{"x":1,"y":0,"w":13,"h":8},"duration":50,"pivot":{"x":0.5,"y":0.5}}
  ]
 }

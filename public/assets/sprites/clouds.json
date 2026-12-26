@@ -4,8 +4,6 @@
   64,
   32
  ],
- "columns": 2,
- "rows": 1,
  "fps": 20,
  "pivot_pixels_from_top_left": [
   32,
@@ -26,8 +24,8 @@
  "meta": {
   "image": "clouds.png",
   "size": {
-   "w": 128,
-   "h": 32
+   "w": 80,
+   "h": 18
   },
   "scale": "1",
   "frameTags": [
@@ -46,7 +44,7 @@
   ]
  },
  "frames": [
-  {"filename":"small_0","frame":{"x":0,"y":0,"w":64,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":64,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}},
-  {"filename":"large_0","frame":{"x":64,"y":0,"w":64,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":64,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+  {"filename":"small_0","frame":{"x":48,"y":0,"w":30,"h":13},"rotated":false,"trimmed":true,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":17,"y":13,"w":30,"h":13},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"large_0","frame":{"x":0,"y":0,"w":47,"h":18},"rotated":false,"trimmed":true,"sourceSize":{"w":64,"h":32},"spriteSourceSize":{"x":9,"y":8,"w":47,"h":18},"duration":50,"pivot":{"x":0.5,"y":0.5}}
  ]
 }
