@@ -7,6 +7,7 @@ import { gameSound } from '../sound';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
 import { followView } from './view';
+import { WarmUp } from './WarmUp';
 
 const SKY = 0x00aeef;
 const CLOSE_SECONDS = 0.35;
@@ -39,6 +40,7 @@ export class LandingScene extends Phaser.Scene {
   private idle = 0;
   private loaded = 0;
   private ready = false;
+  private warmUp: WarmUp | null = null;
   /** Play was pressed while the art was still loading. */
   private wanted = false;
   /** What the clouds do once they have closed. */
@@ -175,7 +177,7 @@ export class LandingScene extends Phaser.Scene {
   private wait(seconds: number) {
     if (!this.ready) {
       // The menu scene starts last, so by then everything is there.
-      this.ready = this.scene.isActive('menu');
+      if (this.scene.isActive('menu')) this.ready = (this.warmUp ??= new WarmUp(this, DEPTH.sky - 1)).step();
       this.percent.setText(this.ready ? '' : this.wanted ? 'STARTING' : `LOADING ${Math.floor(this.loaded * 100)}%`);
       const clip = `menu_play/${this.ready ? 'idle' : 'wait'}`;
       if (this.ready || this.play.anims.getName() !== clip) this.play.play(clip);
