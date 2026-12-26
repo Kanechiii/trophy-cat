@@ -13,3 +13,7 @@ export function wholeZoom(width: number, height: number, pixelRatio = 1): number
   const fit = Math.min((width * pixelRatio) / WIDTH, (height * pixelRatio) / HEIGHT);
   return (fit >= 1 ? Math.floor(fit) : fit) / pixelRatio;
 }
+/** A trophy's middle when its base reaches the floor. */
+export const FLOOR_Y = 230;
+/** The round clock hangs here until the cat knocks it down. */
+export const CLOCK_AT = { x: WIDTH / 2, y: 34 };
