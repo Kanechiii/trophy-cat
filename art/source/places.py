@@ -583,6 +583,8 @@ def arena_stage(teams):
                 paint(cv, tidy(fish < 0), "white"), paint(cv, np.hypot(cv.x - cx + 7, cv.y - 37) < 1.2, c)
             for k in range(3):                                          # rounds won
                 rect(cv, int(cx - 11 + k * 8), 58, 6, 3, light if k < 2 else "coal")
+        screen(cv, 420, 35, 24, 24)                                     # a plain board. The game hangs the Cloud9 logo on it, unchanged
+        paint(cv, rounded(cv, 420, 35, 24, 24, 4) < -.6, "coal")
         for x in (150, 330):
             rect(cv, x - 1, 0, 3, 12, "ink"), rect(cv, x, 0, 1, 12, "deep")
     rect(cv, 0, 184, W, 62, "blue_dk")                                  # stage front
@@ -646,7 +648,7 @@ def rig(i, n):
     for x in range(W):
         cv.dot(x, 3 + abs((x % 10) - 5), "deep")
     for k in range(8):
-        x, a = k * 60 + 30, .45 * math.sin(t + k * 2.1)
+        x, a = k * 60 + 30 + {6: -8, 7: 8}.get(k, 0), .45 * math.sin(t + k * 2.1)
         p, q = (cv.x - x) * math.cos(a) - (cv.y - 12) * math.sin(a), (cv.x - x) * math.sin(a) + (cv.y - 12) * math.cos(a)
         lamp = np.maximum(np.abs(p) - 4 - q * .12, np.abs(q - 4.5) - 5)
         paint(cv, lamp < 1, "ink"), paint(cv, lamp < 0, "slate"), paint(cv, (lamp < 0) & (q > 7), "white" if k % 2 else "sky")

@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
+import { signFor } from '../art/signs';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
@@ -19,7 +20,6 @@ import { askToClear } from '../staff';
 import { gameSound } from '../sound';
 
 const GOLD = 'trophy_gold_cup';
-const MOOD_LINES = ['', 'NOW IT BLUFFS!', 'WATCH THE DARK!', 'IT WILL NOT SIT STILL!', '+15 SECONDS. GUARD THE GOLD!'];
 /** A result cannot be skipped by a click meant for the last trophy. */
 const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
@@ -32,6 +32,9 @@ const DEMO_MOOD = 2;
 const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
+/** The middle of the sign for a tougher cat, just below the shelf, and how long it stays. */
+const SIGN_Y = 220;
+const SIGN_SECONDS = 2.4;
 const DEPTH = { cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
@@ -90,8 +93,9 @@ export class PlayScene extends Phaser.Scene {
   private falls = 0;
   private hand = new DemoHand();
   private pointer!: Phaser.GameObjects.Sprite;
+  private unofficial!: Phaser.GameObjects.Container;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
-  private prompt: Phaser.GameObjects.Container | null = null;
+  private prompt: Phaser.GameObjects.Container | Phaser.GameObjects.Sprite | null = null;
   private result: Phaser.GameObjects.Container | null = null;
 
   constructor() {
@@ -121,6 +125,8 @@ export class PlayScene extends Phaser.Scene {
     this.streakPanel = this.panel(62, 46, 104, 22);
     this.streak = this.letters(62, 46, '', 'ink');
     this.digits = [0, 1].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
+    const line = 'UNOFFICIAL. NOT ENDORSED BY CLOUD9 OR JETBRAINS.';
+    this.unofficial = this.add.container(WIDTH / 2, HEIGHT - 11, [...this.edge(line), this.letters(0, 0, line, 'white')]).setDepth(DEPTH.hud);
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
@@ -185,7 +191,11 @@ export class PlayScene extends Phaser.Scene {
     return this.mode === 'round';
   }
 
-  /** A new round in the same place, with the same trophies. */
+  get showsResult() {
+    return this.mode === 'result';
+  }
+
+  /** A new round in a new place, with the same trophies. */
   restart() {
     this.safely(() => this.begin());
   }
@@ -225,6 +235,7 @@ export class PlayScene extends Phaser.Scene {
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
+    this.unofficial.setVisible(true);
     this.clearTag();
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
@@ -279,6 +290,7 @@ export class PlayScene extends Phaser.Scene {
     this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
+    this.unofficial.setVisible(mode === 'demo');
     this.clearTag();
     this.setDarkness(0);
     this.lastBeat = -1;
@@ -551,7 +563,7 @@ export class PlayScene extends Phaser.Scene {
       else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
-        this.announce(`${MOODS[e.mood]!.name.toUpperCase()} X${MOODS[e.mood]!.points}`, MOOD_LINES[e.mood]!);
+        this.announce(signFor(e.mood));
       } else if (e.kind === 'end') return this.finish();
     }
   }
@@ -562,10 +574,13 @@ export class PlayScene extends Phaser.Scene {
     else sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
   }
 
+  /** A dark edge keeps white letters readable over any wall. */
+  private edge(text: string): Letters[] {
+    return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
+  }
+
   private float(x: number, y: number, text: string, bubble = false) {
-    // A dark edge keeps the white letters readable over the windows.
-    const edge = (bubble ? [] : [[-1, 0], [1, 0], [0, -1], [0, 1]]).map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
-    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...edge, this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
+    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...this.edge(text), this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
@@ -577,10 +592,16 @@ export class PlayScene extends Phaser.Scene {
     this.showPrompt(parts, seconds);
   }
 
-  /** The cat has become harder. A big sign pops up, stays a moment and goes. */
-  private announce(title: string, line: string) {
+  /** The cat has become harder. A comic sign bursts out of a cloud, stays a moment and goes. Every step is drawn, so nothing is scaled. */
+  private announce(sheet: string) {
     this.clearPrompt();
-    this.showPrompt([this.panel(0, 0, 310, 54, 'dark'), this.letters(0, -9, title, 'white').setScale(2), this.letters(0, 13, line, 'white')], 2.2, 0.3);
+    const sign = this.add.sprite(WIDTH / 2, SIGN_Y, sheet).setDepth(DEPTH.message);
+    this.prompt = sign;
+    sign.play(`${sheet}/pop`).chain(`${sheet}/hold`);
+    this.time.delayedCall(SIGN_SECONDS * 1000, () => {
+      if (this.prompt !== sign) return;
+      sign.play(`${sheet}/gone`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.prompt === sign && this.clearPrompt());
+    });
   }
 
   private showPrompt(parts: Phaser.GameObjects.GameObject[], seconds?: number, from = 0.85) {

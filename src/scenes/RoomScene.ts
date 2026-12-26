@@ -1,7 +1,10 @@
 import * as Phaser from 'phaser';
+import { Cloud9Logo, showsLogo } from '../art/cloud9';
 import { layersOf, placeInAddress, type PlaceId } from '../art/places';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
+import type { MenuScene } from './MenuScene';
+import type { PlayScene } from './PlayScene';
 import { followView } from './view';
 
 /** In every wall picture the top rows can repeat upwards, and the floor downwards. */
@@ -21,6 +24,8 @@ export class RoomScene extends Phaser.Scene {
   private crowd: Phaser.GameObjects.Sprite[] = [];
   private cheering = 0;
   private clock = 0;
+  /** Made once, because the page outlives a restarted scene. */
+  private logo?: Cloud9Logo;
   /** One function for good, so a restarted scene is not told twice. */
   private readonly whenCheered = (seconds: number) => this.cheer(seconds);
 
@@ -30,16 +35,21 @@ export class RoomScene extends Phaser.Scene {
 
   create() {
     this.view = undefined;
+    this.logo ??= new Cloud9Logo();
     this.cheering = this.clock = 0;
     this.parts = [];
     this.place = placeInAddress(window.location.search);
     followView(this, (view) => {
       this.view = view;
+      this.logo!.place(view);
       this.build();
     });
     gameSound.place(this.place);
     gameSound.onCheer(this.whenCheered);
-    this.events.once('shutdown', () => (this.crowd = []));
+    this.events.once('shutdown', () => {
+      this.crowd = [];
+      this.logo!.show(false);
+    });
     this.scene.launch('play');
     this.scene.launch('menu');
   }
@@ -121,6 +131,19 @@ export class RoomScene extends Phaser.Scene {
     this.drift();
   }
 
+  /** Nothing in the game may cover or dim the logo, so it goes away before anything could. */
+  private showLogo() {
+    const play = this.scene.get<PlayScene>('play');
+    const menu = this.scene.get<MenuScene>('menu');
+    this.logo!.show(showsLogo({
+      place: this.place,
+      result: play.showsResult,
+      menu: menu.isOpen || menu.isLeaving,
+      fading: this.cameras.main.fadeEffect.isRunning,
+      asking: !!document.querySelector('#staff, #problem'),
+    }));
+  }
+
   /** Names a strip of a picture, once. */
   private cut(name: string, strip: string, y: number, height: number): string {
     const picture = this.textures.get(name);
@@ -138,5 +161,6 @@ export class RoomScene extends Phaser.Scene {
     this.clock += seconds;
     if (this.cheering > 0 && (this.cheering -= seconds) <= 0) this.moveCrowd();
     this.drift();
+    this.showLogo();
   }
 }
