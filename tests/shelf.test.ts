@@ -9,7 +9,7 @@ const memory = (text: string | null = null) => {
   const box = { text, getItem: () => box.text, setItem: (_key: string, value: string) => { box.text = value; } };
   return box;
 };
-const entry = (name: string, score = 100): Entry => ({ name, award: 'Best Dive', trophy: 'trophy_star', score, saved: 4, survived: 0, drops: 0, sample: false });
+const entry = (name: string, score = 100): Entry => ({ id: name, name, award: 'Best Dive', trophy: 'trophy_star', score, saved: 4, survived: 0, drops: 0, sample: false });
 const open = (text: string | null = null, day = DAY) => new Shelf(() => memory(text), day);
 const fine = (shelf: Shelf) => {
   const shown = shelf.pick(makeRandom(1));
@@ -148,6 +148,61 @@ describe('players', () => {
     shelf.clear();
     expect(new Shelf(() => box, '2026-12-28').count).toBe(0);
     expect(fine(shelf).every((e) => e.sample)).toBe(true);
+  });
+});
+
+describe('a name the player chose', () => {
+  it('replaces the made-up one, is saved, and keeps the trophy and the score', () => {
+    const box = memory();
+    const shelf = new Shelf(() => box, DAY);
+    const me = { ...entry('Cosmic Waffle', 700), id: 'me' };
+    shelf.add(me);
+    shelf.rename(me, 'ACE');
+    expect(new Shelf(() => box, DAY).newest).toEqual({ ...me, name: 'ACE' });
+    expect(shelf.count).toBe(1);
+  });
+
+  it('gets a number when somebody has it, but not from the player\'s own', () => {
+    const shelf = open();
+    const [one, two] = ['one', 'two'].map((id) => ({ ...entry(id), id }));
+    shelf.add(one!);
+    shelf.rename(one!, 'ACE');
+    shelf.add(two!);
+    shelf.rename(two!, 'ACE');
+    expect([one!.name, two!.name]).toEqual(['ACE', 'ACE 2']);
+    shelf.rename(one!, 'ACE');
+    expect(one!.name).toBe('ACE');
+  });
+
+  it('survives two windows, and nobody is there twice', () => {
+    const box = memory();
+    const [one, two] = [new Shelf(() => box, DAY), new Shelf(() => box, DAY)];
+    const me = { ...entry('Tiny Otter'), id: 'me' };
+    one.add(me);
+    two.refresh();
+    one.rename(me, 'ACE');
+    two.add({ ...entry('Jolly Yeti'), id: 'you' });
+    one.rename(me, 'KING');
+    expect(one.newest).toBe(me);
+    two.refresh();
+    expect(two.list().map((e) => e.name).sort()).toEqual(['Jolly Yeti', 'KING']);
+  });
+
+  it('is ignored for a player that is no longer there', () => {
+    const shelf = open();
+    const me = entry('Gone');
+    shelf.add(me);
+    shelf.clear();
+    shelf.rename(me, 'ACE');
+    expect(shelf.count).toBe(0);
+  });
+
+  it('works for players saved before names could change', () => {
+    const { id: _, ...old } = entry('Old');
+    const shelf = open(JSON.stringify({ day: DAY, players: [old] }));
+    expect(shelf.newest!.id).toBe('Old');
+    shelf.rename(shelf.newest!, 'NEW');
+    expect(shelf.newest).toMatchObject({ id: 'Old', name: 'NEW' });
   });
 });
 

@@ -1,7 +1,7 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
 import { FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
 import { MOODS, savePoints } from './score';
-import { CLOCK_AT, FLOOR_Y, HEIGHT, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
+import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
 import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
 export const ROUND = {
@@ -158,6 +158,24 @@ export class Round {
       this.held.push({ id: result.id, seconds: 0 });
     }
     return events;
+  }
+
+  /**
+   * The arrow keys' click at a place on the shelf. It also reaches a falling trophy one place away, because the keys
+   * go place by place while a mouse goes straight there. A trophy that stands there can be a false click.
+   */
+  grab(slot: number): RoundEvent[] {
+    const s = this.state;
+    const here = s.trophies[slot];
+    if (!here) return [];
+    const near = s.trophies.filter((t) => t.phase === 'falling' && Math.abs(t.id - slot) <= 1);
+    // The one right here first, then the one closest to the floor.
+    const target = near.find((t) => t === here) ?? near.sort((a, b) => b.y - a.y)[0];
+    if (target) return this.click(target.x, target.y);
+    const inFront = (x: number) => Math.abs(x - here.x) <= PUSH_REACH / 2;
+    if (s.mouse && inFront(s.mouse.x)) return this.click(s.mouse.x, s.mouse.y);
+    if (s.clock.phase === 'falling' && inFront(s.clock.x)) return this.click(s.clock.x, s.clock.y);
+    return here.phase === 'standing' ? this.click(here.x, here.y) : [];
   }
 
   private save(trophy: Trophy, events: RoundEvent[]) {

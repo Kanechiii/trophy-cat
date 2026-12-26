@@ -222,3 +222,44 @@ describe('wild clicking', () => {
     }
   });
 });
+
+describe('the arrow keys', () => {
+  const nextFall = (seed = 1) => {
+    const round = new Round(seed);
+    until(round, () => !!falling(round));
+    until(round, () => falling(round)!.time > 0.3);
+    return { round, id: falling(round)!.id };
+  };
+
+  it('save a falling trophy from its own place and from the one beside it, and no further', () => {
+    for (let away = 0; away <= 6; away++) for (const side of [-1, 1]) {
+      const { round, id } = nextFall();
+      if (id + side * away < 0 || id + side * away > 6) continue;
+      expect(count(round.grab(id + side * away), 'save')).toBe(away <= 1 ? 1 : 0);
+    }
+  });
+
+  it('do the same as a click on a trophy that stands, so guessing costs the streak', () => {
+    const round = new Round(1);
+    round.step(FRAME);
+    expect(round.grab(0)).toEqual([]);
+    for (let i = 0; i < 12; i++) round.step(FRAME);
+    expect(round.state.falseClicks).toBe(1);
+  });
+
+  it('do nothing for a place that is not there', () => {
+    for (const slot of [-1, 7, NaN, 0.5]) expect(new Round(1).grab(slot)).toEqual([]);
+  });
+
+  it('catch the toy mouse and the clock, and never break a round', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      let i = seed;
+      for (const e of play(new Round(seed), (r) => {
+        i = (i * 16807) % 2147483647;
+        return i % 20 ? undefined : r.grab(i % 7);
+      })) if (e.kind === 'bonus') seen.add(e.what);
+    }
+    expect([...seen].sort()).toEqual(['clock', 'mouse']);
+  });
+});

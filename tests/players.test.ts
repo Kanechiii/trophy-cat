@@ -1,33 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { Round } from '../src/game/round';
+import { Round, type Trophy } from '../src/game/round';
 import { makeRandom } from '../src/game/tricks';
 
-/** Pretend players: seconds to react, how much that varies, pointer speed in pixels a second, and how often a fall goes unseen. They are guesses, not measurements of people. */
+/** Pretend players: seconds to react, how much that varies, pointer speed in pixels a second, seconds between two key presses, and how often a fall goes unseen. They are guesses, not measurements of people. */
 const PLAYERS = {
-  beginner: { react: 0.55, spread: 0.28, speed: 520, blind: 0.1 },
-  casual: { react: 0.42, spread: 0.2, speed: 800, blind: 0.05 },
-  good: { react: 0.33, spread: 0.14, speed: 1200, blind: 0.02 },
+  beginner: { react: 0.55, spread: 0.28, speed: 520, tap: 0.24, blind: 0.1 },
+  casual: { react: 0.42, spread: 0.2, speed: 800, tap: 0.18, blind: 0.05 },
+  good: { react: 0.33, spread: 0.14, speed: 1200, tap: 0.14, blind: 0.02 },
 };
 const FRAME = 1 / 60;
 
-function playAs({ react, spread, speed, blind }: (typeof PLAYERS)['good'], seed: number) {
+type Player = (typeof PLAYERS)['good'];
+
+/** Plays a round. `move` brings the hand closer to a falling trophy, and saves it once it is there. */
+function play({ react, spread, blind }: Player, seed: number, move: (round: Round, target: Trophy) => void) {
   const round = new Round(seed);
   const random = makeRandom(seed + 1000);
   const ready = new Map<number, number>();
-  const hand = { x: 240, y: 200 };
   while (!round.state.over) {
     for (const e of round.step(FRAME)) {
       if (e.kind === 'fall') ready.set(e.id, random() < blind ? Infinity : round.state.time + react + (random() - 0.5) * spread);
     }
     const target = round.state.trophies.filter((t) => t.phase === 'falling' && round.state.time >= ready.get(t.id)!).sort((a, b) => b.time - a.time)[0];
-    if (!target) continue;
+    if (target) move(round, target);
+  }
+  return round.state;
+}
+
+function playAs(player: Player, seed: number) {
+  const hand = { x: 240, y: 200 };
+  return play(player, seed, (round, target) => {
     const far = Math.hypot(target.x - hand.x, target.y - hand.y);
-    const share = Math.min(1, (speed * FRAME) / Math.max(far, 1e-9));
+    const share = Math.min(1, (player.speed * FRAME) / Math.max(far, 1e-9));
     hand.x += (target.x - hand.x) * share;
     hand.y += (target.y - hand.y) * share;
     if (share === 1) round.click(hand.x, hand.y);
-  }
-  return round.state;
+  });
+}
+
+/** The arrow keys: one press for every place on the way until it is in reach, then one to save. */
+function playWithKeys(player: Player, seed: number) {
+  let aim = 3;
+  let next = 0;
+  return play(player, seed, (round, target) => {
+    if (round.state.time < next) return;
+    next = round.state.time + player.tap;
+    if (Math.abs(aim - target.id) <= 1) round.grab(aim);
+    else aim += Math.sign(target.id - aim);
+  });
 }
 
 describe('a full round', () => {
@@ -45,5 +65,15 @@ describe('a full round', () => {
   it('pays clearly more for playing better', () => {
     expect(scores[1]!).toBeGreaterThan(scores[0]! * 1.25);
     expect(scores[2]!).toBeGreaterThan(scores[1]! * 1.1);
+  });
+
+  it('is about as hard with the arrow keys as with the mouse', () => {
+    const keys = Object.values(PLAYERS).map((player) => Array.from({ length: 25 }, (_, seed) => playWithKeys(player, seed + 1)));
+    keys.forEach((rounds, i) => {
+      const share = average(rounds.map((s) => s.score)) / scores[i]!;
+      // Never better than the mouse, so nobody needs to change over to win.
+      expect(share).toBeGreaterThan(0.75);
+      expect(share).toBeLessThan(1.02);
+    });
   });
 });
