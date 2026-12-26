@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLACES, layersAt, layersOf } from '../src/art/places';
-import { BOSS_ENTRANCE, bossShadow, catSheet, markColour, sparks } from '../src/art/stages';
+import { AURA, BOSS_ENTRANCE, aftershock, bossAura, catSheet, markColour, sparks } from '../src/art/stages';
 import { MOODS } from '../src/game/score';
-import { SHELF_Y, WIDTH } from '../src/game/screen';
 
 const read = (name: string) => JSON.parse(readFileSync(`public/assets/sprites/${name}.json`, 'utf8'));
 const index = read('sheets') as { sheets: string[]; pictures: string[] };
@@ -50,17 +49,46 @@ it.each(['cat_moods', 'cat_right', 'cat_left', 'cat_tricks'] as const)('%s: Boss
 
 it('shows the crown first in a clip that exists', () => expect(read('cat_moods_boss').clips).toHaveProperty(BOSS_ENTRANCE));
 
-it('keeps the shadow for the boss, behind the shelf and off the arena\'s screens', () => {
-  expect(bossShadow('room', 3)).toBeNull();
-  expect(bossShadow('arena', 4)).toBeNull();
-  for (const finale of [false, true]) {
-    const { sheet, clip, x, y } = bossShadow('room', 4, finale)!;
+it('has an aura for everything Boss Cat does', () => {
+  const { cell, clips, pivot_pixels_from_top_left: [x, y] } = read(AURA);
+  expect(bossAura(BOSS_ENTRANCE)).toBe('rise');
+  expect(clips.rise.loop).toBe(false);
+  for (const clip of ['idle', 'reach_left', 'push_right', 'run_left', 'run_right']) for (const finale of [false, true]) expect(clips[bossAura(clip, finale)].loop).toBe(true);
+  expect(bossAura('idle', true)).not.toBe(bossAura('idle'));
+  // It reaches past the cat on every side but the shelf's.
+  const cat = read('cat_right_boss');
+  expect(cell[0]).toBeGreaterThan(cat.cell[0]);
+  expect(y).toBeGreaterThan(cat.pivot_pixels_from_top_left[1]);
+  expect(2 * x).toBe(cell[0]);
+});
+
+describe.each(PLACES)('%s in ruins', (place) => {
+  const [boss, ruin] = [layersAt(place, 4), layersAt(place, 4, true)];
+
+  it('breaks the wall and the desk, and nothing before the boss', () => {
+    expect(ruin.wall).not.toBe(boss.wall);
+    expect(ruin.shelf).not.toBe(boss.shelf);
+    for (const [name, whole] of [[ruin.wall, boss.wall], [ruin.shelf, boss.shelf], ...ruin.back.map((b, i) => [b.name, boss.back[i]!.name])] as [string, string][]) {
+      expect(index.pictures).toContain(name);
+      expect(size(name)).toEqual(size(whole));
+    }
+    expect(layersAt(place, 0, true)).toEqual(layersOf(place));
+  });
+
+  it('has stones and dust', () => {
+    const { sheet, first, then, width, behind } = aftershock(place);
     const { cell, clips } = read(sheet);
-    expect(clips[clip].loop).toBe(true);
-    expect(2 * x + cell[0]).toBe(WIDTH);
-    expect(y + cell[1]).toBeGreaterThanOrEqual(SHELF_Y);
-    expect(y + cell[1]).toBeLessThan(SHELF_Y + 12);
-  }
+    expect(cell[0]).toBe(width);
+    expect([clips[first].loop, clips[then].loop]).toEqual([false, true]);
+    expect(behind).toBe(place === 'arena');
+  });
+});
+
+it('lets the arena react', () => {
+  const { crowd, people } = layersOf('arena');
+  expect(Object.keys(read(crowd!.sheet).clips)).toEqual(['calm', 'cheer', 'gasp', 'tense', 'finale']);
+  expect(Object.keys(read(people!.sheet).clips)).toEqual(['play', 'cheer', 'gasp', 'tense', 'finale']);
+  expect(people!.y + read(people!.sheet).cell[1]).toBe(123);
 });
 
 it('keeps the sparks off the Cloud9 board', () => {

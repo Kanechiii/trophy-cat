@@ -5,8 +5,7 @@ The clear holes of a wall never change, and the board for the Cloud9 logo keeps 
 """
 import math
 import numpy as np
-import cat, extras, places
-from cat import Pose
+import extras, places, ruins
 from extras import H, W, rect
 from pixelkit import Canvas, C, capsule, chain, ellipse, polygon, tidy
 from places import bands, paint, wrap
@@ -268,15 +267,6 @@ def wall(name, k):
     return cv
 
 
-def cat_face(cv, x, y, s, face, eyes, nose):
-    d = np.minimum.reduce([ellipse(cv.x, cv.y, x, y + 2 * s, 17 * s, 12 * s), polygon(cv.x, cv.y, [(x - 16 * s, y), (x - 15 * s, y - 18 * s), (x - 3 * s, y - 8 * s)]), polygon(cv.x, cv.y, [(x + 16 * s, y), (x + 15 * s, y - 18 * s), (x + 3 * s, y - 8 * s)])])
-    paint(cv, tidy(d < 0), face)
-    for a in (-1, 1):
-        e = np.maximum(ellipse(cv.x, cv.y, x + a * 7 * s, y + s, 5 * s, 4 * s), y - 1.5 * s + (cv.x - x) * -a * .45 + 2.2 * s - cv.y)
-        paint(cv, e < 0, eyes), rect(cv, int(x + a * 7 * s) - 1, int(y - s), 2, int(4 * s), "ink")
-    rect(cv, int(x) - 1, int(y + 6 * s), 3, 2, nose)
-
-
 def arena(k, teams):
     cv = places.arena_stage(teams)
     old = cv.px.copy()
@@ -288,8 +278,11 @@ def arena(k, teams):
         if k >= 4:                                                      # it takes over the broadcast
             paint(cv, show, "coal" if k == 4 else "red_dk")
             paint(cv, show & (np.floor(cv.y) % 4 == 0), "slate" if k == 4 else "coal")
-            for a in (-1, 1):                                           # one on each side, as the clock hangs in the middle
-                cat_face(cv, 240 + a * 63, 42, 1.25, "ink", "rose" if k == 4 else "red", "rose")
+            for a in (-1, 1):                                           # a warning on each side, as the clock hangs in the middle
+                x, tone = 240 + a * 63, "rose" if k == 4 else "red"
+                sign = polygon(cv.x, cv.y, [(x, 19), (x + 23, 58), (x - 23, 58)], 1.5)
+                paint(cv, sign < 0, tone), paint(cv, sign < -3.4, "ink")
+                paint(cv, polygon(cv.x, cv.y, [(x - 2.8, 31), (x + 2.8, 31), (x + 1.4, 45), (x - 1.4, 45)], .4) < 0, tone), paint(cv, np.hypot(cv.x - x, cv.y - 50.5) < 2.3, tone)
         board = (np.abs(cv.x - 420) < 29) & (np.abs(cv.y - 35) < 29)    # the Cloud9 logo hangs here: never changed
         cv.px[board] = old[board]
     for x, y, size in [m for m in SLASHES[k] if m[1] > 190]:
@@ -342,39 +335,11 @@ def pictures():
         yield f"place_arena_wall_m{k}", arena(k, True)
         yield f"place_arena_side_m{k}", arena(k, False)
         yield f"place_arena_shelf_m{k}", desk(places.arena_shelf, k)
+    for name, draw in RUINED.items():
+        yield f"{name}_m6", draw()
 
 
-# ---------- behind Boss Cat ----------
-SHADOW = (264, 160)
-
-
-def shadow(i, n, finale=False):
-    """A shadow far bigger than the cat, with its eyes lit. It breathes, and blinks once. In the finale it grins."""
-    w, h = SHADOW
-    cv = Canvas(w, h)
-    up = (2.4 if finale else 1.6) * math.sin(TAU * i / n)
-    x, y = cv.x - w / 2, cv.y
-    d = np.minimum.reduce([ellipse(x, y, 0, 62 - up, 80, 42), ellipse(x, y, 0, 176, 104 + up, 76),
-                           polygon(x, y, [(-76, 54 - up), (-70, 5 - up), (-24, 28 - up)], 2), polygon(x, y, [(76, 54 - up), (70, 5 - up), (24, 28 - up)], 2)])
-    for a in (-1, 1):
-        d = np.minimum(d, polygon(x, y, [(a * 70, 60 - up), (a * 96, 78 - up), (a * 66, 86 - up)], .5))
-    edge = d + 1.4 * np.sin(np.arctan2(y - 90, x) * 40)                 # ruffled fur
-    paint(cv, tidy(edge < 1.8) & (y < h - 1), "red"), paint(cv, tidy(edge < 0), "ink")
-    shut = 1 if finale else {30: .6, 31: .2, 32: .2, 33: .6}.get(i, 1)
-    for a in (-1, 1):
-        u, v = (x - a * 44) * a, y - 50 + up                            # u grows outwards
-        e = np.maximum(ellipse(u, v, 0, 0, 21, (15 if finale else 13) * shut), -5 * shut - u * .42 - v)
-        paint(cv, e < 0, "red_dk"), paint(cv, e < -1.6, "red"), paint(cv, (e < -1.6) & (v > 5 * shut), "pink")
-        paint(cv, (ellipse(u, v, -1, 2, 3, 12) < 0) & (e < 0), "ink")
-    if finale:                                                          # wide enough to show past the cat's own head
-        curve = 84 - up - (x / 60) ** 2 * 16
-        tall = 11 * np.sqrt(np.clip(1 - (x / 62) ** 2, 0, 1))
-        gap = np.abs(y - curve)
-        paint(cv, (np.abs(x) < 62) & (gap < tall + 1.4), "red_dk"), paint(cv, (np.abs(x) < 62) & (gap < tall), "ink")
-        paint(cv, (np.abs(x) < 60) & (gap < tall) & (gap > tall * np.abs((x + 6) % 12 - 6) / 6 + .6), "pink")
-    return cv
-
-
+# ---------- in the air ----------
 AIR = (480, 160)
 
 
@@ -392,9 +357,21 @@ def air(i, n, paths):
 
 
 def sheets():
-    yield "boss_shadow", *SHADOW, 7, {"loom": [shadow(i, 48) for i in range(48)], "finale": [shadow(i, 24, True) for i in range(24)]}, ["loom", "finale"]
     yield "mood_air", *AIR, 4, {clip: [air(i, 16, paths) for i in range(16)] for clip, paths in (("few", 6), ("many", 11), ("finale", 20))}, ["few", "many", "finale"]
 
 
 PLAIN = ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES]
-PICTURES = [f"{name}_m{k}" for name in PLAIN for k in LOOKS]
+RUINED = {"room_2_wall": lambda: ruined("room"), "room_3_shelf": lambda: ruins.desk(desk(extras.shelf, 5)), "place_rooftop_back": lambda: ruined("rooftop_sky"),
+          **{f"place_{name}_wall": lambda name=name: ruined(name) for name in places.NAMES}, "place_arena_side": lambda: ruined("side"),
+          **{f"place_{name}_shelf": lambda name=name: ruins.desk(desk(getattr(places, f"{name}_shelf"), 5)) for name in places.NAMES}}
+PICTURES = [f"{name}_m{k}" for name in PLAIN for k in LOOKS] + [f"{name}_m6" for name in RUINED]
+
+
+def ruined(name):
+    """The look of Boss Cat, after the earthquake."""
+    cv = arena(5, name == "arena") if name in ("arena", "side") else rooftop_back(5) if name == "rooftop_sky" else wall(name, 5)
+    if name in ("arena", "side"):
+        ruins.arena(cv, name == "arena")
+    else:
+        getattr(ruins, name)(cv)
+    return cv

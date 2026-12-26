@@ -1,11 +1,12 @@
 {
  "sheets": [
+  "aftershock",
   "board",
   "board_new",
   "bold_blue",
   "bold_ink",
   "bold_white",
-  "boss_shadow",
+  "boss_aura",
   "bunting",
   "card",
   "card_tail",
@@ -260,6 +261,20 @@
   "place_arena_shelf_m2",
   "place_arena_shelf_m3",
   "place_arena_shelf_m4",
-  "place_arena_shelf_m5"
+  "place_arena_shelf_m5",
+  "room_2_wall_m6",
+  "room_3_shelf_m6",
+  "place_rooftop_back_m6",
+  "place_aquarium_wall_m6",
+  "place_rooftop_wall_m6",
+  "place_space_wall_m6",
+  "place_train_wall_m6",
+  "place_arena_wall_m6",
+  "place_arena_side_m6",
+  "place_aquarium_shelf_m6",
+  "place_rooftop_shelf_m6",
+  "place_space_shelf_m6",
+  "place_train_shelf_m6",
+  "place_arena_shelf_m6"
  ]
 }
