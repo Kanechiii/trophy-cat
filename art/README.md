@@ -24,6 +24,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `sound` | on, off. The volume button |
 | `cursor` | up, down. The hot spot is the middle |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
+| `place_<name>_...` | the other places. See Places |
 
 ## Using it in Phaser
 
@@ -67,6 +68,19 @@ A trophy that has never been dropped always uses its plain sheet. Count the drop
 - Only a trophy that hits the floor counts. A saved trophy keeps the look it had.
 - Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: the proposed plan keeps them for the day, and only the gold cup starts clean every round.
 - The clips, pivots and click areas are the same at every stage.
+
+## Places
+
+![The six places: first room, aquarium, sunset rooftop, space ship, snow train and arena](places.png)
+
+`src/art/places.ts` lists the layers of each place, and `RoomScene.show(place)` swaps them. They are drawn in `source/places.py`. To look at one, add it to the address, such as `?place=arena`.
+
+- Every place has a `_back`, a `_wall` with clear holes, a `_shelf` and a `_top` loop. The shelf surface, the seven spots and the floor line are the same everywhere, so the rules and click areas never change.
+- All pictures join sideways every 480 pixels. The top 20 rows repeat upwards and rows 254 to 269 repeat downwards.
+- The arena wall must not repeat, or there would be more than two teams. Wide windows use `place_arena_side` beside it.
+- Nothing in the background has a dark outline. That is kept for the cat and trophies. The wall stays plain behind the shelf and below it.
+- `lightOf(place)` is a very pale colour for tinting the cat and trophies.
+- Every place is made up. The arena, its two teams and their paw and fish signs copy no real game, team or venue.
 
 ## Click areas
 
