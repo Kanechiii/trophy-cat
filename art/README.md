@@ -43,6 +43,8 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `..._m6` | walls and desks in ruins, for the finale. The desk's surface stays level. `src/art/stages.ts` has the rest |
 | `mood_air` | rising sparks (few, many, finale) |
 
+![The final round: the aura, the places in ruins and the arena's people](../docs/pictures/final-round-art.png)
+
 ## Using it in Phaser
 
 Made for Phaser 4 (checked with 4.3.0, MIT licence). Every sheet's `.json` is a Phaser atlas with frame names, positions, durations and pivots, plus the clip, event and click data. `sheets.json` lists everything to load.

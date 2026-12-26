@@ -294,7 +294,7 @@ def crumbs(i, n):
         x, off = (k * 71 + 20) % AIR[0], k * .37
         for j in range(5):
             p = (i / n + off + j / 5) % 1
-            y = 4 + 192 * ((p + j) % 5) / 5 if False else 4 + 192 * p ** 1.4
+            y = 4 + 192 * p ** 1.4
             rect(cv, int(x + 2 * math.sin(k + j)), int(y), 1 + (j == 0), 1 + (j < 2), ("rose", "red_dk", "pink")[(k + j) % 3])
     return cv
 
