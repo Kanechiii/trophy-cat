@@ -38,17 +38,26 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | `art` | Notes on the art and the scripts that draw it |
 | `docs` | The game design, the build plan and the AI work log |
 
-## Keys
+## Controls
 
-The mouse plays the whole game. These keys are extras.
+Play with the mouse alone, or with the arrow keys and one button. Either way can do everything, and both can be mixed.
 
-| Key | What it does |
+| For players | Mouse | Keys |
+| --- | --- | --- |
+| Start, and every menu | Click a button | Arrow keys to choose, Space or Enter to press |
+| Save a trophy | Click it while it falls | Left and Right to choose a trophy, then Space, Enter or Down |
+| Enter a nickname | Click the letters | Arrow keys and Space, or type it and press Enter |
+
+White corners show what the keys would press. They go away when the mouse moves. The keys also save a trophy one place to the side, because they go place by place while a mouse goes straight there. Holding a key never saves.
+
+| For organisers | What it does |
 | --- | --- |
-| Space or Enter | Presses Play on the first page, starts a round, or moves on from the result. Does nothing during a round |
-| M | Sound off, or back to the volume it had |
+| Esc | Pauses a round, or goes back one step in a menu, Credits, help or the name page. In full screen, press it twice to leave |
 | F | Full screen on. Press it twice to leave |
-| Esc | Pauses a round, or goes back one step in a menu, Credits or help. In full screen, press it twice to leave |
-| Shift + C | Staff: asks before clearing Today's Shelf. Only between rounds |
+| M | Sound off, or back to the volume it had |
+| Shift + C | Clears Today's Shelf, or gives one player a made-up name again. It asks first, and works only between rounds |
+
+M and F are ordinary letters while a player types a name.
 
 The first Esc or F in full screen shows a question for three seconds, and a second press leaves. This works in Chrome and Edge, and should work in Firefox 151 and Safari 26.4 or newer. Brave blocks it while its fingerprinting protection is on. There, and in any other browser, the first Esc leaves at once and the round pauses by itself. Holding Esc always leaves, in every browser.
 
@@ -56,12 +65,16 @@ The first Esc or F in full screen shows a question for three seconds, and a seco
 
 A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up or flashing, then leave full screen and enter it again. If it stays, restart Windows Explorer from Task Manager.
 
+## Names
+
+Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. No filter knows every word, so staff can also replace one name with Shift + C.
+
 ## Without Wi-Fi
 
 `npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
 
 ## Licence
 
-[MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/), also MIT.
+[MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/) and the word filter [obscenity](https://github.com/jo3-l/obscenity), both MIT.
 
 The Cloud9 logo in `third-party/cloud9` is not covered by the MIT licence. It is Cloud9's trademark and its own unchanged file. See [where it comes from and the rules for it](third-party/cloud9/README.md). The same goes for the GitHub mark in `third-party/github`. See [its source and rules](third-party/github/README.md).

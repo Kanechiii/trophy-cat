@@ -2,10 +2,13 @@ import * as Phaser from 'phaser';
 import { githubMark, openProfile } from '../art/github';
 import { BANK, CREDITS, CURTAIN, HELP_SHOW, MENU, PAGE, TITLE, curtainX, type CurtainState } from '../art/landing';
 import type { SharpPicture } from '../art/sharp';
+import { moveFocus } from '../game/focus';
+import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
+import { Ring, type Box } from './Ring';
 import { followView } from './view';
 import { WarmUp } from './WarmUp';
 
@@ -18,6 +21,9 @@ const PUFFS = [{ x: 30, y: 40, speed: 5 }, { x: 420, y: 96, speed: 4 }, { x: 90,
 const PUFF_BACK_SECONDS = 4;
 const DEPTH = { sky: 0, puff: 1, title: 2, menu: 3, page: 10, curtain: 20 };
 
+/** Below the help page, one after the other. */
+const HELP_LINES = ['CLICK TO CLOSE', 'ARROW KEYS AND SPACE WORK TOO'];
+const HELP_LINE_SECONDS = 2.5;
 const MARK_WIDTH = 16;
 const CREDIT_LINES = [
   'A GAME BY KANECHIII',
@@ -59,6 +65,12 @@ export class LandingScene extends Phaser.Scene {
   private mark!: SharpPicture;
   private markLower = 0;
   private pressed: Phaser.GameObjects.Sprite | null = null;
+  /** Where the arrow keys can stop: on the page itself, and on Credits or help. */
+  private buttons: (Box & { press: () => void })[] = [];
+  private links: (Box & { press: () => void })[] = [];
+  private focus = 0;
+  private pageFocus = 0;
+  private ring!: Ring;
 
   constructor() {
     super('landing');
@@ -88,6 +100,8 @@ export class LandingScene extends Phaser.Scene {
     const credits = this.button('menu_credits', () => this.openPage('credits'));
     const help = this.button('menu_help', () => this.openPage('help'));
 
+    this.ring = new Ring(this, DEPTH.page + 1);
+
     this.banks = CURTAIN.map(({ layer }, i) => {
       const depth = DEPTH.curtain + i;
       const make = (side: 'left' | 'right'): Bank => ({
@@ -112,7 +126,29 @@ export class LandingScene extends Phaser.Scene {
       this.layout();
     });
     // Drawn last by the browser, so it has to know when something else is in front.
-    this.events.on('update', () => this.mark.show(this.page?.name === 'credits' && this.page.words.visible && !this.menuOpen));
+    this.events.on('update', (time: number) => {
+      const stops = this.page ? (this.page.words.visible ? this.links : []) : this.buttons;
+      this.ring.show(this.state === 'page' && !this.menuOpen ? stops[this.page ? this.pageFocus : this.focus] ?? null : null, time / 1000);
+      this.mark.show(this.page?.name === 'credits' && this.page.words.visible && !this.menuOpen);
+    });
+  }
+
+  /** Arrow keys, Space, Enter and Esc on the landing page, Credits and help. */
+  key(action: KeyAction) {
+    this.idle = 0;
+    if (this.state !== 'page') return;
+    if (action === 'back') return this.closePage();
+    const stops = this.page ? this.links : this.buttons;
+    const at = this.page ? this.pageFocus : this.focus;
+    if (action === 'press') {
+      // Closing makes its own click.
+      if (!this.page || at > 0) gameSound.click();
+      return stops[at]?.press();
+    }
+    if (action !== 'left' && action !== 'right' && action !== 'up' && action !== 'down') return;
+    const next = moveFocus(stops, at, action);
+    if (this.page) this.pageFocus = next;
+    else this.focus = next;
   }
 
   /** True until the clouds have parted. */
@@ -317,6 +353,7 @@ export class LandingScene extends Phaser.Scene {
       show('over');
       if (this.state === 'page' && !this.page) action();
     });
+    this.buttons.push({ ...MENU[name], width: sprite.width, height: sprite.height, press: action });
     return sprite;
   }
 
@@ -333,6 +370,16 @@ export class LandingScene extends Phaser.Scene {
     const note = this.add.bitmapText(0, PAGE.bottom + 34, 'bold_white', 'CLICK TO CLOSE').setLetterSpacing(-2).setOrigin(0.5);
     words.add([note, ...(name === 'credits' ? this.credits(note) : [this.add.sprite(HELP_SHOW.x - PAGE.x, HELP_SHOW.y - PAGE.y, 'help_show').play('help_show/loop')])]);
     const box = this.add.container(PAGE.x, PAGE.y, [shade, sprite, words]).setDepth(DEPTH.page);
+    if (name === 'help') {
+      let line = 0;
+      const turn = this.time.addEvent({ delay: HELP_LINE_SECONDS * 1000, loop: true, callback: () => note.setText(HELP_LINES[++line % HELP_LINES.length]!) });
+      note.once('destroy', () => turn.remove());
+    }
+    this.pageFocus = 0;
+    this.links = [
+      { x: PAGE.x, y: PAGE.y + PAGE.bottom + 34, width: name === 'help' ? 244 : 124, height: 18, press: () => this.closePage() },
+      ...(name === 'credits' ? [{ x: PAGE.x + CREDITS.github.x, y: PAGE.y + CREDITS.github.y, width: 122, height: 24, press: () => this.visit(note) }] : []),
+    ];
     this.page = { name, box, words, sprite };
     sprite.play(`page_${name}/open`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       sprite.play(`page_${name}/still`);
@@ -363,8 +410,12 @@ export class LandingScene extends Phaser.Scene {
     button.on(Phaser.Input.Events.POINTER_UP, () => {
       if (this.pressed !== button) return;
       show('over');
-      if (!openProfile()) note.setText('GITHUB.COM/KANECHIII');
+      this.visit(note);
     });
     return button;
+  }
+
+  private visit(note: Phaser.GameObjects.BitmapText) {
+    if (!openProfile()) note.setText('GITHUB.COM/KANECHIII');
   }
 }

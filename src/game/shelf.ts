@@ -1,4 +1,8 @@
+import { ownName } from './nickname';
+
 export type Entry = {
+  /** Stays the same when the name changes. */
+  id: string;
   name: string;
   award: string;
   /** The trophy's sheet name, such as `trophy_star`. */
@@ -46,13 +50,13 @@ export function trophyFor(score: number, random: () => number): string {
 export type Bandage = 'worn' | 'gauze';
 
 /** Plasters or a long gauze strip. It looks random, but a trophy keeps its kind all day without saving anything more. */
-export function bandageFor(name: string): Bandage {
+export function bandageFor(id: string): Bandage {
   let hash = 0x811c9dc5;
-  for (const letter of name) hash = Math.imul(hash ^ letter.codePointAt(0)!, 0x01000193) >>> 0;
+  for (const letter of id) hash = Math.imul(hash ^ letter.codePointAt(0)!, 0x01000193) >>> 0;
   return (hash >>> 16) % 2 ? 'gauze' : 'worn';
 }
 
-/** A made-up name, so nobody types their own. Tries not to repeat one from today. */
+/** A made-up name, for everybody who does not enter one. Tries not to repeat one from today. */
 export function makeName(taken: ReadonlySet<string>, random: () => number): string {
   let name = '';
   for (let i = 0; i < 40; i++) {
@@ -72,7 +76,7 @@ const samples = (): Entry[] =>
     ['Sample Yeti', 'Best Dive', 'trophy_star', 14760, 38, 3, 1],
     ['Sample Noodle', 'Most Fooled by a Cat', 'trophy_yarn', 9840, 29, 2, 3],
     ['Sample Otter', 'Emotional Support Human', 'trophy_fish', 5210, 17, 1, 5],
-  ] as const).map(([name, award, trophy, score, saved, survived, drops]) => ({ name, award, trophy, score, saved, survived, drops, sample: true }));
+  ] as const).map(([name, award, trophy, score, saved, survived, drops]) => ({ id: name, name, award, trophy, score, saved, survived, drops, sample: true }));
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
 const isLabel = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 30;
@@ -82,7 +86,8 @@ function readEntry(value: unknown): Entry[] {
   const e = value as Partial<Entry> | null;
   if (!e || typeof e !== 'object' || !isLabel(e.name) || !isLabel(e.award) || !TROPHIES.includes(e.trophy as string)) return [];
   if (!isCount(e.score) || !isCount(e.survived) || !isCount(e.drops)) return [];
-  return [{ name: e.name, award: e.award, trophy: e.trophy!, score: e.score, saved: isCount(e.saved) ? e.saved : null, survived: e.survived, drops: e.drops, sample: false }];
+  // Players from before names could change have no id.
+  return [{ id: isLabel(e.id) ? e.id : e.name, name: e.name, award: e.award, trophy: e.trophy!, score: e.score, saved: isCount(e.saved) ? e.saved : null, survived: e.survived, drops: e.drops, sample: false }];
 }
 
 const byScore = (list: readonly Entry[]) => [...list].sort((a, b) => b.score - a.score);
@@ -155,11 +160,32 @@ export class Shelf {
   }
 
   add(entry: Entry) {
-    // Players that another window saved during this round stay.
-    const mine = this.names();
-    const others = this.saving ? (this.read() ?? []).filter((p) => !mine.has(p.name)) : [];
-    this.players = [...this.players, ...others, entry].slice(-MOST_ENTRIES);
+    this.gather(entry);
     this.save();
+  }
+
+  /** Gives a player the name they chose. If somebody has it already, a number is added. */
+  rename(entry: Entry, name: string) {
+    if (!this.players.includes(entry)) return;
+    if (entry === this.newest) this.gather(entry);
+    entry.name = ownName(name, new Set(this.players.filter((p) => p !== entry).map((p) => p.name)));
+    this.save();
+  }
+
+  /** Everybody else, then this player as the newest. Players and names that another window saved during this round stay. */
+  private gather(entry: Entry) {
+    const mine = new Map(this.players.map((p) => [p.id, p]));
+    const others = (this.saving ? this.read() ?? [] : []).filter((saved) => {
+      const known = mine.get(saved.id);
+      if (known) known.name = saved.name;
+      return !known && saved.id !== entry.id;
+    });
+    this.players = [...this.players.filter((p) => p !== entry), ...others, entry].slice(-MOST_ENTRIES);
+  }
+
+  /** Newest first, for staff. */
+  list(): readonly Entry[] {
+    return [...this.players].reverse();
   }
 
   /** Counts what a round did to a trophy that stood on the shelf. */

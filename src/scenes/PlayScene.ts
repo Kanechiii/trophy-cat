@@ -12,21 +12,29 @@ import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
 import { PLAIN_TROPHIES, SHELF_KEY, Shelf, bandageFor, makeName, trophyFor, type Entry } from '../game/shelf';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
+import { moveFocus } from '../game/focus';
+import type { KeyAction, Where } from '../game/keys';
 import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
+import { NamePage } from './NamePage';
+import { Ring, input, type Box } from './Ring';
 import type { RoomScene } from './RoomScene';
 import { followView } from './view';
 import { Waiting } from './Waiting';
 import { Recovery } from '../recovery';
-import { askToClear } from '../staff';
+import { askStaff } from '../staff';
 import { gameSound } from '../sound';
 
 const GOLD = 'trophy_gold_cup';
 /** A result cannot be skipped by a click meant for the last trophy. */
 const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
+/** How long the new name stays on the leaderboard before the next player's turn. */
+const NAMED_SECONDS = 7;
 const BOARD_ROWS = 7;
+/** On the result: enter a name, or make room for the next player. */
+const RESULT_BUTTONS = [{ x: 148, y: 199, width: 148, height: 24 }, { x: 148, y: 220, width: 206, height: 14 }];
 /** After the leaderboard and all the cards, the cat plays by itself this long, until somebody clicks. */
 const DEMO_SECONDS = 25;
 const DEMO_MOOD = 2;
@@ -38,7 +46,7 @@ const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
-const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -58,7 +66,7 @@ function today(): string {
 
 /** Nap, round and result. The rules live in `Round`; this only passes in time and clicks and draws the answer. */
 export class PlayScene extends Phaser.Scene {
-  private mode: 'nap' | 'demo' | 'round' | 'result' = 'nap';
+  private mode: 'nap' | 'demo' | 'round' | 'result' | 'name' = 'nap';
   private modeTime = 0;
   /** The landing page is in front. The cat naps on, and no click gets through. */
   covered = true;
@@ -104,6 +112,16 @@ export class PlayScene extends Phaser.Scene {
   private hud: Phaser.GameObjects.Components.Visible[] = [];
   private prompt: Phaser.GameObjects.Sprite | null = null;
   private result: Phaser.GameObjects.Container | null = null;
+  /** The player whose result is on screen. */
+  private player: Entry | null = null;
+  private named = false;
+  /** When the result can be clicked away. */
+  private readyAt = RESULT_LOCK;
+  private namePage: NamePage | null = null;
+  private ring!: Ring;
+  /** Where the arrow keys are: a place on the shelf during a round, and a button on the result. */
+  private aim = 3;
+  private focus = 0;
 
   constructor() {
     super('play');
@@ -135,6 +153,9 @@ export class PlayScene extends Phaser.Scene {
     this.digits = [0, 1, 2, 3].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
+    this.ring = new Ring(this, DEPTH.aim);
+
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, () => this.namePage?.stay());
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
     const left = [scorePanel, this.score, this.times, this.streakPanel, this.streak].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
@@ -171,6 +192,7 @@ export class PlayScene extends Phaser.Scene {
   private advance(seconds: number) {
     if (this.covered) return;
     this.modeTime += seconds;
+    this.ring.show(this.aimedAt(), this.modeTime);
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
       if (this.mode === 'round') this.draw(seconds);
@@ -178,20 +200,41 @@ export class PlayScene extends Phaser.Scene {
     else if (this.mode === 'nap') {
       if (this.modeTime >= this.waiting!.seconds && !document.getElementById('staff')) this.demo();
       else this.waiting!.update(this.modeTime);
-    } else if (this.modeTime >= RESULT_SECONDS) this.nap();
+    } else if (this.mode === 'name') this.namePage!.update(seconds);
+    else if (this.modeTime >= RESULT_SECONDS) this.nap();
+  }
+
+  /** What the keys would press now. */
+  private aimedAt(): Box | null {
+    if (this.mode === 'result') return this.modeTime >= this.readyAt ? RESULT_BUTTONS[this.focus]! : null;
+    if (this.mode !== 'round') return null;
+    const t = this.round.state.trophies[this.aim]!;
+    // It follows a trophy that falls, so the eyes can stay on it.
+    return { x: t.x, y: t.phase === 'falling' ? t.y : TROPHY_Y, width: 44, height: 48 };
   }
 
   private press(x: number, y: number) {
     if (this.covered) return;
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') {
-      const events = this.round.click(x, y);
-      if (!events.length) gameSound.click();
-      this.show(events);
-    } else if (this.modeTime >= RESULT_LOCK) {
-      gameSound.click();
-      this.nap();
+      this.hit(this.round.click(x, y));
+    } else if (this.mode === 'name') this.namePage!.click(x, y);
+    else if (this.modeTime >= this.readyAt) {
+      const [name] = RESULT_BUTTONS;
+      const onName = Math.abs(x - name!.x) <= name!.width / 2 && Math.abs(y - name!.y) <= name!.height / 2;
+      this.leaveResult(onName ? 0 : 1);
     }
+  }
+
+  private hit(events: RoundEvent[]) {
+    if (!events.length) gameSound.click();
+    this.show(events);
+  }
+
+  private leaveResult(button: number) {
+    gameSound.click();
+    if (button === 0) this.askName();
+    else this.nap();
   }
 
   /** The clouds of the landing page part, and the waiting screen starts from its beginning. */
@@ -200,9 +243,25 @@ export class PlayScene extends Phaser.Scene {
     this.safely(() => this.nap());
   }
 
-  /** The keyboard's click. It starts a round or moves on, and does nothing during play. */
-  go() {
-    if (this.mode !== 'round') this.safely(() => this.press(WIDTH / 2, HEIGHT / 2));
+  /** What the keys do here. */
+  get where(): Where {
+    return this.mode === 'nap' || this.mode === 'demo' ? 'waiting' : this.mode;
+  }
+
+  /** Arrow keys, Space and Enter, and everything typed into a name. */
+  key(action: KeyAction) {
+    if (!this.covered) this.safely(() => this.act(action));
+  }
+
+  private act(action: KeyAction) {
+    if (this.mode === 'nap' || this.mode === 'demo') return action === 'press' ? this.begin() : undefined;
+    if (this.mode === 'name') return this.namePage!.key(action);
+    if (this.mode === 'round') {
+      if (action === 'press') this.hit(this.round.grab(this.aim));
+      else if (action === 'left' || action === 'right') this.aim = Phaser.Math.Clamp(this.aim + (action === 'left' ? -1 : 1), 0, SLOTS.length - 1);
+    } else if (this.modeTime < this.readyAt) return;
+    else if (action === 'press') this.leaveResult(this.focus);
+    else if (action === 'up' || action === 'down') this.focus = moveFocus(RESULT_BUTTONS, this.focus, action);
   }
 
   get playing() {
@@ -210,7 +269,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   get showsResult() {
-    return this.mode === 'result';
+    return this.mode === 'result' || this.mode === 'name';
   }
 
   /** A new round in a new place, with the same trophies. */
@@ -226,9 +285,17 @@ export class PlayScene extends Phaser.Scene {
   /** Asks staff before clearing the shelf. Never during a round or a result. */
   askStaff() {
     if (this.mode !== 'nap' && this.mode !== 'demo') return;
-    askToClear(this.shelf.count, this.shelf.saving, () => {
-      this.shelf.clear();
-      this.nap();
+    askStaff({
+      names: this.shelf.list().map(({ id, name }) => ({ id, name })), saving: this.shelf.saving,
+      onClear: () => {
+        this.shelf.clear();
+        this.nap();
+      },
+      onRename: (id) => {
+        const entry = this.shelf.list().find((e) => e.id === id);
+        if (entry) this.shelf.rename(entry, makeName(this.shelf.names(), Math.random));
+        this.nap();
+      },
     });
   }
 
@@ -241,6 +308,7 @@ export class PlayScene extends Phaser.Scene {
     this.mode = 'nap';
     this.modeTime = 0;
     gameSound.nap();
+    this.closeName();
     this.result?.destroy();
     this.result = null;
     this.setDarkness(0);
@@ -276,6 +344,7 @@ export class PlayScene extends Phaser.Scene {
 
   private begin() {
     this.travelNext = true;
+    this.aim = 3;
     this.start('round', 0);
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
@@ -348,7 +417,7 @@ export class PlayScene extends Phaser.Scene {
       this.shelf.record(this.entries[t.id]!, t.saves, dropsHere);
     }
     const player: Entry = {
-      name: makeName(this.shelf.names(), Math.random), award: awardFor(state), trophy: trophyFor(state.score, Math.random),
+      id: `${Date.now()}-${Math.floor(Math.random() * 1e9)}`, name: makeName(this.shelf.names(), Math.random), award: awardFor(state), trophy: trophyFor(state.score, Math.random),
       score: state.score, saved: state.saved, survived: 0, drops: 0, sample: false,
     };
     this.shelf.add(player);
@@ -360,7 +429,43 @@ export class PlayScene extends Phaser.Scene {
     this.cat.anims.timeScale = 1;
     this.cat.play('cat_moods/purr');
 
-    this.result = this.add.container(0, 0, [...this.wonPanel(player), ...this.boardPanel(player)]).setDepth(DEPTH.result);
+    this.player = player;
+    this.named = false;
+    this.readyAt = RESULT_LOCK;
+    this.focus = 0;
+    this.drawResult();
+  }
+
+  private drawResult() {
+    this.result?.destroy();
+    this.result = this.add.container(0, 0, [...this.wonPanel(this.player!), ...this.boardPanel(this.player!)]).setDepth(DEPTH.result);
+  }
+
+  // ---- the player's own name ----
+
+  private askName() {
+    this.mode = 'name';
+    this.modeTime = 0;
+    this.result!.setVisible(false);
+    this.namePage = new NamePage(this, DEPTH.name, (name) => this.nameChosen(name), () => this.nap());
+  }
+
+  /** Back to the result, now with the new name on it. */
+  private nameChosen(name: string | null) {
+    this.closeName();
+    if (name) this.shelf.rename(this.player!, name);
+    this.named ||= !!name;
+    this.mode = 'result';
+    this.modeTime = RESULT_SECONDS - NAMED_SECONDS;
+    // A double click on DONE must not skip the result.
+    this.readyAt = this.modeTime + 0.6;
+    this.focus = 1;
+    this.drawResult();
+  }
+
+  private closeName() {
+    this.namePage?.destroy();
+    this.namePage = null;
   }
 
   /** The player's trophy, silly award, made-up name and numbers. */
@@ -374,8 +479,17 @@ export class PlayScene extends Phaser.Scene {
       ['TYPICAL REACTION', reaction === null ? 'NONE' : `${Math.round(reaction * 1000)} MS`],
     ];
     const [left, right, middle] = [36, 260, 148];
-    const next = this.letters(middle, 214, 'CLICK FOR THE NEXT PLAYER', 'ink').setVisible(false);
-    this.time.delayedCall(RESULT_LOCK * 1000, () => next.active && next.setVisible(true));
+    const [nameButton, nextLine] = RESULT_BUTTONS;
+    const next = [
+      this.panel(middle, nameButton!.y, nameButton!.width, nameButton!.height).setInteractive({ useHandCursor: true }),
+      this.letters(middle, nameButton!.y - 1, this.named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'ink'),
+      this.letters(middle, nextLine!.y, input.keys ? 'NEXT PLAYER' : 'CLICK FOR THE NEXT PLAYER', 'ink'),
+    ];
+    // They come when they can be pressed.
+    if (this.modeTime < this.readyAt) {
+      next.forEach((part) => part.setVisible(false));
+      this.time.delayedCall((this.readyAt - this.modeTime) * 1000, () => next.forEach((part) => part.active && part.setVisible(true)));
+    }
     return [
       this.panel(middle, 135, 252, 190),
       this.add.sprite(left + 26, 74, player.trophy).play(`${player.trophy}/saved`),
@@ -387,8 +501,7 @@ export class PlayScene extends Phaser.Scene {
         this.letters(left, 133 + i * 15, label, 'ink').setOrigin(0, 0.5),
         this.letters(right, 133 + i * 15, value, 'ink').setOrigin(1, 0.5),
       ]),
-      this.letters(middle, 196, 'NOW ON THE SHELF. GOOD LUCK!', 'ink'),
-      next,
+      ...next,
     ];
   }
 
@@ -539,7 +652,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore, 'worn');
     const entry = this.entries[id]!;
     // The demo never damages a player's trophy.
-    return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound), bandageFor(entry.name));
+    return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound), bandageFor(entry.id));
   }
 
   private setDarkness(amount: number) {
