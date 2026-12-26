@@ -108,7 +108,7 @@ Each of these has a test in the task named beside it.
 ### 8. The booth
 
 - [ ] Add a second window with the cat and Today's Shelf, opened from the first one.
-- [ ] Add `npm run build:offline`: one HTML file with the art inside, opened by double-click with Wi-Fi off.
+- [x] Add `npm run build:offline`: one HTML file with the art inside, opened by double-click with Wi-Fi off.
 - [ ] Put the official Cloud9 logo, unchanged, on the start and result screens, in its own folder with a note that the MIT licence does not cover it.
 
 ### 9. Submit

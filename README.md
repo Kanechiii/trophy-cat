@@ -39,3 +39,7 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 ## Licence
 
 [MIT](LICENSE), code and art. The game uses [Phaser](https://phaser.io/), also MIT.
+
+## Without Wi-Fi
+
+`npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
