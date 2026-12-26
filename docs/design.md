@@ -18,7 +18,7 @@ It must work for one person or a whole queue, need no gaming knowledge or tutori
 
 After 20 seconds* of napping, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
 
-Every fall shows a "!" above the trophy, and a finished bluff says "Just kidding!", so the game works without sound.
+While the cat is Curious, every fall shows "CLICK!" or "!" above the trophy. From Cheeky on that help is gone. Every fall in every mood still tips the trophy off the shelf with a growing mark on the floor below it, and a finished bluff says "Just kidding!", so the game works without sound.
 
 ## Moods
 

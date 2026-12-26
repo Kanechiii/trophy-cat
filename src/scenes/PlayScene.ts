@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
+import { fallCue } from '../game/cue';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
@@ -78,8 +79,8 @@ export class PlayScene extends Phaser.Scene {
   private times!: Letters;
   private streak!: Letters;
   private streakPanel!: Panel;
-  /** One warning for each trophy, shown while it falls. */
-  private warnings: { box: Phaser.GameObjects.Container; text: Letters; panel: Panel }[] = [];
+  /** One warning for each trophy, shown while it falls if the player still gets help. */
+  private warnings: { box: Phaser.GameObjects.Container; text: Letters; panel: Panel; wanted: boolean }[] = [];
   private falls = 0;
   private hand = new DemoHand();
   private pointer!: Phaser.GameObjects.Sprite;
@@ -105,7 +106,7 @@ export class PlayScene extends Phaser.Scene {
     this.pointer = this.add.sprite(0, 0, 'cursor', 'up_0').setDepth(DEPTH.result).setVisible(false);
     this.warnings = SLOTS.map(() => {
       const [panel, text] = [this.panel(0, 0, 20, 20, 'blue'), this.letters(0, 0, '!', 'ink')];
-      return { panel, text, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
+      return { panel, text, wanted: false, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
     });
 
     const scorePanel = this.panel(62, 22, 104, 24);
@@ -449,7 +450,8 @@ export class PlayScene extends Phaser.Scene {
     if (t.phase === 'falling') {
       const share = (t.y - TROPHY_Y) / (FLOOR_Y - TROPHY_Y);
       sprite.stop().setDepth(DEPTH.falling).setFrame(tumbleFrame(t.angle)).setPosition(t.x, Math.round(t.y));
-      this.warnings[t.id]!.box.setVisible(true).setPosition(t.x, Math.round(t.y) - 40);
+      const { box, wanted } = this.warnings[t.id]!;
+      box.setVisible(wanted).setPosition(t.x, Math.round(t.y) - 40);
       mark.setVisible(true).setFrame(`landing_mark_${Math.min(5, Math.floor(share * 6))}`);
       return;
     }
@@ -504,11 +506,12 @@ export class PlayScene extends Phaser.Scene {
     if (events.length && this.mode === 'round') gameSound.events(events, state, this.kindOf);
     for (const e of events) {
       if (e.kind === 'fall') {
-        // The first two falls spell it out. After that, a "!" is enough, with or without sound.
-        const { panel, text } = this.warnings[e.id]!;
-        const word = this.falls++ < 2 ? 'CLICK!' : '!';
-        text.setText(word);
-        panel.setSize(word.length * 6 + 14, 20);
+        const warning = this.warnings[e.id]!;
+        const word = fallCue(state.mood, this.falls++, this.mode === 'demo');
+        warning.wanted = word !== null;
+        if (!word) continue;
+        warning.text.setText(word);
+        warning.panel.setSize(word.length * 6 + 14, 20);
       } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!', true);
       else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
