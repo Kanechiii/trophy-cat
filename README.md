@@ -38,6 +38,10 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | `art` | Notes on the art and the scripts that draw it |
 | `docs` | The game design, the build plan and the AI work log |
 
+## Without Wi-Fi
+
+`npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
+
 ## Licence
 
 [MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/), also MIT.
