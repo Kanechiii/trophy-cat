@@ -64,6 +64,9 @@ export const gameSound = {
   /** Calls `watch` with how many seconds to cheer for, or 0 to settle at once. */
   onCheer: (watch: (seconds: number) => void) => void watchers.add(watch),
   click: () => speaker.play([{ sound: 'click' }]),
+  /** The landing page's clouds move, and one that bursts. */
+  clouds: () => speaker.play([{ sound: 'swipe', rate: 0.55, volume: 0.9 }, { sound: 'swipe', rate: 0.45, delay: 0.32, volume: 0.7 }]),
+  pop: () => speaker.play([{ sound: 'tap', rate: 1.6 }, { sound: 'squeak', delay: 0.03, volume: 0.4 }]),
 };
 
 /** Starts making the sounds, and lets every click or key wake the speaker. */

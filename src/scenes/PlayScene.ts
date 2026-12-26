@@ -56,6 +56,8 @@ function today(): string {
 export class PlayScene extends Phaser.Scene {
   private mode: 'nap' | 'demo' | 'round' | 'result' = 'nap';
   private modeTime = 0;
+  /** The landing page is in front. The cat naps on, and no click gets through. */
+  covered = true;
   private round = new Round(1);
   private cat!: Phaser.GameObjects.Sprite;
   private eyes!: Phaser.GameObjects.Sprite;
@@ -92,9 +94,8 @@ export class PlayScene extends Phaser.Scene {
   private falls = 0;
   private hand = new DemoHand();
   private pointer!: Phaser.GameObjects.Sprite;
-  private unofficial!: Phaser.GameObjects.Container;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
-  private prompt: Phaser.GameObjects.Container | Phaser.GameObjects.Sprite | null = null;
+  private prompt: Phaser.GameObjects.Sprite | null = null;
   private result: Phaser.GameObjects.Container | null = null;
 
   constructor() {
@@ -124,8 +125,6 @@ export class PlayScene extends Phaser.Scene {
     this.streakPanel = this.panel(62, 46, 104, 22);
     this.streak = this.letters(62, 46, '', 'ink');
     this.digits = [0, 1].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
-    const line = 'UNOFFICIAL. NOT ENDORSED BY CLOUD9 OR JETBRAINS.';
-    this.unofficial = this.add.container(WIDTH / 2, HEIGHT - 11, [...this.edge(line), this.letters(0, 0, line, 'white')]).setDepth(DEPTH.hud);
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
@@ -162,6 +161,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private advance(seconds: number) {
+    if (this.covered) return;
     this.modeTime += seconds;
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
@@ -174,6 +174,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private press(x: number, y: number) {
+    if (this.covered) return;
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') {
       const events = this.round.click(x, y);
@@ -183,6 +184,12 @@ export class PlayScene extends Phaser.Scene {
       gameSound.click();
       this.nap();
     }
+  }
+
+  /** The clouds of the landing page part, and the waiting screen starts from its beginning. */
+  uncover() {
+    this.covered = false;
+    this.safely(() => this.nap());
   }
 
   /** The keyboard's click. It starts a round or moves on, and does nothing during play. */
@@ -239,10 +246,9 @@ export class PlayScene extends Phaser.Scene {
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
-    this.unofficial.setVisible(true);
     this.stopWaiting();
     this.waiting = new Waiting(this, this.shelf, this.entries, DEPTH.hud);
-    this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
+    this.announce('sign_start', null);
   }
 
   /** Picks the place for the next game at random. A place named in the address stays, for looking at just that one. */
@@ -261,7 +267,7 @@ export class PlayScene extends Phaser.Scene {
     this.start('round', 0);
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
-    this.say('CLICK ONLY WHEN ONE FALLS', undefined, 3.2);
+    this.announce('sign_fall', 3.2);
     this.draw(0);
   }
 
@@ -270,7 +276,7 @@ export class PlayScene extends Phaser.Scene {
     this.start('demo', DEMO_MOOD);
     this.hand = new DemoHand();
     this.pointer.setVisible(true);
-    this.say("DEMO. SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO PLAY');
+    this.announce('sign_demo', null);
   }
 
   private playDemo(seconds: number) {
@@ -295,7 +301,6 @@ export class PlayScene extends Phaser.Scene {
     this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
-    this.unofficial.setVisible(mode === 'demo');
     this.stopWaiting();
     this.setDarkness(0);
     this.lastBeat = -1;
@@ -363,10 +368,10 @@ export class PlayScene extends Phaser.Scene {
       this.panel(middle, 108, 228, 24, 'blue'),
       this.letters(middle, 108, player.award.toUpperCase(), 'ink'),
       ...lines.flatMap(([label, value], i) => [
-        this.letters(left, 134 + i * 14, label, 'ink').setOrigin(0, 0.5),
-        this.letters(right, 134 + i * 14, value, 'ink').setOrigin(1, 0.5),
+        this.letters(left, 133 + i * 15, label, 'ink').setOrigin(0, 0.5),
+        this.letters(right, 133 + i * 15, value, 'ink').setOrigin(1, 0.5),
       ]),
-      this.letters(middle, 196, 'IT IS ON THE SHELF NOW. GOOD LUCK!', 'ink'),
+      this.letters(middle, 196, 'NOW ON THE SHELF. GOOD LUCK!', 'ink'),
       next,
     ];
   }
@@ -381,9 +386,9 @@ export class PlayScene extends Phaser.Scene {
       ...rows.flatMap((entry, i) => {
         const y = 78 + i * 18;
         const parts: Phaser.GameObjects.GameObject[] = [
-          this.letters(left, y, entry.sample ? '-' : String(this.shelf.rank(entry)), 'ink').setOrigin(0, 0.5),
-          this.letters(left + 20, y, entry.name.toUpperCase(), 'ink').setOrigin(0, 0.5),
-          this.letters(right, y, entry.score.toLocaleString('en-US'), 'ink').setOrigin(1, 0.5),
+          this.letters(left, y, entry.sample ? '-' : String(this.shelf.rank(entry)), 'ink', 'letters').setOrigin(0, 0.5),
+          this.letters(left + 20, y, entry.name.toUpperCase(), 'ink', 'letters').setOrigin(0, 0.5),
+          this.letters(right, y, entry.score.toLocaleString('en-US'), 'ink', 'letters').setOrigin(1, 0.5),
         ];
         if (entry === player) parts.unshift(this.panel(middle, y, 176, 20, 'blue'));
         return parts;
@@ -531,7 +536,7 @@ export class PlayScene extends Phaser.Scene {
         warning.wanted = word !== null;
         if (!word) continue;
         warning.text.setText(word);
-        warning.panel.setSize(word.length * 6 + 14, 20);
+        warning.panel.setSize(word.length * 8 + 14, 20);
       } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!', true);
       else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
@@ -561,50 +566,25 @@ export class PlayScene extends Phaser.Scene {
     else sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
   }
 
-  /** A dark edge keeps white letters readable over any wall. */
-  private edge(text: string): Letters[] {
-    return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
-  }
-
   private float(x: number, y: number, text: string, bubble = false) {
-    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...this.edge(text), this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
+    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 8 + 16, 22), this.letters(0, 0, text, 'ink')] : [this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
-  /** A falling trophy always passes in front of the message. */
-  private say(first: string, second?: string, seconds?: number) {
-    this.clearPrompt();
-    const parts: Phaser.GameObjects.GameObject[] = [this.panel(0, 0, 310, second ? 42 : 28), this.letters(0, second ? -7 : 0, first, 'ink')];
-    if (second) parts.push(this.letters(0, 8, second, 'ink'));
-    this.showPrompt(parts, seconds);
-  }
-
-  /** The cat has become harder. A comic sign bursts out of a cloud, stays a moment and goes. Every step is drawn, so nothing is scaled. */
-  private announce(sheet: string) {
+  /** A comic sign bursts out of a cloud, stays a moment, or until the next one, and goes. Every step is drawn, so nothing is scaled. */
+  private announce(sheet: string, seconds: number | null = SIGN_SECONDS) {
     this.clearPrompt();
     const sign = this.add.sprite(WIDTH / 2, SIGN_Y, sheet).setDepth(DEPTH.message);
     this.prompt = sign;
     sign.play(`${sheet}/pop`).chain(`${sheet}/hold`);
-    this.time.delayedCall(SIGN_SECONDS * 1000, () => {
+    if (seconds === null) return;
+    this.time.delayedCall(seconds * 1000, () => {
       if (this.prompt !== sign) return;
       sign.play(`${sheet}/gone`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.prompt === sign && this.clearPrompt());
     });
   }
 
-  private showPrompt(parts: Phaser.GameObjects.GameObject[], seconds?: number, from = 0.85) {
-    const prompt = this.add.container(WIDTH / 2, 226, parts).setDepth(DEPTH.message).setScale(from).setAlpha(0);
-    this.prompt = prompt;
-    this.tweens.add({ targets: prompt, alpha: 1, duration: 100 });
-    this.tweens.add({ targets: prompt, scale: 1, duration: 300, ease: 'Back.easeOut' });
-    if (!seconds) return;
-    this.time.delayedCall(seconds * 1000, () => {
-      if (this.prompt !== prompt) return;
-      this.tweens.add({ targets: prompt, scale: from, alpha: 0, duration: 160, ease: 'Cubic.easeIn', onComplete: () => this.prompt === prompt && this.clearPrompt() });
-    });
-  }
-
   private clearPrompt() {
-    if (this.prompt) this.tweens.killTweensOf(this.prompt);
     this.prompt?.destroy();
     this.prompt = null;
   }
@@ -613,7 +593,8 @@ export class PlayScene extends Phaser.Scene {
     return this.add.nineslice(x, y, 'panels', `${colour}_0`, width, height).setDepth(DEPTH.hud);
   }
 
-  private letters(x: number, y: number, text: string, colour: 'ink' | 'white'): Letters {
-    return this.add.bitmapText(x, y, `letters_${colour}`, text).setLetterSpacing(-2).setOrigin(0.5).setDepth(DEPTH.text);
+  /** The heavy letters, or the narrow ones for the list, where a long name has to fit. */
+  private letters(x: number, y: number, text: string, colour: 'ink' | 'white', font: 'bold' | 'letters' = 'bold'): Letters {
+    return this.add.bitmapText(x, y, `${font}_${colour}`, text).setLetterSpacing(-2).setOrigin(0.5).setDepth(DEPTH.text);
   }
 }

@@ -58,19 +58,16 @@ export function tumbleFrame(angle) {
   return `tumble_${((Math.round(angle / (Math.PI / 8)) % 16) + 16) % 16}`;
 }
 
-// Adds the pixel letters as the bitmap fonts 'letters_ink' and 'letters_white'. Capitals only.
+// Adds the pixel letters as the bitmap fonts 'letters_ink', 'letters_white' and the heavy 'bold_ink', 'bold_white' and 'bold_blue'. Capitals only.
+// Only for the sheets that are loaded by now, so it can run once for the landing page and once for the rest.
 export function createLetters(scene, Phaser) {
-  const { order } = sheetInfo(scene, 'letters');
-  ['letters_ink', 'letters_white'].forEach((key, row) => {
-    const font = Phaser.GameObjects.RetroFont.Parse(scene, {
-      image: 'letters', width: 8, height: 10, chars: order, charsPerRow: order.length, spacing: { x: 0, y: 0 }, offset: { x: 0, y: row * 10 },
-    });
+  const add = (key, image, y, width, height) => {
+    if (!scene.textures.exists(image) || scene.cache.bitmapFont.exists(key)) return;
+    const { order } = sheetInfo(scene, image);
+    const font = Phaser.GameObjects.RetroFont.Parse(scene, { image, width, height, chars: order, charsPerRow: order.length, spacing: { x: 0, y: 0 }, offset: { x: 0, y } });
     scene.cache.bitmapFont.add(key, font);
-  });
-  ['bold_ink', 'bold_white', 'bold_blue'].forEach((key) => {
-    const font = Phaser.GameObjects.RetroFont.Parse(scene, {
-      image: key, width: 10, height: 15, chars: sheetInfo(scene, key).order, charsPerRow: order.length, spacing: { x: 0, y: 0 },
-    });
-    scene.cache.bitmapFont.add(key, font);
-  });
+  };
+  add('letters_ink', 'letters', 0, 8, 10);
+  add('letters_white', 'letters', 10, 8, 10);
+  for (const key of ['bold_ink', 'bold_white', 'bold_blue']) add(key, key, 0, 10, 15);
 }

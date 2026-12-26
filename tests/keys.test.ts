@@ -3,7 +3,7 @@ import { keyAction, type KeyPress, type KeyState } from '../src/game/keys';
 
 const press = (key: string, more: Partial<KeyPress> = {}): KeyPress => ({ key, repeat: false, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...more });
 const act = (key: string, state: Partial<KeyState> = {}, more?: Partial<KeyPress>) =>
-  keyAction(press(key, more), { asking: false, playing: false, menu: false, full: false, leaving: false, ...state });
+  keyAction(press(key, more), { asking: false, playing: false, menu: false, full: false, leaving: false, landing: false, ...state });
 
 describe('keyAction', () => {
   it('knows a few shortcuts', () => {
@@ -38,6 +38,12 @@ describe('keyAction', () => {
   it('needs a second press to leave full screen, with or without a menu', () => {
     expect(act('Escape', { full: true })).toBe('askToLeave');
     for (const menu of [false, true]) for (const key of ['Escape', 'f']) expect(act(key, { full: true, leaving: true, menu })).toBe('leave');
+  });
+
+  it('opens the game from the landing page, but never clears the shelf there', () => {
+    expect([act(' ', { landing: true }), act('Enter', { landing: true })]).toEqual(['go', 'go']);
+    expect(act('C', { landing: true }, { shiftKey: true })).toBeNull();
+    expect(act('Escape', { landing: true, menu: true })).toBe('back');
   });
 
   it('does nothing while a question is on screen', () => {

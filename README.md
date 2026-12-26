@@ -44,10 +44,10 @@ The mouse plays the whole game. These keys are extras.
 
 | Key | What it does |
 | --- | --- |
-| Space or Enter | Starts a round, or moves on from the result. Does nothing during a round |
+| Space or Enter | Presses Play on the first page, starts a round, or moves on from the result. Does nothing during a round |
 | M | Sound off, or back to the volume it had |
 | F | Full screen on. Press it twice to leave |
-| Esc | Pauses a round, or goes back one step in a menu. In full screen, press it twice to leave |
+| Esc | Pauses a round, or goes back one step in a menu, Credits or help. In full screen, press it twice to leave |
 | Shift + C | Staff: asks before clearing Today's Shelf. Only between rounds |
 
 The first Esc or F in full screen shows a question for three seconds, and a second press leaves. This works in Chrome and Edge, and should work in Firefox 151 and Safari 26.4 or newer. Brave blocks it while its fingerprinting protection is on. There, and in any other browser, the first Esc leaves at once and the round pauses by itself. Holding Esc always leaves, in every browser.

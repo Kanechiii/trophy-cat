@@ -3,6 +3,7 @@ import { Cloud9Logo, showsLogo } from '../art/cloud9';
 import { layersOf, placeInAddress, type PlaceId } from '../art/places';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
+import type { LandingScene } from './LandingScene';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
 import { followView } from './view';
@@ -139,6 +140,7 @@ export class RoomScene extends Phaser.Scene {
       place: this.place,
       result: play.showsResult,
       menu: menu.isOpen || menu.isLeaving,
+      landing: this.scene.get<LandingScene>('landing').isUp,
       fading: this.cameras.main.fadeEffect.isRunning,
       asking: !!document.querySelector('#staff, #problem'),
     }));

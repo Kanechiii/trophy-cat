@@ -5,7 +5,7 @@ import { BOARD, LOGO, logoSpot, showsLogo, type Sight } from '../src/art/cloud9'
 import { fitView } from '../src/game/screen';
 
 const file = readFileSync('third-party/cloud9/C9_Stacked_Color.png');
-const arena: Sight = { place: 'arena', result: false, menu: false, fading: false, asking: false };
+const arena: Sight = { place: 'arena', result: false, menu: false, landing: false, fading: false, asking: false };
 
 it("is Cloud9's own file, unchanged", () => {
   const checksum = createHash('sha256').update(file).digest('hex');
@@ -27,7 +27,7 @@ it('keeps clear space on every side of its board', () => {
 describe('when it shows', () => {
   it('shows in the arena', () => expect(showsLogo(arena)).toBe(true));
   it('stays out of the other places', () => expect(showsLogo({ ...arena, place: 'room' })).toBe(false));
-  it.each(['result', 'menu', 'fading', 'asking'] as const)('hides for: %s', (what) => expect(showsLogo({ ...arena, [what]: true })).toBe(false));
+  it.each(['result', 'menu', 'landing', 'fading', 'asking'] as const)('hides for: %s', (what) => expect(showsLogo({ ...arena, [what]: true })).toBe(false));
 });
 
 it.each([[960, 540, 1], [1340, 800, 1], [1920, 1080, 1.25], [700, 900, 1]])('stays on its board in a %i by %i window', (w, h, ratio) => {
