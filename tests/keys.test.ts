@@ -3,7 +3,7 @@ import { keyAction, type KeyPress, type KeyState } from '../src/game/keys';
 
 const press = (key: string, more: Partial<KeyPress> = {}): KeyPress => ({ key, repeat: false, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...more });
 const act = (key: string, state: Partial<KeyState> = {}, more?: Partial<KeyPress>) =>
-  keyAction(press(key, more), { asking: false, menu: false, full: false, leaving: false, ...state });
+  keyAction(press(key, more), { asking: false, playing: false, menu: false, full: false, leaving: false, ...state });
 
 describe('keyAction', () => {
   it('knows a few shortcuts', () => {
@@ -26,6 +26,13 @@ describe('keyAction', () => {
     expect(act('m', { menu: true })).toBe('mute');
     for (const key of [' ', 'Enter', 'f']) expect(act(key, { menu: true })).toBeNull();
     expect(act('C', { menu: true }, { shiftKey: true })).toBeNull();
+  });
+
+  it('pauses a round with Esc, and only a round', () => {
+    expect(act('Escape', { playing: true })).toBe('pause');
+    expect(act('Escape', { playing: true, menu: true })).toBe('back');
+    expect(act('Escape', { playing: true, full: true })).toBe('askToLeave');
+    expect(act('Escape')).toBeNull();
   });
 
   it('needs a second press to leave full screen, with or without a menu', () => {
