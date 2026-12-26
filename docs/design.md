@@ -38,10 +38,7 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 - Inside a mood the cat warms up: falls, pauses and its running slide toward the next line of the table, so it gets harder all the time.
 - Each mood opens with a toy mouse to catch, then shows its new trick.
 - Boss Cat dares good players: a run of 25 saves makes trophies fall up to 25% faster*. One miss and it is gentle again.
-<<<<<<< HEAD
 - The place gets tougher with the cat: evening, night, storm, then red alert. The desk gets scratched and spiked, and Boss Cat has red eyes, a crown, a spiked collar and a giant shadow that grins in the finale. It stays the same place all round. One look melts into the next in 0.6 seconds and never flashes.
-=======
->>>>>>> origin/main
 - The length of the round and the times of the moods are in one place, `src/game/pace.ts`. The times are shares of the round, so a shorter round for a long queue needs one number.
 
 The room dims slowly and never flashes. Falling trophies and the cat's eyes stay bright.
