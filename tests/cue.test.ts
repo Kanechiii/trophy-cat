@@ -14,3 +14,8 @@ it('always helps in the demo', () => {
   expect(fallCue(2, 0, true)).toBe('CLICK!');
   expect(fallCue(2, 5, true)).toBe('!');
 });
+
+it('names the button that saves with the arrow keys', () => {
+  expect([0, 1, 2].map((falls) => fallCue(0, falls, false, 'keys'))).toEqual(['SPACE!', 'SPACE!', '!']);
+  expect(fallCue(1, 0, false, 'keys')).toBeNull();
+});

@@ -40,15 +40,14 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 
 ## Controls
 
-Play with the mouse alone, or with the arrow keys and one button. Either way can do everything, and both can be mixed.
+A round is played with the mouse only, or with the arrow keys only. Choose under **Controls** in Settings: the gear at the top left, or Settings on the first page. The mouse is the default. The choice counts from the next round, so nobody can use both in one, and goes back to the mouse when nobody is playing.
 
-| For players | Mouse | Keys |
+| For players | Mouse only | Arrow keys |
 | --- | --- | --- |
-| Start, and every menu | Click a button | Arrow keys to choose, Space or Enter to press |
 | Save a trophy | Click it while it falls | Left and Right to choose a trophy, then Space, Enter or Down |
-| Enter a nickname | Click the letters | Arrow keys and Space, or type it and press Enter |
+| Start, menus and nicknames | Click a button | The mouse, or arrow keys to choose and Space or Enter to press |
 
-White corners show what the keys would press. They go away when the mouse moves. The keys also save a trophy one place to the side, because they go place by place while a mouse goes straight there. Holding a key never saves.
+White corners show what the keys would press. The keys also save a trophy one place to the side, because they go place by place while a mouse goes straight there. Holding a key never saves.
 
 | For organisers | What it does |
 | --- | --- |

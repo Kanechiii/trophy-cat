@@ -66,9 +66,23 @@ it('has every clip the page and the messages play', () => {
   for (const name of Object.keys(MENU)) expect(Object.keys(sheet(name).clips)).toEqual(expect.arrayContaining(['idle', 'over', 'down']));
   expect(Object.keys(sheet('menu_play').clips)).toContain('wait');
   for (const name of ['page_credits', 'page_help']) expect(Object.keys(sheet(name).clips)).toEqual(['open', 'still', 'close']);
-  for (const name of ['sign_start', 'sign_demo', 'sign_fall']) {
+  for (const name of ['sign_start', 'sign_demo', 'sign_fall', 'sign_start_keys', 'sign_fall_keys']) {
     expect(Object.entries(sheet(name).clips).map(([clip, { loop }]) => [clip, loop])).toEqual([['pop', false], ['hold', true], ['gone', false]]);
   }
+});
+
+it('has the same signs and help for the arrow keys, and a gear like the other corner buttons', () => {
+  const shape = (name: string) => {
+    const { cell, pivot_pixels_from_top_left, clips } = read(name);
+    return { cell, pivot_pixels_from_top_left, clips };
+  };
+  for (const name of ['sign_start', 'sign_fall', 'help_show']) {
+    expect(index.sheets).toContain(`${name}_keys`);
+    expect(shape(`${name}_keys`)).toEqual(shape(name));
+  }
+  expect(index.sheets).toContain('gear');
+  expect(shape('gear')).toMatchObject({ cell: shape('sound').cell, pivot_pixels_from_top_left: shape('sound').pivot_pixels_from_top_left });
+  expect(Object.keys(read('gear').clips)).toEqual(['still']);
 });
 
 it('shows the messages below the shelf, clear of the corner buttons', () => {

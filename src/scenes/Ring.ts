@@ -22,9 +22,9 @@ export class Ring {
     this.drawing.destroy();
   }
 
-  /** Call this every frame. `null` is nothing to press. */
-  show(box: Box | null, seconds: number) {
-    if (!box || !input.keys) return void this.drawing.setVisible(false);
+  /** Call this every frame. `null` is nothing to press. `always` also shows it after the mouse has moved. */
+  show(box: Box | null, seconds: number, always = false) {
+    if (!box || !(always || input.keys)) return void this.drawing.setVisible(false);
     const out = Math.floor(seconds * 2.5) % 2;
     this.drawing.setVisible(true).setPosition(Math.round(box.x), Math.round(box.y));
     const look = `${box.width} ${box.height} ${out}`;

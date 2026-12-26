@@ -214,6 +214,16 @@ def fullscreen_button(which):
     return cv
 
 
+COG = ["....###....", ".##.###.##.", ".#########.", "..#######..", "####...####", "####...####", "####...####", "..#######..", ".#########.", ".##.###.##.", "....###...."]
+
+
+def gear_button():
+    """The settings button: the white panel with a gear on it."""
+    cv = panel("white", "shade")
+    cv.stamp(COG, 6, 5, {"#": "ink"})
+    return cv
+
+
 # ---------- the time on the clock face: 7 x 11, two pixels thick ----------
 DIGITS = [
     ".#####. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",

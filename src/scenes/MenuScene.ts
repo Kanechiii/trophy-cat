@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { enterFull, isFull, leaveFull } from '../fullscreen';
+import { controls, type Controls } from '../game/controls';
 import type { Direction } from '../game/focus';
 import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
@@ -17,7 +18,11 @@ const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
 const CELL = { width: 12, height: 14, gap: 13 };
 const CELLS_X = -38;
-const rowY = (row: number) => -44 + row * 22;
+const rowY = (row: number) => -60 + row * 22;
+/** The rows below the volumes. */
+const CONTROLS_Y = 12;
+const SCREEN_Y = 44;
+const CHOICES: [value: Controls, label: string, x: number, width: number][] = [['mouse', 'MOUSE', -6, 68], ['keys', 'ARROW KEYS', 74, 88]];
 /** Settings left open close by themselves, and a paused round nobody comes back to ends, so the next player is never stuck. */
 const CLOSE_SECONDS = 12;
 const LEFT_ALONE_SECONDS = 45;
@@ -34,7 +39,7 @@ const EMPTY = 0xcdf1fd;
 
 type Page = 'pause' | 'settings';
 type Colour = 'white' | 'blue' | 'red';
-type Button = { box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText; stop: Stop };
+type Button = { face: Phaser.GameObjects.NineSlice; box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText; stop: Stop };
 /** Something the arrow keys can stop at. `turn` is what left and right do there. */
 type Stop = Box & { press?: () => void; turn?: (by: 1 | -1) => void };
 
@@ -46,6 +51,8 @@ export class MenuScene extends Phaser.Scene {
   private view!: View;
   private volume!: Phaser.GameObjects.Image;
   private screen!: Phaser.GameObjects.Image;
+  private gear!: Phaser.GameObjects.Image;
+  private choices = {} as Record<Controls, Button>;
   private cover!: Phaser.GameObjects.Rectangle;
   private stops: Record<Page, Stop[]> = { pause: [], settings: [] };
   private focus = 0;
@@ -81,6 +88,8 @@ export class MenuScene extends Phaser.Scene {
     this.volume = this.cornerButton('sound', 'on_0', () => this.pressVolume());
     this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
 
+    this.gear = this.cornerButton('gear', 'still_0', () => this.pressGear());
+
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       this.idle = 0;
       if (this.dragging && p.isDown) this.slide(this.dragging, p.worldX);
@@ -104,6 +113,7 @@ export class MenuScene extends Phaser.Scene {
       this.view = view;
       this.volume.setPosition(view.right - CORNER, view.bottom - CORNER);
       this.screen.setPosition(view.right - CORNER - BESIDE, view.bottom - CORNER);
+      this.gear.setPosition(view.left + CORNER, view.top + CORNER + 4);
       this.cover.setPosition(view.left, view.top).setSize(view.width, view.height);
       this.question?.box.setPosition(MIDDLE.x, view.top + 26);
     });
@@ -114,8 +124,10 @@ export class MenuScene extends Phaser.Scene {
     this.ring.show(this.page && this.stops[this.page][this.focus]!, time / 1000);
     if (!this.page) return;
     this.idle += Math.min(delta / 1000, 0.1);
-    if (this.paused && this.idle >= LEFT_ALONE_SECONDS) this.exit();
-    else if (!this.paused && this.idle >= CLOSE_SECONDS) this.close();
+    if (this.paused && this.idle >= LEFT_ALONE_SECONDS) {
+      controls.forget();
+      this.exit();
+    } else if (!this.paused && this.idle >= CLOSE_SECONDS) this.close();
   }
 
   get isOpen() {
@@ -286,6 +298,19 @@ export class MenuScene extends Phaser.Scene {
     this.open('settings');
   }
 
+  /** Always the settings. A round pauses first. */
+  private pressGear() {
+    this.pause();
+    this.pressVolume();
+  }
+
+  /** Only for the next round, so nobody can use both in one. */
+  private choose(wanted: Controls) {
+    this.idle = 0;
+    controls.wanted = wanted;
+    this.draw();
+  }
+
   /** Turns everything off, or back to the volume it had. */
   toggleMute() {
     const { master } = speaker.volumes.now;
@@ -363,16 +388,19 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private settingsPage() {
-    this.note = this.letters(0, -70, 'SETTINGS', 'ink');
-    this.fullButton = this.button(27, 29, 130, '', 'white', () => this.toggleFull('CLICK AGAIN'));
-    this.doneButton = this.button(0, 64, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
+    this.note = this.letters(0, -84, 'SETTINGS', 'ink');
+    for (const [value, label, x, width] of CHOICES) this.choices[value] = this.button(x, CONTROLS_Y, width, label, 'white', () => this.choose(value));
+    this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
+    this.doneButton = this.button(0, 78, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
-      this.panel(0, 0, 264, 176, 'white').setInteractive(), this.note,
-      this.letters(-116, 28, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
+      this.panel(0, 0, 264, 206, 'white').setInteractive(), this.note,
+      this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), ...CHOICES.map(([value]) => this.choices[value].box),
+      this.letters(-116, SCREEN_Y - 1, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
     ]);
     ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
     this.stops.settings = [
       ...ROWS.map(([name], row): Stop => ({ x: MIDDLE.x, y: MIDDLE.y + 4 + rowY(row), width: 244, height: 18, turn: (by) => this.setLevel(name, speaker.volumes.now[name] + by) })),
+      { x: MIDDLE.x + 39, y: MIDDLE.y + 4 + CONTROLS_Y, width: 162, height: 28, press: () => this.choose(controls.wanted === 'mouse' ? 'keys' : 'mouse'), turn: (by) => this.choose(by < 0 ? 'mouse' : 'keys') },
       this.fullButton.stop, this.doneButton.stop,
     ];
     return page.setVisible(false);
@@ -427,7 +455,7 @@ export class MenuScene extends Phaser.Scene {
       // The page may have closed since the press.
       if (this.pressed === face && this.page) action();
     });
-    return { box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height: 28, press: action } };
+    return { face, box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height: 28, press: action } };
   }
 
   private cornerButton(sheet: string, frame: string, action: () => void) {
@@ -457,7 +485,10 @@ export class MenuScene extends Phaser.Scene {
     this.screen.setFrame(isFull() ? 'leave_0' : 'enter_0');
     this.fullButton.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
-    this.note.setText(speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    // A round goes on as it began.
+    const later = this.paused && controls.wanted !== controls.now;
+    this.note.setText(later ? 'CONTROLS CHANGE NEXT ROUND' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    for (const [value] of CHOICES) this.choices[value].face.setFrame(`${value === controls.wanted ? 'blue' : 'white'}_0`);
     for (const [name] of ROWS) {
       this.cells[name].forEach((cell, i) => cell.setFillStyle(i < now[name] ? BLUE : EMPTY));
       this.numbers[name].setText(String(now[name]));

@@ -60,7 +60,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - Each trophy remembers how many saves it has survived and how often it was dropped. The gold one starts clean every round.
 - *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it, or replace one name, with Shift + C while the cat naps, and a new day starts empty.
 - After a round, a player can replace the made-up name with a nickname, by mouse, arrow keys or typing. It is optional, 10 letters and digits at most, checked for offensive words, and given up after 20 seconds* without input, so the queue never stops.
-- The arrow keys play the whole game too. A key press reaches one place to each side. With pretend players, keys and mouse earn about the same, and the keys never more.
+- A round is played with the mouse only or with the arrow keys only, chosen in Settings before it. The mouse is the default, and the choice goes back to it when the demo starts. The other one does nothing in a round but show a short hint. Menus take both. A key press reaches one place to each side. With pretend players, keys and mouse earn about the same, and the keys never more.
 - Sample trophies fill an empty shelf and are labelled as samples.
 - The four grand trophies are only for players who reach 26,000* points. Everyone else wins one of the plain four.
 - Damage stays on a trophy all day, for every player who plays after it.
