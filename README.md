@@ -63,3 +63,5 @@ A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up 
 ## Licence
 
 [MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/), also MIT.
+
+The Cloud9 logo in `third-party/cloud9` is not covered by the MIT licence. It is Cloud9's trademark and its own unchanged file. See [where it comes from and the rules for it](third-party/cloud9/README.md).
