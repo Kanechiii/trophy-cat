@@ -16,6 +16,10 @@ It must work for one person or a whole queue, need no gaming knowledge or tutori
 4. Results: a silly award, points, trophies saved, bluffs resisted and typical reaction time.
 5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
 
+After 20 seconds* of napping, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
+
+Every fall shows a "!" above the trophy, and a finished bluff says "Just kidding!", so the game works without sound.
+
 ## Moods
 
 The mood follows the score and never drops during a round.

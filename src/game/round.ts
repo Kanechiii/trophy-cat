@@ -92,13 +92,14 @@ export class Round {
   private bossMustRise = false;
   private length: number = ROUND.seconds;
 
-  constructor(seed: number) {
+  /** `mood` is only for the demo. A player always starts with a Curious cat. */
+  constructor(seed: number, mood = 0) {
     this.random = makeRandom(seed);
     const x = SLOTS[3]!;
     this.beatFrom = x;
     this.beats = [{ clip: 'wake', seconds: 0.7 }];
     this.state = {
-      time: 0, left: ROUND.seconds, score: 0, mood: 0, streak: 0, bestStreak: 0,
+      time: 0, left: ROUND.seconds, score: 0, mood, streak: 0, bestStreak: 0,
       saved: 0, dropped: 0, falseClicks: 0, bluffsResisted: 0, reactions: [], over: false,
       cat: { x, clip: 'wake', time: 0, beat: 0 },
       trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),

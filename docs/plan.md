@@ -99,8 +99,8 @@ Each of these has a test in the task named beside it.
 
 ### 7. Feel and sound
 
-- [ ] Give every fall and every finished bluff a clear picture cue, so the game works on mute.
-- [ ] Attract mode: while nobody plays, the cat causes trouble by itself. A click starts a real round.
+- [x] Give every fall and every finished bluff a clear picture cue, so the game works on mute.
+- [x] Attract mode: while nobody plays, the cat causes trouble by itself. A click starts a real round.
 - [ ] Music that builds with the mood, trophy, cat and click sounds, and separate volumes for everything, music and effects.
 - [x] Add dust, catch ring, sparkles and hearts, plus the dimmed room with bright eyes.
 - [ ] Run for 30 minutes unattended and record frame rate and memory at the start and end.

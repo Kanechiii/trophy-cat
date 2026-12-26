@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
+import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
 import { PLAIN_TROPHIES, Shelf, makeName, trophyFor, type Entry } from '../game/shelf';
@@ -17,10 +18,14 @@ const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
 const BOARD_ROWS = 7;
 const TAG_SECONDS = 2.5;
+/** The cat naps this long, then plays by itself this long, until somebody clicks. */
+const NAP_SECONDS = 20;
+const DEMO_SECONDS = 25;
+const DEMO_MOOD = 2;
 const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
-const DEPTH = { cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
+const DEPTH = { cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function catSheet(clip: string): string {
@@ -40,7 +45,7 @@ function today(): string {
 
 /** Nap, round and result. The rules live in `Round`; this only passes in time and clicks and draws the answer. */
 export class PlayScene extends Phaser.Scene {
-  private mode: 'nap' | 'round' | 'result' = 'nap';
+  private mode: 'nap' | 'demo' | 'round' | 'result' = 'nap';
   private modeTime = 0;
   private round = new Round(1);
   private cat!: Phaser.GameObjects.Sprite;
@@ -70,6 +75,11 @@ export class PlayScene extends Phaser.Scene {
   private moodName!: Letters;
   private streak!: Letters;
   private streakPanel!: Panel;
+  /** One warning for each trophy, shown while it falls. */
+  private warnings: { box: Phaser.GameObjects.Container; text: Letters; panel: Panel }[] = [];
+  private falls = 0;
+  private hand = new DemoHand();
+  private pointer!: Phaser.GameObjects.Sprite;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
   private prompt: Phaser.GameObjects.Container | null = null;
   private result: Phaser.GameObjects.Container | null = null;
@@ -89,6 +99,12 @@ export class PlayScene extends Phaser.Scene {
 
     this.snore = this.add.sprite(SLOTS[3]! + 34, SHELF_Y - 86, 'effects').setDepth(DEPTH.effects).play('effects/zzz');
 
+    this.pointer = this.add.sprite(0, 0, 'cursor', 'up_0').setDepth(DEPTH.result).setVisible(false);
+    this.warnings = SLOTS.map(() => {
+      const [panel, text] = [this.panel(0, 0, 20, 20, 'blue'), this.letters(0, 0, '!', 'ink')];
+      return { panel, text, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
+    });
+
     const scorePanel = this.panel(62, 22, 104, 24);
     this.score = this.letters(18, 22, '', 'ink').setOrigin(0, 0.5);
     this.times = this.letters(108, 22, '', 'ink').setOrigin(1, 0.5);
@@ -102,7 +118,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.x, p.y)));
     this.input.keyboard?.on('keydown-C', (key: KeyboardEvent) => {
-      if (key.shiftKey && this.mode === 'nap') askToClear(this.shelf.count, this.shelf.saving, () => { this.shelf.clear(); this.nap(); });
+      if (key.shiftKey && (this.mode === 'nap' || this.mode === 'demo')) askToClear(this.shelf.count, this.shelf.saving, () => { this.shelf.clear(); this.nap(); });
     });
     this.nap();
   }
@@ -132,17 +148,20 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
       if (this.mode === 'round') this.draw(seconds);
-    } else if (this.mode === 'nap') this.moveTag();
-    else if (this.modeTime >= RESULT_SECONDS) this.nap();
+    } else if (this.mode === 'demo') this.playDemo(seconds);
+    else if (this.mode === 'nap') {
+      this.moveTag();
+      if (this.modeTime >= NAP_SECONDS && !document.getElementById('staff')) this.demo();
+    } else if (this.modeTime >= RESULT_SECONDS) this.nap();
   }
 
   private press(x: number, y: number) {
-    if (this.mode === 'nap') this.begin();
+    if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') this.show(this.round.click(x, y));
     else if (this.modeTime >= RESULT_LOCK) this.nap();
   }
 
-  // ---- the three modes ----
+  // ---- the four modes ----
 
   private nap() {
     this.mode = 'nap';
@@ -153,12 +172,7 @@ export class PlayScene extends Phaser.Scene {
     this.shelf.openDay(today());
     this.entries = this.shelf.pick(Math.random);
     this.gold = null;
-    this.trophies.forEach((sprite, id) => {
-      sprite.stop().setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
-      sprite.setTexture(this.sheetFor(id, 0), 'still_0');
-    });
-    this.marks.forEach((mark) => mark.setVisible(false));
-    this.mouse.setVisible(false);
+    this.tidy();
     this.hud.forEach((part) => part.setVisible(false));
     this.cat.anims.timeScale = 1;
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
@@ -169,19 +183,59 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private begin() {
-    this.mode = 'round';
+    this.start('round', 0);
+    this.hud.forEach((part) => part.setVisible(true));
+    this.say('CLICK ONLY WHEN ONE FALLS', undefined, 3.2);
+    this.draw(0);
+  }
+
+  /** Nobody is here, so the cat causes trouble and a pointer shows how to play. Nothing is scored or damaged. */
+  private demo() {
+    this.start('demo', DEMO_MOOD);
+    this.hand = new DemoHand();
+    this.pointer.setVisible(true);
+    this.say("DEMO. SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO PLAY');
+  }
+
+  private playDemo(seconds: number) {
+    if (this.modeTime >= DEMO_SECONDS) return this.nap();
+    this.show(this.round.step(seconds));
+    const clicked = this.hand.step(seconds, this.round.state);
+    if (clicked) {
+      this.show(this.round.click(this.hand.x, this.hand.y));
+      this.pointer.setFrame('down_0');
+      this.time.delayedCall(150, () => this.pointer.setFrame('up_0'));
+    }
+    this.pointer.setPosition(Math.round(this.hand.x), Math.round(this.hand.y));
+    this.draw(seconds);
+  }
+
+  private start(mode: 'round' | 'demo', mood: number) {
+    this.mode = mode;
     this.modeTime = 0;
-    this.round = new Round(Date.now());
+    this.round = new Round(Date.now(), mood);
+    this.tidy();
+    this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
     this.clearTag();
+    this.setDarkness(0);
     this.lastBeat = -1;
     this.lastCatX = this.round.state.cat.x;
     this.lastPhase = this.trophies.map(() => 'standing');
     this.savedFrom = this.trophies.map(() => TROPHY_Y);
-    this.hud.forEach((part) => part.setVisible(true));
-    this.say('CLICK ONLY WHEN ONE FALLS', undefined, 3.2);
-    this.draw(0);
+  }
+
+  /** Puts every trophy back on the shelf and clears the air. */
+  private tidy() {
+    this.trophies.forEach((sprite, id) => {
+      sprite.stop().setTexture(this.sheetFor(id, 0), 'still_0').setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
+    });
+    this.marks.forEach((mark) => mark.setVisible(false));
+    this.warnings.forEach(({ box }) => box.setVisible(false));
+    this.mouse.setVisible(false);
+    this.clock.setVisible(false);
+    this.pointer.setVisible(false);
   }
 
   private finish() {
@@ -197,16 +251,11 @@ export class PlayScene extends Phaser.Scene {
       score: state.score, survived: 0, drops: 0, sample: false,
     };
     this.shelf.add(player);
-    // Nothing hangs in the air behind the result.
-    this.trophies.forEach((sprite, id) => {
-      sprite.stop().setTexture(this.sheetFor(id, 0), 'still_0').setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
-      this.marks[id]!.setVisible(false);
-    });
+    this.tidy();
     this.clearPrompt();
     this.setDarkness(0.6);
     this.eyes.setAlpha(0);
     this.hud.forEach((part) => part.setVisible(false));
-    this.mouse.setVisible(false);
     this.cat.anims.timeScale = 1;
     this.cat.play('cat_moods/purr');
 
@@ -297,15 +346,16 @@ export class PlayScene extends Phaser.Scene {
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
 
     this.clock.setVisible(clock.phase !== 'gone').setPosition(clock.x, Math.round(clock.y));
-    this.timerPanel.setVisible(clock.phase === 'ticking');
-    this.timer.setVisible(clock.phase === 'ticking').setText(String(Math.ceil(state.left)));
+    const playing = this.mode === 'round';
+    this.timerPanel.setVisible(playing && clock.phase === 'ticking');
+    this.timer.setVisible(playing && clock.phase === 'ticking').setText(String(Math.ceil(state.left)));
     if (clock.phase === 'falling') this.clock.stop().setFrame(tumbleFrame(clock.time * 2));
     else this.clock.play(state.left <= 10 ? 'clock/ring' : 'clock/tick', true);
 
     this.score.setText(state.score.toLocaleString('en-US'));
     this.times.setText(`X${MOODS[state.mood]!.points}`);
     this.moodName.setText(MOODS[state.mood]!.name.toUpperCase());
-    this.streakPanel.setVisible(state.streak > 2);
+    this.streakPanel.setVisible(playing && state.streak > 2);
     this.streak.setText(state.streak > 2 ? `${state.streak} IN A ROW` : '');
 
     // The lights go down slowly and never flash.
@@ -339,10 +389,12 @@ export class PlayScene extends Phaser.Scene {
     if (t.phase === 'falling') {
       const share = (t.y - TROPHY_Y) / (FLOOR_Y - TROPHY_Y);
       sprite.stop().setDepth(DEPTH.falling).setFrame(tumbleFrame(t.angle)).setPosition(t.x, Math.round(t.y));
+      this.warnings[t.id]!.box.setVisible(true).setPosition(t.x, Math.round(t.y) - 40);
       mark.setVisible(true).setFrame(`landing_mark_${Math.min(5, Math.floor(share * 6))}`);
       return;
     }
     mark.setVisible(false);
+    this.warnings[t.id]!.box.setVisible(false);
     if (t.phase === 'back') {
       if (changed) sprite.play(`${sprite.texture.key}/saved`);
       const share = Phaser.Math.Easing.Cubic.Out(Math.min(1, t.time / ROUND.backSeconds));
@@ -375,13 +427,14 @@ export class PlayScene extends Phaser.Scene {
   private sheetFor(id: number, dropsThisRound: number): string {
     if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore);
     const entry = this.entries[id]!;
-    return wornSheet(this, entry.trophy, entry.drops + dropsThisRound);
+    // The demo never damages a player's trophy.
+    return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound));
   }
 
   private setDarkness(amount: number) {
     this.darkness = amount;
     this.dark.setAlpha(amount);
-    this.eyes.setAlpha(this.mode === 'round' ? Math.min(1, amount * 2) : 0);
+    this.eyes.setAlpha(this.mode === 'round' || this.mode === 'demo' ? Math.min(1, amount * 2) : 0);
   }
 
   // ---- things that happen once ----
@@ -389,7 +442,14 @@ export class PlayScene extends Phaser.Scene {
   private show(events: RoundEvent[]) {
     const { state } = this.round;
     for (const e of events) {
-      if (e.kind === 'save') {
+      if (e.kind === 'fall') {
+        // The first two falls spell it out. After that, a "!" is enough, with or without sound.
+        const { panel, text } = this.warnings[e.id]!;
+        const word = this.falls++ < 2 ? 'CLICK!' : '!';
+        text.setText(word);
+        panel.setSize(word.length * 6 + 14, 20);
+      } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!', true);
+      else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
         this.effect('catch_ring', e.x, e.y);
         this.effect('sparkle', e.x, e.y);
@@ -403,7 +463,7 @@ export class PlayScene extends Phaser.Scene {
         this.effect(e.what === 'mouse' ? 'hearts' : 'catch_ring', e.x, e.y);
         this.float(e.x, e.y - 24, `+${e.points}`);
       } else if (e.kind === 'clockLanded') this.float(WIDTH / 2, HEIGHT - 40, 'THERE GOES YOUR CLOCK');
-      else if (e.kind === 'mood') {
+      else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
         this.say(`${MOODS[e.mood]!.name.toUpperCase()}  X${MOODS[e.mood]!.points}`, MOOD_LINES[e.mood], 2);
@@ -417,18 +477,19 @@ export class PlayScene extends Phaser.Scene {
     else sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
   }
 
-  private float(x: number, y: number, text: string) {
+  private float(x: number, y: number, text: string, bubble = false) {
     // A dark edge keeps the white letters readable over the windows.
-    const edge = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
-    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, [...edge, this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
+    const edge = (bubble ? [] : [[-1, 0], [1, 0], [0, -1], [0, 1]]).map(([dx, dy]) => this.letters(dx!, dy!, text, 'ink'));
+    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 6 + 16, 22), this.letters(0, 0, text, 'ink')] : [...edge, this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
+  /** A falling trophy always passes in front of the message. */
   private say(first: string, second?: string, seconds?: number) {
     this.clearPrompt();
     const parts: Phaser.GameObjects.GameObject[] = [this.panel(0, 0, 310, second ? 42 : 28), this.letters(0, second ? -7 : 0, first, 'ink')];
     if (second) parts.push(this.letters(0, 8, second, 'ink'));
-    const prompt = this.add.container(WIDTH / 2, 226, parts).setDepth(DEPTH.hud);
+    const prompt = this.add.container(WIDTH / 2, 226, parts).setDepth(DEPTH.message);
     this.prompt = prompt;
     if (seconds) this.time.delayedCall(seconds * 1000, () => this.prompt === prompt && this.clearPrompt());
   }
