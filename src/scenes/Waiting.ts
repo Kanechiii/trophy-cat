@@ -1,0 +1,133 @@
+import * as Phaser from 'phaser';
+import { BOARD, CARD, PAWS, cardX, pawsFor, rankLook, rowY } from '../art/leaderboard';
+import { moodFor } from '../game/score';
+import { SLOTS } from '../game/screen';
+import type { Entry, Shelf } from '../game/shelf';
+import { showingAt, waitingSeconds } from '../game/waiting';
+
+/** The rows come in one after the other. */
+const ROW_EVERY = 0.07;
+/** Two numbers fit in the art. */
+const MOST_SAVED = 99;
+
+const savedText = (entry: Entry) => (entry.saved === null ? '-' : String(Math.min(MOST_SAVED, entry.saved)));
+
+/** What stands in the room while the cat naps: today's best players, then a card for each trophy. */
+export class Waiting {
+  private boxes: Phaser.GameObjects.Container[] = [];
+  /** Words and medals, in the order they appear. */
+  private steps: Phaser.GameObjects.Container[] = [];
+  private picture: { sprite: Phaser.GameObjects.Sprite; sheet: string; look: string } | null = null;
+  private part = -1;
+  private closing = false;
+  /** The age at which the picture had unfolded, so the words never stick out of it. */
+  private openAt: number | null = null;
+  /** Trophies with a card, the best player first. */
+  private readonly slots: number[];
+
+  constructor(private readonly scene: Phaser.Scene, private readonly shelf: Shelf, private readonly entries: readonly Entry[], private readonly depth: number) {
+    this.slots = entries.map((_, slot) => slot).filter((slot) => cardX(slot) !== null).sort((a, b) => entries[b]!.score - entries[a]!.score);
+  }
+
+  /** One round of everything. */
+  get seconds() {
+    return waitingSeconds(this.slots.length);
+  }
+
+  update(time: number) {
+    const { part, age, closing } = showingAt(time, this.slots.length);
+    if (part !== this.part) {
+      this.destroy();
+      this.part = part;
+      if (part) this.card(this.slots[part - 1]!);
+      else this.board();
+    }
+    if (closing && !this.closing) this.play('close');
+    this.closing = closing;
+    if (this.openAt === null && this.picture!.sprite.anims.getName().includes('/still')) this.openAt = age;
+    const { openAt } = this;
+    this.steps.forEach((step, i) => step.setVisible(!closing && openAt !== null && age >= openAt + i * ROW_EVERY));
+  }
+
+  destroy() {
+    this.boxes.forEach((box) => box.destroy());
+    this.boxes = [];
+    this.steps = [];
+    this.picture = null;
+    this.openAt = null;
+    this.closing = false;
+    this.part = -1;
+  }
+
+  private board() {
+    const rows = this.shelf.board(BOARD.rows).map((entry, i) => {
+      const [x, y] = [0, rowY(i)];
+      const newest = entry === this.shelf.newest;
+      return this.scene.add.container(x, y, [
+        ...(newest ? [this.image(0, 0, 'board_new', 'still_0')] : []),
+        this.image(BOARD.medal, 0, 'medals_small', `${this.look(entry)}_0`),
+        this.letters(BOARD.medal, 0, this.rank(entry), 0.5),
+        this.letters(BOARD.name, 0, entry.name.toUpperCase(), 0),
+        ...this.paws(entry, BOARD.paws, 0, BOARD.pawStep),
+        this.letters(BOARD.saved, 0, savedText(entry), 1),
+        this.letters(BOARD.points, 0, entry.score.toLocaleString('en-US'), 1),
+      ]);
+    });
+    this.open(BOARD.x, BOARD.y, 'board', '', rows);
+  }
+
+  private card(slot: number) {
+    const entry = this.entries[slot]!;
+    const look = this.look(entry);
+    const { medal, rank, name } = CARD;
+    const words = this.scene.add.container(0, 0, [
+      this.scene.add.sprite(medal.x, medal.y, 'medals').play(`medals/${look}`),
+      this.letters(rank.x, rank.y, this.rank(entry), 0.5),
+      this.letters(name.x, name.y, entry.name.toUpperCase(), 0),
+      this.image(CARD.icon, CARD.points, 'icons', 'points_0'),
+      this.letters(CARD.text, CARD.points, `${entry.score.toLocaleString('en-US')} POINTS`, 0),
+      this.image(CARD.icon, CARD.saved, 'icons', 'saved_0'),
+      this.letters(CARD.text, CARD.saved, `${savedText(entry)} SAVED`, 0),
+      ...this.paws(entry, CARD.paws, CARD.saved, CARD.pawStep),
+    ]);
+    this.open(cardX(slot)!, CARD.y, 'card', `_${look}`, [words]);
+    this.boxes.push(this.scene.add.container(SLOTS[slot]!, CARD.tail, [this.image(0, 0, 'card_tail', 'still_0')]).setDepth(this.depth));
+  }
+
+  private open(x: number, y: number, sheet: string, look: string, steps: Phaser.GameObjects.Container[]) {
+    const sprite = this.scene.add.sprite(0, 0, sheet);
+    this.picture = { sprite, sheet, look };
+    this.play('open');
+    sprite.chain(`${sheet}/still${look}`);
+    this.steps = steps.map((step) => step.setVisible(false));
+    this.boxes.push(this.scene.add.container(x, y, [sprite, ...steps]).setDepth(this.depth));
+  }
+
+  private play(clip: 'open' | 'close') {
+    const { sprite, sheet, look } = this.picture!;
+    sprite.play(`${sheet}/${clip}${look}`);
+  }
+
+  /** Samples are made up, so they have no rank. */
+  private rank(entry: Entry) {
+    return entry.sample ? '-' : String(this.shelf.rank(entry));
+  }
+
+  private look(entry: Entry) {
+    return entry.sample ? 'plain' : rankLook(this.shelf.rank(entry));
+  }
+
+  /** How far the player got with the cat, as filled paws. */
+  private paws(entry: Entry, x: number, y: number, step: number) {
+    const filled = pawsFor(moodFor(entry.score));
+    return Array.from({ length: PAWS }, (_, i) => this.image(x + i * step, y, 'icons', i < filled ? 'paw_on_0' : 'paw_off_0'));
+  }
+
+  private image(x: number, y: number, sheet: string, frame: string) {
+    return this.scene.add.image(x, y, sheet, frame);
+  }
+
+  private letters(x: number, y: number, text: string, origin: number) {
+    return this.scene.add.bitmapText(x, y, 'letters_ink', text).setLetterSpacing(-2).setOrigin(origin, 0.5);
+  }
+}

@@ -6,6 +6,8 @@ export type Entry = {
   /** The trophy's sheet name, such as `trophy_star`. */
   trophy: string;
   score: number;
+  /** Trophies this player saved in their round. Unknown for players from before this was kept. */
+  saved: number | null;
   /** Falls it was saved from, and times it hit the floor. */
   survived: number;
   drops: number;
@@ -21,8 +23,10 @@ export const TROPHIES = [...PLAIN_TROPHIES, ...GRAND_TROPHIES];
 /** Reaching Zoomies wins a grand trophy. */
 export const GRAND_FROM = MOODS[3]!.from;
 
-const KEY = 'trophy-cat.shelf.v1';
+export const SHELF_KEY = 'trophy-cat.shelf.v1';
 const ON_SHELF = 7;
+/** Trophies of the best players that always stand on the shelf. */
+const BEST_ON_SHELF = 3;
 /** The napping cat sits in front of this place. */
 const MIDDLE = 3;
 /** Far more players than a day at a booth, and small enough for any browser. */
@@ -58,15 +62,15 @@ export function makeName(taken: ReadonlySet<string>, random: () => number): stri
 
 const samples = (): Entry[] =>
   ([
-    ['Sample Rocket', 'Fastest Paws', 'trophy_winged_paw', 5630, 12, 1],
-    ['Sample Comet', 'Perfect Patience', 'trophy_statue', 4210, 9, 0],
-    ['Sample Biscuit', 'Cat Whisperer', 'trophy_yarn', 3340, 7, 0],
-    ['Sample Pancake', 'Fastest Paws', 'trophy_silver_cup', 2790, 6, 0],
-    ['Sample Tornado', 'Best Dive', 'trophy_fish', 1960, 4, 2],
-    ['Sample Yeti', 'Best Dive', 'trophy_star', 1420, 3, 1],
-    ['Sample Noodle', 'Most Fooled by a Cat', 'trophy_yarn', 880, 2, 3],
-    ['Sample Otter', 'Emotional Support Human', 'trophy_fish', 310, 1, 5],
-  ] as const).map(([name, award, trophy, score, survived, drops]) => ({ name, award, trophy, score, survived, drops, sample: true }));
+    ['Sample Rocket', 'Fastest Paws', 'trophy_winged_paw', 5630, 26, 12, 1],
+    ['Sample Comet', 'Perfect Patience', 'trophy_statue', 4210, 21, 9, 0],
+    ['Sample Biscuit', 'Cat Whisperer', 'trophy_yarn', 3340, 17, 7, 0],
+    ['Sample Pancake', 'Fastest Paws', 'trophy_silver_cup', 2790, 15, 6, 0],
+    ['Sample Tornado', 'Best Dive', 'trophy_fish', 1960, 12, 4, 2],
+    ['Sample Yeti', 'Best Dive', 'trophy_star', 1420, 9, 3, 1],
+    ['Sample Noodle', 'Most Fooled by a Cat', 'trophy_yarn', 880, 6, 2, 3],
+    ['Sample Otter', 'Emotional Support Human', 'trophy_fish', 310, 3, 1, 5],
+  ] as const).map(([name, award, trophy, score, saved, survived, drops]) => ({ name, award, trophy, score, saved, survived, drops, sample: true }));
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
 const isLabel = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 30;
@@ -76,8 +80,10 @@ function readEntry(value: unknown): Entry[] {
   const e = value as Partial<Entry> | null;
   if (!e || typeof e !== 'object' || !isLabel(e.name) || !isLabel(e.award) || !TROPHIES.includes(e.trophy as string)) return [];
   if (!isCount(e.score) || !isCount(e.survived) || !isCount(e.drops)) return [];
-  return [{ name: e.name, award: e.award, trophy: e.trophy!, score: e.score, survived: e.survived, drops: e.drops, sample: false }];
+  return [{ name: e.name, award: e.award, trophy: e.trophy!, score: e.score, saved: isCount(e.saved) ? e.saved : null, survived: e.survived, drops: e.drops, sample: false }];
 }
+
+const byScore = (list: readonly Entry[]) => [...list].sort((a, b) => b.score - a.score);
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -95,11 +101,22 @@ export class Shelf {
   constructor(store: () => Store, day: string) {
     this.store = store;
     this.day = day;
+    this.refresh();
+  }
+
+  /** Takes over what is saved, so a second window with the game shows the same players. Not during a round. */
+  refresh() {
+    // After a failed save, the players in memory are the newer ones.
+    if (this.saving) this.players = this.read() ?? this.players;
+  }
+
+  /** The saved players of today, or null if there are none to trust. */
+  private read(): Entry[] | null {
     try {
-      const saved = JSON.parse(this.store().getItem(KEY) ?? 'null');
-      if (saved?.day === day && Array.isArray(saved.players)) this.players = saved.players.flatMap(readEntry).slice(-MOST_ENTRIES);
+      const saved = JSON.parse(this.store().getItem(SHELF_KEY) ?? 'null');
+      return saved?.day === this.day && Array.isArray(saved.players) ? saved.players.flatMap(readEntry).slice(-MOST_ENTRIES) : null;
     } catch {
-      this.players = [];
+      return null;
     }
   }
 
@@ -107,14 +124,16 @@ export class Shelf {
   openDay(day: string) {
     if (day === this.day) return;
     this.day = day;
-    this.clear();
+    this.samples = samples();
+    // Another window may already have players for the new day.
+    this.players = this.read() ?? [];
   }
 
   names(): Set<string> {
     return new Set(this.players.map((p) => p.name));
   }
 
-  /** Seven trophies for the next round. The newest player's is always there, and never behind the napping cat. */
+  /** Seven trophies for the next round. The newest player's and today's three best are always there, and never behind the napping cat. */
   pick(random: () => number): Entry[] {
     const shuffle = (list: Entry[]) => {
       for (let i = list.length - 1; i > 0; i--) {
@@ -123,16 +142,21 @@ export class Shelf {
       }
       return list;
     };
-    const newest = this.players.at(-1);
-    const chosen = [...(newest ? [newest] : []), ...shuffle(this.players.slice(0, -1)), ...shuffle([...this.samples])].slice(0, ON_SHELF);
-    const shown = shuffle(chosen);
-    if (newest && shown[MIDDLE] === newest) [shown[MIDDLE], shown[MIDDLE - 1]] = [shown[MIDDLE - 1]!, newest];
+    const always = new Set([...(this.newest ? [this.newest] : []), ...this.best(BEST_ON_SHELF)]);
+    const others = this.players.filter((p) => !always.has(p));
+    const shown = shuffle([...always, ...shuffle(others), ...shuffle([...this.samples])].slice(0, ON_SHELF));
+    if (always.has(shown[MIDDLE]!)) {
+      const free = shown.findIndex((entry) => !always.has(entry));
+      [shown[MIDDLE], shown[free]] = [shown[free]!, shown[MIDDLE]!];
+    }
     return shown;
   }
 
   add(entry: Entry) {
-    this.players.push(entry);
-    this.players = this.players.slice(-MOST_ENTRIES);
+    // Players that another window saved during this round stay.
+    const mine = this.names();
+    const others = this.saving ? (this.read() ?? []).filter((p) => !mine.has(p.name)) : [];
+    this.players = [...this.players, ...others, entry].slice(-MOST_ENTRIES);
     this.save();
   }
 
@@ -144,9 +168,23 @@ export class Shelf {
 
   /** Best scores first. Samples only fill the places no player has taken. */
   top(count: number): Entry[] {
-    const best = (list: Entry[]) => [...list].sort((a, b) => b.score - a.score);
-    const players = best(this.players).slice(0, count);
-    return best([...players, ...best(this.samples).slice(0, count - players.length)]);
+    const players = this.best(count);
+    return byScore([...players, ...byScore(this.samples).slice(0, count - players.length)]);
+  }
+
+  /** The same list, but the newest player always gets a line, so they can find themselves. */
+  board(count: number): Entry[] {
+    const rows = this.top(count);
+    if (this.newest && !rows.includes(this.newest)) rows[rows.length - 1] = this.newest;
+    return rows;
+  }
+
+  get newest(): Entry | undefined {
+    return this.players.at(-1);
+  }
+
+  private best(count: number): Entry[] {
+    return byScore(this.players).slice(0, count);
   }
 
   /** Place among today's players, starting at 1. */
@@ -166,7 +204,7 @@ export class Shelf {
 
   private save() {
     try {
-      this.store().setItem(KEY, JSON.stringify({ day: this.day, players: this.players }));
+      this.store().setItem(SHELF_KEY, JSON.stringify({ day: this.day, players: this.players }));
       this.saving = true;
     } catch {
       this.saving = false;

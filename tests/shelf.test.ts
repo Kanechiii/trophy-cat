@@ -9,7 +9,7 @@ const memory = (text: string | null = null) => {
   const box = { text, getItem: () => box.text, setItem: (_key: string, value: string) => { box.text = value; } };
   return box;
 };
-const entry = (name: string, score = 100): Entry => ({ name, award: 'Best Dive', trophy: 'trophy_star', score, survived: 0, drops: 0, sample: false });
+const entry = (name: string, score = 100): Entry => ({ name, award: 'Best Dive', trophy: 'trophy_star', score, saved: 4, survived: 0, drops: 0, sample: false });
 const open = (text: string | null = null, day = DAY) => new Shelf(() => memory(text), day);
 const fine = (shelf: Shelf) => {
   const shown = shelf.pick(makeRandom(1));
@@ -78,6 +78,44 @@ describe('players', () => {
     expect(again.top(2)).toEqual([entry('Brave Otter', 1200), { ...first, survived: 2, drops: 1 }]);
   });
 
+  it('includes the three best of today, never behind the cat', () => {
+    const shelf = open();
+    for (let i = 0; i < 40; i++) shelf.add(entry(`P${i}`, (i * 7) % 40));
+    const best = shelf.top(3);
+    for (let seed = 0; seed < 50; seed++) {
+      const shown = shelf.pick(makeRandom(seed));
+      expect(shown).toEqual(expect.arrayContaining(best));
+      expect([...best, shelf.newest]).not.toContain(shown[3]);
+    }
+  });
+
+  it('always have the newest one on the board', () => {
+    const shelf = open();
+    for (let i = 0; i < 9; i++) shelf.add(entry(`P${i}`, 100 + i));
+    const last = entry('Last', 1);
+    shelf.add(last);
+    expect(shelf.board(5).map((e) => e.name)).toEqual(['P8', 'P7', 'P6', 'P5', 'Last']);
+    expect(shelf.rank(last)).toBe(10);
+  });
+
+  it('are shared between two windows, and neither window loses the other one\'s', () => {
+    const box = memory();
+    const [one, two] = [new Shelf(() => box, DAY), new Shelf(() => box, DAY)];
+    one.add(entry('One'));
+    two.add(entry('Two'));
+    one.refresh();
+    expect(one.names()).toEqual(new Set(['One', 'Two']));
+    expect(new Shelf(() => box, DAY).count).toBe(2);
+    two.clear();
+    one.refresh();
+    expect(one.count).toBe(0);
+  });
+
+  it('from before the saves were counted still load', () => {
+    const { saved: _, ...old } = entry('Old');
+    expect(open(JSON.stringify({ day: DAY, players: [old] })).newest!.saved).toBeNull();
+  });
+
   it('are listed best first, with samples only in the empty places', () => {
     const shelf = open();
     shelf.add(entry('Low', 5));
@@ -134,6 +172,7 @@ describe('saves that go wrong', () => {
       const shelf = new Shelf(store, DAY);
       shelf.add(entry('A'));
       expect(shelf.saving).toBe(false);
+      shelf.refresh();
       expect(shelf.count).toBe(1);
       fine(shelf);
     }

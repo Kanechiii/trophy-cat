@@ -16,7 +16,7 @@ It must work for one person or a whole queue, need no gaming knowledge or tutori
 4. Results: a silly award, points, trophies saved, bluffs resisted and typical reaction time.
 5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
 
-After 20 seconds* of napping, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
+While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, made-up name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws show how far a player got with the cat. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
 
 While the cat is Curious, every fall shows "CLICK!" or "!" above the trophy. From Cheeky on that help is gone. Every fall in every mood still tips the trophy off the shelf with a growing mark on the floor below it, and a finished bluff says "Just kidding!", so the game works without sound.
 

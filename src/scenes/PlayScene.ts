@@ -8,13 +8,14 @@ import { fallCue } from '../game/cue';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
-import { PLAIN_TROPHIES, Shelf, bandageFor, makeName, trophyFor, type Entry } from '../game/shelf';
+import { PLAIN_TROPHIES, SHELF_KEY, Shelf, bandageFor, makeName, trophyFor, type Entry } from '../game/shelf';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
 import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
 import type { RoomScene } from './RoomScene';
 import { followView } from './view';
+import { Waiting } from './Waiting';
 import { Recovery } from '../recovery';
 import { askToClear } from '../staff';
 import { gameSound } from '../sound';
@@ -24,9 +25,7 @@ const GOLD = 'trophy_gold_cup';
 const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
 const BOARD_ROWS = 7;
-const TAG_SECONDS = 2.5;
-/** The cat naps this long, then plays by itself this long, until somebody clicks. */
-const NAP_SECONDS = 20;
+/** After the leaderboard and all the cards, the cat plays by itself this long, until somebody clicks. */
 const DEMO_SECONDS = 25;
 const DEMO_MOOD = 2;
 const DARKEST = 0.72;
@@ -71,8 +70,8 @@ export class PlayScene extends Phaser.Scene {
   private travelNext = true;
   /** Whose trophy stands in each place. */
   private entries: Entry[] = [];
-  /** The name tag that visits the trophies while the cat naps. */
-  private tag: { box: Phaser.GameObjects.Container; at: number } | null = null;
+  /** The leaderboard and the trophy cards while the cat naps. */
+  private waiting: Waiting | null = null;
   private readonly kindOf = (id: number) => this.entries[id]!.trophy;
   private gold: { id: number; dropsBefore: number } | null = null;
   private savedFrom: number[] = [];
@@ -135,6 +134,10 @@ export class PlayScene extends Phaser.Scene {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
       for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
     });
+    // Another window on this computer has saved a player, so the leaderboard here follows.
+    const saved = (event: StorageEvent) => event.key === SHELF_KEY && this.mode === 'nap' && this.safely(() => this.nap());
+    window.addEventListener('storage', saved);
+    this.events.once('shutdown', () => window.removeEventListener('storage', saved));
     this.nap();
   }
 
@@ -165,8 +168,8 @@ export class PlayScene extends Phaser.Scene {
       if (this.mode === 'round') this.draw(seconds);
     } else if (this.mode === 'demo') this.playDemo(seconds);
     else if (this.mode === 'nap') {
-      this.moveTag();
-      if (this.modeTime >= NAP_SECONDS && !document.getElementById('staff')) this.demo();
+      if (this.modeTime >= this.waiting!.seconds && !document.getElementById('staff')) this.demo();
+      else this.waiting!.update(this.modeTime);
     } else if (this.modeTime >= RESULT_SECONDS) this.nap();
   }
 
@@ -227,6 +230,7 @@ export class PlayScene extends Phaser.Scene {
     this.result = null;
     this.setDarkness(0);
     this.shelf.openDay(today());
+    this.shelf.refresh();
     this.entries = this.shelf.pick(Math.random);
     this.gold = null;
     this.tidy();
@@ -236,7 +240,8 @@ export class PlayScene extends Phaser.Scene {
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
     this.unofficial.setVisible(true);
-    this.clearTag();
+    this.stopWaiting();
+    this.waiting = new Waiting(this, this.shelf, this.entries, DEPTH.hud);
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
 
@@ -291,7 +296,7 @@ export class PlayScene extends Phaser.Scene {
     this.cat.setDepth(DEPTH.cat);
     this.snore.setVisible(false);
     this.unofficial.setVisible(mode === 'demo');
-    this.clearTag();
+    this.stopWaiting();
     this.setDarkness(0);
     this.lastBeat = -1;
     this.lastCatX = this.round.state.cat.x;
@@ -323,7 +328,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const player: Entry = {
       name: makeName(this.shelf.names(), Math.random), award: awardFor(state), trophy: trophyFor(state.score, Math.random),
-      score: state.score, survived: 0, drops: 0, sample: false,
+      score: state.score, saved: state.saved, survived: 0, drops: 0, sample: false,
     };
     this.shelf.add(player);
     this.tidy();
@@ -368,8 +373,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Today's best, with this player marked. A player below the list gets the last line. */
   private boardPanel(player: Entry): Phaser.GameObjects.GameObject[] {
-    const rows = this.shelf.top(BOARD_ROWS);
-    if (!rows.includes(player)) rows[rows.length - 1] = player;
+    const rows = this.shelf.board(BOARD_ROWS);
     const [left, right, middle] = [292, 456, 374];
     return [
       this.panel(middle, 135, 184, 190),
@@ -387,26 +391,9 @@ export class PlayScene extends Phaser.Scene {
     ];
   }
 
-  // ---- the name tags during the nap ----
-
-  private moveTag() {
-    const at = Math.floor(this.modeTime / TAG_SECONDS);
-    if (this.tag?.at === at) return;
-    this.clearTag();
-    // The sleeping cat hides the middle trophy, so its tag is skipped.
-    const id = [0, 4, 2, 6, 1, 5][at % 6]!;
-    const entry = this.entries[id]!;
-    const text = entry.name.toUpperCase();
-    const story = `SAVED ${entry.survived}, DROPPED ${entry.drops}`;
-    const width = Math.max(text.length, story.length) * 6 + 20;
-    const x = Phaser.Math.Clamp(SLOTS[id]!, width / 2 + 6, WIDTH - width / 2 - 6);
-    const box = this.add.container(Math.round(x), 98, [this.panel(0, 0, width, 34), this.letters(0, -7, text, 'ink'), this.letters(0, 5, story, 'ink')]);
-    this.tag = { box: box.setDepth(DEPTH.hud), at };
-  }
-
-  private clearTag() {
-    this.tag?.box.destroy();
-    this.tag = null;
+  private stopWaiting() {
+    this.waiting?.destroy();
+    this.waiting = null;
   }
 
   // ---- drawing the round ----
