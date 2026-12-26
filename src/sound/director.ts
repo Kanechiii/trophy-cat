@@ -60,7 +60,7 @@ export class Director {
         case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
         case 'mood': return [{ sound: 'rise' }, ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: 0.25 } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
-        case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'stomp', delay: 0.25 }, { sound: 'boss', delay: 0.3, pan: panAt(state.cat.x) }];
+        case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'rumble' }, { sound: 'boss', delay: 0.5, pan: panAt(state.cat.x) }];
         case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];

@@ -170,9 +170,9 @@ describe('the boss', () => {
     for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeCloseTo(heartSeconds({ heat: 0, finale: false }), 1);
   });
 
-  it('lands with a stomp', () => {
+  it('lands with a stomp, and the finale shakes the ground', () => {
     expect(heard({ kind: 'mood', mood: 4 })).toContain('stomp');
     expect(heard({ kind: 'mood', mood: 3 })).not.toContain('stomp');
-    expect(heard({ kind: 'finale' })).toContain('stomp');
+    expect(heard({ kind: 'finale' })).toContain('rumble');
   });
 });

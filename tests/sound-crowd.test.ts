@@ -55,3 +55,38 @@ it('claps for everyone at the end', () => {
   crowd.here = true;
   expect(crowd.end()).toMatchObject({ sound: 'applause' });
 });
+
+describe('a reaction', () => {
+  const crowd = () => {
+    const c = new Crowd(makeRandom(5));
+    c.here = true;
+    c.begin();
+    return c;
+  };
+  const save = { kind: 'save', id: 1, points: 100, x: 0, y: 0, close: false } as const;
+
+  it('is a gasp for a drop and a cheer for every fifth save in a row', () => {
+    expect(crowd().react([{ kind: 'drop', id: 1 }], { time: 10, streak: 0 })?.clip).toBe('gasp');
+    expect(crowd().react([save], { time: 10, streak: 5 })?.clip).toBe('cheer');
+    expect(crowd().react([save], { time: 10, streak: 4 })).toBeNull();
+  });
+
+  it('never comes from a fall or a trick, which would give them away', () => {
+    for (const kind of ['fall', 'trick', 'bluff', 'false'] as const) expect(crowd().react([{ kind, id: 1, trick: 'push' } as never], { time: 10, streak: 5 })).toBeNull();
+  });
+
+  it('leaves time to calm down, except for a new mood and the finale', () => {
+    const c = crowd();
+    expect(c.react([{ kind: 'drop', id: 1 }], { time: 10, streak: 0 })).not.toBeNull();
+    expect(c.react([{ kind: 'drop', id: 2 }], { time: 12, streak: 0 })).toBeNull();
+    expect(c.react([{ kind: 'mood', mood: 2 }], { time: 12.1, streak: 0 })?.clip).toBe('cheer');
+    expect(c.react([{ kind: 'finale' }], { time: 12.2, streak: 0 })?.clip).toBe('cheer');
+    expect(c.react([{ kind: 'drop', id: 1 }], { time: 16, streak: 0 })?.clip).toBe('gasp');
+  });
+
+  it('puts off the next random cheer', () => {
+    const c = crowd();
+    c.react([{ kind: 'drop', id: 1 }], { time: 6.5, streak: 0 });
+    for (let t = 6.5; t < 13.4; t += 0.1) expect(c.at(t)).toBeNull();
+  });
+});

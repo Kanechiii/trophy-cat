@@ -231,6 +231,16 @@ export const SOUNDS = {
     noise(out, random, { seconds: 0.5, loud: 0.8, rise: 0.003, low: 60, high: 700 });
     for (let i = 0; i < 6; i++) strike(out, 0.08 + random() * 0.4, spot(BLOCK, random), 0.12 + random() * 0.12);
   }) },
+  /** The aftershock: the ground growls and stones come down. */
+  rumble: { peak: 0.8, takes: 1, make: scene(2.4, (out, random) => {
+    noise(out, random, { seconds: 2.3, loud: 1.4, low: 45, high: 260, shape: [[0, 0], [0.08, 1], [0.35, 0.8], [1, 0]] });
+    noise(out, random, { at: 0.1, seconds: 1.4, loud: 0.4, low: 500, high: 2600, shape: [[0, 0], [0.1, 1], [1, 0]] });
+    for (let i = 0; i < 16; i++) {
+      const at = 0.1 + random() ** 1.5 * 1.7;
+      strike(out, at, spot(RINGS.stone, random, 0.55), (1 - at / 2.2) * (0.25 + random() * 0.4));
+      noise(out, random, { at, seconds: 0.03, loud: 0.5 * random(), rise: 0.001, low: 200, high: 1800 });
+    }
+  }) },
   /** An offended sniff through the nose. */
   huff: { peak: 0.42, takes: 2, make: scene(0.42, (out, random) => {
     noise(out, random, { seconds: 0.12, loud: 1, low: 900, high: 3200, shape: [[0, 0], [0.7, 1], [1, 0]] });
@@ -262,6 +272,11 @@ export const SOUNDS = {
     calling(out, random, 26, 0.8, [[0, 230], [0.35, 430], [0.7, 400], [1, 250]], [[0, 330, 800, 2400], [0.4, 440, 980, 2500], [1, 320, 760, 2300]]);
     clapping(out, random, 120, 5, swell);
     noise(out, random, { seconds: 2.4, loud: 2.6, low: 350, high: 1300, shape: [[0, 0], [0.15, 1], [0.45, 0.7], [1, 0]] });
+  }) },
+  /** "Ohh!" as a trophy hits the floor. */
+  crowd_gasp: { peak: 0.36, takes: 2, make: scene(1.7, (out, random) => {
+    calling(out, random, 22, 0.18, [[0, 330], [0.2, 300], [1, 190]], [[0, 520, 950, 2500], [0.4, 460, 860, 2400], [1, 380, 760, 2300]]);
+    noise(out, random, { seconds: 1.2, loud: 1.6, low: 400, high: 1600, shape: [[0, 0], [0.08, 1], [0.4, 0.5], [1, 0]] });
   }) },
   applause: { peak: 0.38, takes: 2, make: scene(3, (out, random) => {
     clapping(out, random, 620, 5, swell);
