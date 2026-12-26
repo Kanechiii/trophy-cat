@@ -16,6 +16,8 @@ type Layers = {
   people?: Loop;
   top: Loop;
   shelf: string;
+  /** A tint for whatever hangs, drifts or cheers, once the cat gets tougher. */
+  tint?: number;
   /** A very pale colour for the cat and trophies, so they share the light of the place. */
   light: number;
 };
@@ -100,6 +102,24 @@ export type PlaceId = keyof typeof LAYERS;
 export const PLACES = Object.keys(LAYERS) as PlaceId[];
 
 export const layersOf = (place: PlaceId): Layers => LAYERS[place];
+
+/** From evening to night, to a storm, to red alert. The first mood changes nothing. */
+const TINTS = [0xffffff, 0xd8dcf4, 0x9aa8d8, 0xc890b0, 0xe0606c];
+
+/** The same place in the look of a mood, 0 to 4. Every picture has the same size and holes in every look. */
+export function layersAt(place: PlaceId, mood: number): Layers {
+  const plain: Layers = LAYERS[place];
+  if (mood <= 0) return plain;
+  const look = (name: string) => `${name}_m${mood + 1}`;
+  return {
+    ...plain,
+    back: plain.back.map(({ name, speed }) => ({ name: look(name), speed })),
+    wall: look(plain.wall),
+    ...(plain.side && { side: look(plain.side) }),
+    shelf: look(plain.shelf),
+    tint: TINTS[mood],
+  };
+}
 export const lightOf = (place: PlaceId): number => LAYERS[place].light;
 
 /** Reads `?place=aquarium` from the address, for looking at one place. */

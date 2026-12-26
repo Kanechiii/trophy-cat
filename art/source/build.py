@@ -9,13 +9,13 @@ import cat, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import board, bold, landing
+import board, bold, landing, stages
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
 TAU = math.tau
 ease = lambda q: q * q * (3 - 2 * q)
-NUM = [f.name for f in fields(Pose) if f.name not in ("eyes", "mouth", "side")]
+NUM = [f.name for f in fields(Pose) if f.name not in ("eyes", "mouth", "side", "boss")]
 
 
 def play(keys, n, **fixed):
@@ -262,32 +262,34 @@ def sheet(name, clips, w, h, cols, pivot, extra):
     return bad
 
 
-def pose_frame(p):
-    return cat.draw_run(p[1], p[2]) if isinstance(p, tuple) else cat.draw(p)
+def pose_frame(p, boss):
+    return cat.draw_run(p[1], p[2], boss) if isinstance(p, tuple) else cat.draw(replace(p, boss=boss))
 
 
 def cat_sheet(name, poses, loops, events=None, **more):
-    frames = {k: [pose_frame(p) for p in v] for k, v in poses.items()}
+    boss = name.endswith("_boss")
+    frames = {k: [pose_frame(p, boss) for p in v] for k, v in poses.items()}
     extra = {"loops": loops, "events": events or {}, **more}
     bad = sheet(name, frames, cat.W, cat.H, 12, [cat.CX, cat.BASE], extra)
     for cv in (c for v in frames.values() for c in v):
         cv.px = cv.eyes
-        if not (cv.px == C["blue"]).any():          # closed eyes: both lids glow the same
-            cv.px[cv.px > 0] = C["sky"]
+        if not np.isin(cv.px, [C["blue"], C["red_dk"]]).any():          # closed eyes: both lids glow the same
+            cv.px[cv.px > 0] = C["red" if boss else "sky"]
     return bad + sheet(name + "_eyes", frames, cat.W, cat.H, 12, [cat.CX, cat.BASE], {**extra, "same_frames_as": name})
 
 
 def job(which):
-    if which in ("cat_right", "cat_left"):
-        tag, s = which[4:], 1 if which == "cat_right" else -1
+    kind = which.removesuffix("_boss")                  # Boss Cat does everything the cat does, in its own look
+    if kind in ("cat_right", "cat_left"):
+        tag, s = kind[4:], 1 if kind == "cat_right" else -1
         poses = {"idle": idle()} if s > 0 else {}
         for fn in (reach, hold, push, fake):
             poses[f"{fn.__name__}_{tag}"] = fn(s)
         return cat_sheet(which, poses, (["idle"] if s > 0 else []) + [f"hold_{tag}"], {f"push_{tag}": {"trophy_leaves_shelf": 4}}, trophy_x=58 * s)
-    if which == "cat_moods":
+    if kind == "cat_moods":
         poses = {f.__name__: f() for f in (nap, wake, doze_off, doze, offended, purr, boss_rise, boss, arrive)}
         return cat_sheet(which, poses, ["nap", "doze", "purr", "boss"])
-    if which == "cat_tricks":
+    if kind == "cat_tricks":
         poses, ev = {}, {}
         for tag, s in (("right", 1), ("left", -1)):
             poses[f"tail_{tag}"], ev[f"tail_{tag}"] = tail_sweep(s), {"trophy_leaves_shelf": 12}
@@ -340,6 +342,20 @@ def job(which):
             if not solid.all():
                 bad.append(f"{name}: has a hole")
         return bad
+    if which == "stages":
+        bad = []
+        for name, cv in stages.pictures():
+            save(name, cv.px)
+            plain = np.array(Image.open(OUT / f"{name[:-3]}.png").convert("RGBA"))[..., 3] > 0
+            if "_shelf" not in name and ((cv.px > 0) != plain).any() and "_near" not in name:
+                bad.append(f"{name}: its holes are not those of the plain picture")
+            if name.startswith(("place_rooftop_back", "place_arena_back")) and (cv.px[:20] != cv.px[0, 0]).any():
+                bad.append(f"{name}: its top rows repeat upwards, so they must be plain")
+            if name.startswith("place_arena_wall") and (cv.px[6:64, 391:449] != places.PICTURES["place_arena_wall"]().px[6:64, 391:449]).any():
+                bad.append(f"{name}: the board for the Cloud9 logo has changed")
+        for name, w, h, cols, clips, loops in stages.sheets():
+            bad += sheet(name, clips, w, h, cols, [0, 0], {"loops": loops, "to_edge": True})
+        return bad
     if which == "places":
         bad = []
         for name, draw in places.PICTURES.items():
@@ -365,12 +381,13 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "landing", *signs.SIGNS]
+CATS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"]
+JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "landing", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
-        problems = [b for r in pool.map(job, JOBS) for b in r]
+        problems = [b for r in pool.map(job, JOBS) for b in r] + job("stages")      # last, as it compares with the plain places
     names = sorted(p.stem for p in OUT.glob("*.json") if p.stem != "sheets")
-    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES, *landing.PICTURES]}, indent=1) + "\n")
+    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES, *landing.PICTURES, *stages.PICTURES]}, indent=1) + "\n")
     print(f"{len(problems)} problems", *problems, sep="\n  ")
     sys.exit(1 if problems else 0)
