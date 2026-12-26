@@ -6,7 +6,20 @@
 
 **Tools:** Phaser 4.3.0, TypeScript, Vite, Vitest. **Spec:** [design.md](design.md). **Always:** the rules in [AGENTS.md](../AGENTS.md).
 
-The game tasks are meant for Junie, in JetBrains Air or a JetBrains IDE. The hackathon asks for real JetBrains use, and only JetBrains tools count toward the AI workflow story. Give Junie one task at a time as its own draft pull request, then play the result before the next one.
+Claude writes the code outside JetBrains tools. Junie wrote task 1 and is planned to review each phase with its Lite model. [ai-log.md](ai-log.md) records which tool really did what, because only JetBrains tools count toward the AI workflow story.
+
+## Phases
+
+| Phase | Tasks | Errors handled | Target (Manila) |
+| --- | --- | --- | --- |
+| 1. Rules | 1, 2, 3 | Late or early clicks, overlapping trophies, slow computers | Dec 28 |
+| 2. First playable game | 4 | Art that fails to load, a hidden tab, a player who walks away | Dec 29 |
+| 3. The shelf that remembers | 5 | Damaged or blocked saves, a crash that restarts at the nap | Dec 31 |
+| 4. Improvements | 6, 7 | Slow frame rate, blocked sound | Jan 4 |
+| 5. Booth | 8 | No Wi-Fi, a closed second screen, 30 minutes unattended | Jan 7 |
+| 6. Fix and submit | 9 | Whatever playtests find | Jan 11 |
+
+Fixes found on the way get their own pull request. The type check, tests and build must pass, here and on GitHub, before the next piece starts.
 
 ## Easy to miss
 
@@ -38,10 +51,10 @@ Each of these has a test in the task named beside it.
 - `type Falling = { id: number; trail: { x: number; y: number; age: number }[] }`, newest point first, age in seconds.
 - `type Standing = { id: number; x: number; y: number }`
 - `judgeClick(x: number, y: number, falling: Falling[], standing: Standing[]): { kind: 'save' | 'maybeFalse'; id: number } | { kind: 'nothing' }`
-- `settleFalse(id: number, secondsSinceClick: number, startedFalling: boolean): 'wait' | 'ignore' | 'false'`
+- `settleFalse(secondsSinceClick: number, startedFalling: boolean): 'wait' | 'ignore' | 'false'`
 
-- [ ] Failing tests from the click areas: saved at 36 pixels and not at 37. A trail point aged 0.10 counts and 0.11 does not. The nearest of two overlapping falls wins. A miss within 60 pixels of a fall is `nothing`, even on a standing trophy. `settleFalse` waits until 0.10 seconds and ignores a trophy that started falling.
-- [ ] Write the code, run `npm test`, commit.
+- [x] Failing tests from the click areas: saved at 36 pixels and not at 37. A trail point aged 0.10 counts and 0.11 does not. The nearest of two overlapping falls wins. A miss within 60 pixels of a fall is `nothing`, even on a standing trophy. `settleFalse` waits until 0.10 seconds and ignores a trophy that started falling.
+- [x] Write the code, run `npm test`, commit.
 
 ### 3. The round
 
@@ -59,6 +72,7 @@ Each of these has a test in the task named beside it.
 
 `src/scenes/PlayScene.ts`, `src/scenes/RoomScene.ts`
 
+- [ ] If the art cannot load, say so in plain words and offer a retry.
 - [ ] Click to start, run a `Round`, and play the matching cat and trophy clips. Start a fall on the `trophy_leaves_shelf` frame with `onTrophyLeaves`.
 - [ ] Add the score, mood, timer, false-click huff and short prompts. Return to the nap 14 seconds after the end.
 - [ ] Play three rounds in a row, one of them without touching the mouse. **Show it to three people before adding anything else.**
@@ -71,6 +85,7 @@ Each of these has a test in the task named beside it.
 - `class Shelf { constructor(store: Pick<Storage, 'getItem' | 'setItem'>); pick(random: () => number): Entry[]; add(entry: Entry): void; top(count: number): Entry[]; clear(): void }`
 
 - [ ] Failing tests: `pick` gives seven including the newest. Damaged text and a store that throws both give the labelled samples. `clear` keeps only samples.
+- [ ] If a scene throws, go back to the nap instead of freezing.
 - [ ] Write the code. Add the result screen with the award, and a staff clear button that asks first.
 
 ### 6. Pretend players
