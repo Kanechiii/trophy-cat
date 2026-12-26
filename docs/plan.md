@@ -28,8 +28,8 @@ Each of these has a test in the task named beside it.
 - `moodFor(score: number): number` gives the index into `MOODS`.
 - `savePoints(o: { fallShare: number; streak: number; mood: number; gold: boolean }): number`
 
-- [ ] Failing tests: `moodFor(499)` is 0, `moodFor(500)` is 1, `moodFor(6000)` is 4. A save at `fallShare` 0.5, streak 0, mood 0 gives 100. Streaks 10 and 50 give the same points. Gold gives double.
-- [ ] Write the code, run `npm test`, commit.
+- [x] Failing tests: `moodFor(499)` is 0, `moodFor(500)` is 1, `moodFor(6000)` is 4. A save at `fallShare` 0.5, streak 0, mood 0 gives 100. Streaks 10 and 50 give the same points. Gold gives double.
+- [x] Write the code and run `npm.cmd test` and `npm.cmd run build`. Commit not made per request.
 
 ### 2. Clicks
 
