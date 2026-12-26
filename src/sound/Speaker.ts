@@ -10,6 +10,8 @@ const MOST_AT_ONCE = 28;
 const CLOSEST = 0.025;
 /** A cue that waits longer than this for the browser to allow sound is too late to play. */
 const LATEST = 1;
+/** How loud the audience stays while a trophy, the cat or a click makes a sound. */
+const CROWD_BACK = 0.4;
 
 const MIX: Record<Instrument, number> = { lead: 0.15, harmony: 0.09, sparkle: 0.1, bass: 0.3, kick: 0.42, snare: 0.2, hat: 0.075 };
 const DUTY = { lead: 0.25, harmony: 0.5, sparkle: 0.125 } as const;
@@ -22,6 +24,9 @@ export class Speaker {
   private context: AudioContext | null = null;
   private gains: Record<VolumeName, GainNode> | null = null;
   private duck!: GainNode;
+  /** The audience has its own way in, so it can step back for the game and stop at once. */
+  private crowd!: GainNode;
+  private crowdSources = new Set<AudioBufferSourceNode>();
   private waves!: Record<keyof typeof DUTY, PeriodicWave>;
   private hiss!: AudioBuffer;
   private readonly made = new Map<string, Float32Array>();
@@ -92,6 +97,41 @@ export class Speaker {
       if (!context || !this.gains) return;
       if (context.state !== 'running' && performance.now() - this.unlockedAt > LATEST * 1000) return;
       for (const cue of cues) this.playOne(context, this.gains.effects, cue);
+      if (this.crowdSources.size) {
+        // The game always comes first.
+        this.crowd.gain.setTargetAtTime(CROWD_BACK, context.currentTime, 0.02);
+        this.crowd.gain.setTargetAtTime(1, context.currentTime + 0.35, 0.2);
+      }
+    });
+  }
+
+  /** A cheer from the audience. A new one takes over from the one before. */
+  cheer(cue: Cue) {
+    this.stopCrowd();
+    this.safely(() => {
+      const { context } = this;
+      if (!context || (context.state !== 'running' && performance.now() - this.unlockedAt > LATEST * 1000)) return;
+      const source = this.playOne(context, this.crowd, cue);
+      if (!source) return;
+      this.crowdSources.add(source);
+      source.addEventListener('ended', () => this.crowdSources.delete(source));
+    });
+  }
+
+  /** Fades the audience out within a tenth of a second. */
+  stopCrowd() {
+    this.safely(() => {
+      const { context } = this;
+      if (!context || !this.crowdSources.size) return;
+      const now = context.currentTime;
+      const old = this.crowd;
+      old.gain.cancelScheduledValues(now);
+      old.gain.setTargetAtTime(0, now, 0.02);
+      for (const source of this.crowdSources) source.stop(now + 0.1);
+      this.crowdSources.clear();
+      this.crowd = new GainNode(context);
+      this.crowd.connect(this.gains!.effects);
+      setTimeout(() => old.disconnect(), 300);
     });
   }
 
@@ -131,6 +171,8 @@ export class Speaker {
     this.duck = new GainNode(context);
     this.duck.connect(music).connect(master);
     effects.connect(master);
+    this.crowd = new GainNode(context);
+    this.crowd.connect(effects);
     master.connect(lift);
     this.gains = { master, music, effects };
 
@@ -159,7 +201,7 @@ export class Speaker {
 
   private playOne(context: AudioContext, out: AudioNode, { sound, volume = 1, rate = 1, pan = 0, delay = 0 }: Cue) {
     const now = context.currentTime;
-    if (this.playing >= MOST_AT_ONCE || now + delay - (this.lastPlayed.get(sound) ?? -1) < CLOSEST) return;
+    if (this.playing >= MOST_AT_ONCE || now + delay - (this.lastPlayed.get(sound) ?? -1) < CLOSEST) return null;
     this.lastPlayed.set(sound, now + delay);
     const take = ((this.takes.get(sound) ?? -1) + 1) % SOUNDS[sound].takes;
     this.takes.set(sound, take);
@@ -188,6 +230,7 @@ export class Speaker {
       this.duck.gain.setTargetAtTime(0.35, now, 0.03);
       this.duck.gain.setTargetAtTime(1, now + 0.9, 0.25);
     }
+    return source;
   }
 
   private bookMusic(context: AudioContext) {

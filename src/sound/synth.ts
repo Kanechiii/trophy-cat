@@ -78,6 +78,8 @@ export type Voice = {
   breath?: number;
   /** Rolled r's: how many a second, and how deep from 0 to 1. */
   roll?: readonly [perSecond: number, depth: number];
+  /** How many overtones to add. Fewer is quicker to make. */
+  overtones?: number;
   /** Roughness from 0 to 1, for growls. */
   rough?: number;
 };
@@ -87,7 +89,7 @@ export function voice(out: Sound, random: Random, v: Voice) {
   const from = Math.floor((v.at ?? 0) * RATE);
   const count = Math.min(out.length - from, Math.floor(v.seconds * RATE));
   const block = 64;
-  const overtones = 26;
+  const overtones = v.overtones ?? 26;
   let turn = 0;
   let wander = 0;
   const sizes = new Float32Array(overtones + 1);
@@ -120,6 +122,17 @@ export function voice(out: Sound, random: Random, v: Voice) {
       out[from + start + i]! += sample + air[start + i]! * roll;
     }
     sizes.set(targets);
+  }
+}
+
+/** Adds a sound again at another speed and moment. A few voices become a crowd this way. */
+export function layer(out: Sound, sound: Sound, at: number, speed: number, loud: number) {
+  const from = Math.floor(at * RATE);
+  const end = Math.min(out.length, from + Math.floor((sound.length - 1) / speed));
+  for (let i = from; i < end; i++) {
+    const place = (i - from) * speed;
+    const whole = Math.floor(place);
+    out[i]! += (sound[whole]! + (sound[whole + 1]! - sound[whole]!) * (place - whole)) * loud;
   }
 }
 

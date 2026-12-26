@@ -1,5 +1,5 @@
 import { makeRandom } from '../game/tricks';
-import { RATE, noise, polish, pulse, silence, strike, voice, type Random, type Ring, type Sound } from './synth';
+import { RATE, layer, noise, polish, pulse, silence, strike, voice, type Random, type Ring, type Sound } from './synth';
 
 export { RATE };
 export const MATERIALS = ['metal', 'gold', 'stone', 'wood', 'soft'] as const;
@@ -102,6 +102,36 @@ const BELL: readonly Ring[] = [[1865, 1, 0.5], [2793, 0.6, 0.42], [4480, 0.5, 0.
 const semitones = (n: number) => 2 ** (n / 12);
 /** Everyday mouth shapes for "me-ow". */
 const MEOW = [[0, 420, 1500, 2900], [0.14, 520, 2300, 3300], [0.4, 1050, 1900, 3200], [0.72, 860, 1350, 2900], [1, 430, 900, 2600]] as const;
+
+/** Many hands. `shape` says how many clap at each moment. */
+function clapping(out: Sound, random: Random, claps: number, loud: number, shape: (share: number) => number) {
+  const seconds = out.length / RATE;
+  for (let i = 0; i < claps; i++) {
+    const at = random() * (seconds - 0.05);
+    const size = shape(at / seconds);
+    if (random() > size) continue;
+    // Every pair of hands is cupped a little differently and stands somewhere else.
+    const pitch = 700 + random() * 900;
+    noise(out, random, { at, seconds: 0.016 + random() * 0.018, loud: loud * (0.25 + random() * 0.75), rise: 0.0006, low: pitch * 0.6, high: pitch * 2.2 });
+  }
+}
+
+/** People calling out together: a few made-up voices, layered at different pitches, moments and distances. */
+function calling(out: Sound, random: Random, people: number, spread: number, pitch: Parameters<typeof voice>[2]['pitch'], mouth: Parameters<typeof voice>[2]['mouth']) {
+  const voices = Array.from({ length: 3 }, () => {
+    const one = silence(1.5);
+    const own = 0.85 + random() * 0.3;
+    voice(one, random, { seconds: 1.5, loud: 1, breath: 0.5, overtones: 11, pitch: pitch.map(([t, h]) => [t, h * own * (0.95 + random() * 0.1)] as const), mouth, shape: [[0, 0], [0.1, 0.9], [0.45, 1], [0.8, 0.5], [1, 0]] });
+    return one;
+  });
+  for (let i = 0; i < people; i++) {
+    // Lower and higher voices, and people who join late.
+    layer(out, voices[i % voices.length]!, random() ** 1.4 * spread, 0.62 + random() * 0.95, 0.3 + random() * 0.7);
+  }
+  // The whole hall quietens together, so no single voice is left hanging.
+  for (let i = 0; i < out.length; i++) out[i]! *= Math.min(1, ((1 - i / out.length) / 0.5) ** 1.5);
+}
+const swell = (share: number) => Math.min(1, share / 0.12) * (1 - Math.max(0, (share - 0.45) / 0.55)) ** 1.4;
 
 type Recipe = { peak: number; takes: number; make: (random: Random) => Sound };
 const each = <P extends string>(prefix: P, peak: number, takes: number, make: (m: Material) => Recipe['make']) =>
@@ -207,6 +237,22 @@ export const SOUNDS = {
     noise(out, random, { seconds: 0.6, loud: 1.2, low: 250, high: [[0, 700], [1, 1500]], shape: [[0, 0], [0.7, 1], [1, 0]] });
     for (let t = 0.05; t < 0.55; t += 1 / 34) strike(out, t, [[140, 1, 0.03], [310, 0.5, 0.02]], 0.35 * Math.sin((Math.PI * t) / 0.6));
     voice(out, random, { at: 0.8, seconds: 0.6, loud: 0.12, breath: 1.2, pitch: [[0, 900], [1, 620]], mouth: [[0, 900, 1800, 3000], [1, 600, 1300, 2700]], shape: [[0, 0], [0.2, 1], [1, 0]] });
+  }) },
+
+  /** The arena's audience. No words, and no real event was recorded. */
+  crowd_cheer: { peak: 0.42, takes: 2, make: scene(2.9, (out, random) => {
+    calling(out, random, 34, 1.1, [[0, 210], [0.25, 330], [0.6, 310], [1, 220]], [[0, 420, 1500, 2600], [0.25, 760, 1350, 2600], [1, 620, 1150, 2500]]);
+    clapping(out, random, 260, 5, swell);
+    noise(out, random, { seconds: 2.8, loud: 4, low: 400, high: 1700, shape: [[0, 0], [0.12, 1], [0.45, 0.8], [1, 0]] });
+  }) },
+  crowd_woo: { peak: 0.4, takes: 2, make: scene(2.5, (out, random) => {
+    calling(out, random, 26, 0.8, [[0, 230], [0.35, 430], [0.7, 400], [1, 250]], [[0, 330, 800, 2400], [0.4, 440, 980, 2500], [1, 320, 760, 2300]]);
+    clapping(out, random, 120, 5, swell);
+    noise(out, random, { seconds: 2.4, loud: 2.6, low: 350, high: 1300, shape: [[0, 0], [0.15, 1], [0.45, 0.7], [1, 0]] });
+  }) },
+  applause: { peak: 0.38, takes: 2, make: scene(3, (out, random) => {
+    clapping(out, random, 620, 5, swell);
+    noise(out, random, { seconds: 2.9, loud: 1.3, low: 500, high: 2200, shape: [[0, 0], [0.15, 1], [0.5, 0.7], [1, 0]] });
   }) },
 
   /** Console sounds that belong to the music: a save, a new mood, the end of a round. */

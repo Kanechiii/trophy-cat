@@ -1,4 +1,5 @@
 import type { RoundEvent, RoundState } from '../game/round';
+import { Crowd, type Cheer } from './crowd';
 import { Director, type KindOf } from './director';
 import { Speaker } from './Speaker';
 import { musicLevel } from './song';
@@ -14,24 +15,54 @@ function browserStore(): Store | null {
 
 export const speaker = new Speaker(new Volumes(browserStore()));
 let director = new Director();
+const crowd = new Crowd(Math.random);
+const watchers = new Set<(seconds: number) => void>();
+
+/** The watchers hear about it even with no sound, so the audience still moves on mute. */
+function cheer(cheer: Cheer | null) {
+  if (!cheer) return;
+  speaker.cheer(cheer);
+  watchers.forEach((watch) => watch(cheer.seconds));
+}
+function settle() {
+  speaker.stopCrowd();
+  watchers.forEach((watch) => watch(0));
+}
 
 /** What the play scene tells the sound. Leave these calls out to keep a cat that plays by itself quiet. */
 export const gameSound = {
-  nap: () => speaker.setLevel('nap'),
+  nap() {
+    settle();
+    speaker.setLevel('nap');
+  },
   begin() {
     director = new Director();
     speaker.setLevel(0);
     speaker.play([{ sound: 'click' }, { sound: 'yawn', delay: 0.08 }]);
+    cheer(crowd.begin());
   },
   finish() {
     speaker.setLevel('nap', 2);
     speaker.play([{ sound: 'purr', delay: 1.7 }]);
+    cheer(crowd.end());
   },
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf) {
     speaker.play(director.events(events, state, kindOf));
     speaker.setLevel(musicLevel(state.score));
   },
-  frame: (state: RoundState, kindOf: KindOf) => speaker.play(director.frame(state, kindOf)),
+  frame(state: RoundState, kindOf: KindOf) {
+    speaker.play(director.frame(state, kindOf));
+    cheer(crowd.at(state.time));
+  },
+  /** The round stands still. The audience stops, and the next frame carries on. */
+  pause: settle,
+  /** Says which place is on screen. Only the arena has an audience. */
+  place(id: string) {
+    if (id !== 'arena') settle();
+    crowd.here = id === 'arena';
+  },
+  /** Calls `watch` with how many seconds to cheer for, or 0 to settle at once. */
+  onCheer: (watch: (seconds: number) => void) => void watchers.add(watch),
   click: () => speaker.play([{ sound: 'click' }]),
 };
 
