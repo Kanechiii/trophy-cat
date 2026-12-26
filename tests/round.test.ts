@@ -173,10 +173,9 @@ describe('wild clicking', () => {
       play(round, (r) => {
         i = (i * 16807) % 2147483647;
         const { cat, score, left, trophies } = r.state;
-        expect(Number.isFinite(cat.x + score + left)).toBe(true);
-        expect(cat.x).toBeGreaterThanOrEqual(SLOTS[0]!);
-        expect(cat.x).toBeLessThanOrEqual(SLOTS[6]!);
-        expect(trophies).toHaveLength(7);
+        // One plain check a step. Four expect() calls a step took seconds over 100 rounds.
+        const fine = Number.isFinite(cat.x + score + left) && cat.x >= SLOTS[0]! && cat.x <= SLOTS[6]! && trophies.length === 7;
+        if (!fine) expect.fail(`seed ${seed} broke: cat at ${cat.x}, score ${score}, ${left} left, ${trophies.length} trophies`);
         const t = trophies[i % 7]!;
         return r.click(i % 3 ? i % 480 : t.x, i % 3 ? i % 270 : t.y);
       }, seed % 2 ? 1 / 30 : 0.05);
