@@ -20,6 +20,8 @@ const game = new Phaser.Game({
   pixelArt: true,
   roundPixels: true,
   scale: { mode: Phaser.Scale.NONE, zoom: first.zoom },
+  // A stray right click must not open the browser's menu over the game.
+  disableContextMenu: true,
   // The game makes its own sound in src/sound.
   audio: { noAudio: true },
   callbacks: { preBoot: (g) => g.registry.set('view', first) },
