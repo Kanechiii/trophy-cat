@@ -142,6 +142,6 @@ it('has a sound for every kind of event a whole round makes', () => {
 
 it('lists a material for every trophy in the art', () => {
   const { sheets } = JSON.parse(readFileSync('public/assets/sprites/sheets.json', 'utf8')) as { sheets: string[] };
-  const trophies = sheets.filter((s) => /^trophy_/.test(s) && !/_worn\d$/.test(s));
+  const trophies = sheets.filter((s) => /^trophy_/.test(s) && !/_(worn|gauze)\d$/.test(s));
   expect(Object.keys(TROPHY_SOUND).sort()).toEqual(trophies.sort());
 });

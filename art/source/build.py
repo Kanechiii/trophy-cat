@@ -175,8 +175,8 @@ def run(d):
 
 
 # ---------- trophies and objects ----------
-def trophies(kind, worn):
-    k = dict(kind=kind, worn=worn)
+def trophies(kind, worn, gauze=False):
+    k = dict(kind=kind, worn=worn, gauze=gauze)
     tall = kind in trophy.GRAND          # no room to hop inside the cell, the game moves them instead
     clips = {"still": [trophy.draw(**k)]}
     clips["wobble"] = []
@@ -195,7 +195,7 @@ def trophies(kind, worn):
             if r is not None:
                 trophy.star(cv, x, y, r)
         clips["saved"].append(cv)
-    clips["broken"] = trophy.shatter(kind, worn=worn)
+    clips["broken"] = trophy.shatter(kind, worn=worn, gauze=gauze)
     return clips
 
 
@@ -232,7 +232,13 @@ def sheet(name, clips, w, h, cols, pivot, extra):
     allowed = {tuple(c) for c in RGBA}
     if used - allowed:
         bad.append(f"{name}: {len(used - allowed)} colours are not in the palette")
-    im.save(OUT / f"{name}.png")
+    # Palette numbers instead of full colours: the same pixels in a much smaller file. Colour 0 is clear.
+    numbers = np.zeros((im.height, im.width), np.uint8)
+    for n, (k, i, cv) in enumerate(frames):
+        numbers[n // cols * h:(n // cols + 1) * h, n % cols * w:(n % cols + 1) * w] = cv.px
+    small = Image.fromarray(numbers, "P")
+    small.putpalette(RGBA[:, :3].tobytes())
+    small.save(OUT / f"{name}.png", transparency=0, optimize=True)
     # Phaser atlas: named frames with positions, durations and pivots. The clip data travels in the same file.
     atlas = []
     for n, (k, i, _) in enumerate(frames):
@@ -285,9 +291,15 @@ def job(which):
             poses[f"run_{tag}"] = run(s)
         return cat_sheet(which, poses, ["run_right", "run_left"], ev)
     if which.startswith("trophy_"):
-        base, _, level = which.partition("_worn")
+        gauze = "_gauze" in which
+        base, _, level = which.partition("_gauze" if gauze else "_worn")
         kind, worn = KINDS[base], int(level or 0)
-        return sheet(which, trophies(kind, worn), 64, 64, 10, list(trophy.PIVOT),
+        clips, bad = trophies(kind, worn, gauze), []
+        if worn:                                        # a bandage may never change the outline, or it looks stuck on
+            for k, clean in trophies(kind, 0).items():
+                if k != "broken":
+                    bad += [f"{which}: {k} {i} is not the shape of the clean trophy" for i, (p, q) in enumerate(zip(clips[k], clean)) if ((p.px > 0) != (q.px > 0)).any()]
+        return bad + sheet(which, clips, 64, 64, 10, list(trophy.PIVOT),
                      {"loops": ["wobble", "tumble"], "click_area": CLICK, "worn_level": worn, "worn_from_drops": trophy.WORN_FROM})
     if which == "objects":
         bad = sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
@@ -314,7 +326,7 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in ("", "_worn1", "_worn2", "_worn3", "_worn4")] + ["objects", "room"]
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room"]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:

@@ -12,7 +12,7 @@ PROFILE = [(13, 7.0), (14, 6.0), (15, 3.6), (16, 2.6), (17, 3.8), (18, 3.8), (19
            (23, 7.8), (26, 10.0), (30, 11.6), (35, 12.4), (39, 12.8)]
 
 
-def draw(angle=0.0, squash=0.0, rise=0.0, foot=None, flash=False, kind="cup", worn=0):
+def draw(angle=0.0, squash=0.0, rise=0.0, foot=None, flash=False, kind="cup", worn=0, gauze=False):
     """angle in radians. foot=(side) rocks on a bottom corner instead of the middle."""
     cv = Canvas(W, H)
     x, y = cv.x - PIVOT[0], cv.y - PIVOT[1] + rise
@@ -28,7 +28,7 @@ def draw(angle=0.0, squash=0.0, rise=0.0, foot=None, flash=False, kind="cup", wo
     h = (FOOT - v) / (1 - squash)      # height above the foot
     if kind not in ("cup", "gold_cup"):
         make = grand if kind in GRAND else figure
-        return make(cv, u, h, ca, kind, flash, worn)
+        return make(cv, u, h, ca, kind, flash, worn, gauze)
     hw = np.interp(h, [a for a, _ in PROFILE], [b for _, b in PROFILE], left=0, right=0)
     metal = tidy((np.abs(u) < hw) & (h >= 13) & (h < 39.5))
     lip = tidy((np.abs(u) < 14.6) & (h >= 38) & (h < 41.5))
@@ -92,73 +92,99 @@ def draw(angle=0.0, squash=0.0, rise=0.0, foot=None, flash=False, kind="cup", wo
             cv.px[plinth & (old == C[a0])] = C[b0]
     if flash:
         lit(metal | lip | mouth | hands[0] | hands[1], "white")
-    wear(cv, u, h, metal, kind, worn)
+    wear(cv, u, h, ca, metal | hands[0] | hands[1], kind, worn, gauze)
     return cv
 
 
-# Where the damage sits on each trophy: first plaster, second plaster, crack, gauze heights. (sideways, height, slant)
-SPOTS = {
-    "cup": ((-6, 34, 0.6), (5.5, 25.5, -0.7), (6, 34), (25, 32)),
-    "gold_cup": ((-6, 34, 0.6), (5.5, 25.5, -0.7), (6, 34), (25, 32)),
-    "star": ((0.5, 37, 0.35), (6.5, 24, -0.8), (-6, 29), (24.5, 32)),
-    "yarn": ((-4.5, 36, 0.6), (5, 24.5, -0.6), (5.5, 34), (24, 31.5)),
-    "fish": ((3.5, 36, 0.5), (0, 24.5, -0.35), (3.5, 29), (26.5, 29.5)),
-    "winged_paw": ((-14.5, 35.5, -0.55), (5.5, 24.5, 0.6), (-4, 35), (27, 34)),
-    "statue": ((3, 42, -0.6), (-3, 25, 0.6), (4, 23), (21, 28)),
-    "cat_tree": ((-4, 43.5, 0.4), (4.5, 21, -0.5), (6, 44), (24, 32)),
-    "grand_cup": ((3.5, 41, -0.5), (-4, 23, 0.6), (5, 33), (24, 33)),
-}
 WORN_FROM = [1, 2, 3, 5]      # drops needed for each level of damage
+UP = math.pi / 2
+
+# Bandages fitted to each trophy. One wrap is (across, height, slant, reach, half width, bow):
+# where its middle sits, which way it runs, how far it reaches (just past that part's edge), how wide it is,
+# and how much it bends round the form. It only ever covers the part, so it goes out of sight behind the edge.
+# Each inner list is what one more level of damage adds.
+PLASTERS = {
+    "cup": [[(0, 23.6, .16, 12, 2.4, 1.4)], [(0, 34.4, -.34, 15, 2.4, 1.6)], [(17.6, 31, .1, 4, 2.4, 0), (0, 29, .5, 14, 2.4, 1.4)],
+            [(-17.6, 32, -.1, 4, 2.4, 0), (0, 17.6, 0, 5, 1.6, .5)]],
+    "star": [[(0, 38, .18, 6, 2.4, .6)], [(6, 21.6, .63, 6, 2.4, .6)], [(-9.6, 32.6, 1.25, 6, 2.4, .6)],
+             [(9.6, 32.6, -1.25, 6, 2.4, .6), (-6, 21.6, -.63, 6, 2.4, .6)]],
+    "yarn": [[(-2.5, 35, .42, 15, 2.5, 2.4)], [(2.5, 23.6, -.38, 15, 2.5, -2.2)], [(5.5, 30, 1.25, 15, 2.5, 2.4)], [(0, 29, .1, 15, 2.5, .6)]],
+    "fish": [[(7.2, 28.5, UP, 7, 2.4, .5)], [(-1.5, 28.5, 1.2, 12, 2.4, 1.6)], [(-1.2, 38, .5, 7, 2, .4)], [(0, 28.5, 1.95, 12, 2.4, 1.6)]],
+    "winged_paw": [[(-14.2, 32, 1.45, 14, 2.4, 0)], [(0, 24, .2, 11, 2.4, 1.6)], [(14.2, 32, -1.45, 14, 2.4, 0)],
+                   [(0, 36.8, -.3, 12, 2.4, 1.6), (-18.6, 35, 1.3, 11, 1.9, 0)]],
+    "statue": [[(0, 42.6, -.2, 9, 2.1, -.8)], [(0, 28.4, .3, 9, 2.4, 1.2)], [(12, 21.5, .1, 3.6, 2.2, 0), (-1, 20.5, -.2, 10, 2.4, 1.4)],
+               [(5.4, 46, -.35, 4, 1.9, 0), (0, 34.6, 0, 7, 1.6, .8)]],
+    "cat_tree": [[(4, 43.6, 1.45, 7, 2.6, .3)], [(-7, 23, 1.4, 4, 2.5, .3), (0, 28.2, .3, 4.4, 2.4, .6)], [(8, 32.5, 1.7, 4, 2.4, .3)],
+                 [(-6, 43.6, 1.6, 8, 2.4, .3), (0, 18.6, -.3, 4.4, 2, .6), (10.2, 24.3, .3, 3.6, 1.4, .4)]],
+    "grand_cup": [[(0, 44.2, -.22, 9, 2.0, -.8)], [(0, 22.8, .16, 11, 2.4, 1.6)], [(-14.2, 29.5, 0, 4, 2.4, 0), (13.8, 32.5, .1, 4, 2.4, 0)],
+                  [(0, 30, -.5, 13, 2.4, 1.2), (0, 17.6, 0, 6, 1.6, .5)]],
+}
+# One long strip of gauze that takes more turns round the trophy every time. The widest wrap comes last.
+GAUZE = {
+    "cup": [[(0, 25.4, .12, 13, 3.2, 1.4)], [(0, 27, .12, 14, 5.0, 1.4)], [(0, 28.6, .12, 15, 6.6, 1.5), (17.6, 31, .1, 4, 3.4, 0)],
+            [(0, 28, .12, 15, 9.4, 1.5), (17.6, 31, .1, 4, 5, 0), (-17.6, 31, -.1, 4, 5, 0)]],
+    "star": [[(0, 37.4, .15, 7, 3.2, .6)], [(9.4, 32.6, -1.25, 6, 3.2, .6)], [(-9.4, 32.6, 1.25, 6, 3.2, .6), (6, 21.6, .63, 6, 3.2, .6)],
+             [(-6, 21.6, -.63, 6, 3.2, .6), (0, 24.4, .1, 9, 2.6, .6), (0, 36.8, .15, 8, 3.8, .6)]],
+    "yarn": [[(0, 29.5, .28, 15, 3.2, 2)], [(0, 29.5, .28, 15, 5.0, 2)], [(0, 29.5, .28, 15, 6.8, 2)], [(0, 29.5, .28, 15, 9.8, 2)]],
+    "fish": [[(1.6, 28.5, 1.4, 12, 3.2, 1)], [(2.4, 28.5, 1.4, 12, 5, 1)], [(3.2, 28.5, 1.4, 12, 6.6, 1)],
+             [(3.2, 28.5, 1.4, 14, 8.2, 1), (12.4, 28.5, 1.5, 9, 1.8, 0)]],
+    "winged_paw": [[(0, 24.2, .14, 11, 3.2, 1.4)], [(-13.8, 32, 1.45, 14, 3.4, 0)], [(13.8, 32, -1.45, 14, 3.4, 0), (0, 25, .14, 11, 4.4, 1.4)],
+                   [(-15.2, 32, 1.45, 14, 5, 0), (15.2, 32, -1.45, 14, 5, 0), (0, 39.5, .14, 11, 2.6, -1.2)]],
+    "statue": [[(0, 28.4, .16, 8, 3.2, 1)], [(0, 26, .16, 10, 5.4, 1.2)], [(0, 24, .16, 10, 7.6, 1.2), (0, 43, -.12, 9, 1.9, -.6)],
+               [(0, 24, .16, 10, 9.4, 1.2), (12, 21, .1, 4, 4, 0), (0, 44.2, -.12, 9, 3, -.6), (0, 34.8, .1, 8, 1.8, .6)]],
+    "cat_tree": [[(0, 28, .26, 4.4, 4, .5)], [(0, 28, .26, 4.4, 10, .5), (0, 38, .26, 4.4, 2, .5)], [(3.5, 43.6, 1.45, 8, 4, .3)],
+                 [(-1, 43.6, 1.5, 8, 9, .3), (-7, 23, 1.4, 4, 3.2, .3), (8, 32.5, 1.7, 4, 3.2, .3)]],
+    "grand_cup": [[(0, 23.6, .12, 11, 3.2, 1.4)], [(0, 25.4, .12, 12, 5, 1.4)], [(0, 26.8, .12, 12, 6.6, 1.4), (-14.2, 29.5, 0, 4, 3.4, 0)],
+                  [(0, 26.8, .12, 12, 9, 1.4), (-14.2, 29.5, 0, 4, 4.6, 0), (14.2, 29.5, 0, 4, 4.6, 0), (0, 44.8, -.12, 9, 2, -.6)]],
+}
+DARKER = {"white": "shade", "frost": "shade", "shade": "deep", "sky": "blue_lt", "blue_lt": "blue_dk", "blue": "blue_dk", "blue_dk": "navy",
+          "gold_lt": "gold", "gold": "gold_dk", "tape": "tape_dk"}
 
 
-def plaster(cv, u, h, spot):
-    """A sticking plaster with a pad. It may stick out past the edge, so it reads at game size."""
-    cu, ch, a = spot
-    p, q = (u - cu) * math.cos(a) + (h - ch) * math.sin(a), -(u - cu) * math.sin(a) + (h - ch) * math.cos(a)
-    m = tidy(capsule(p, q, -4.2, 0, 4.2, 0, 2.5, 2.5) < 0)
-    cv.px[grow(m) & ~m] = C["ink"]
-    cv.px[m] = C["tape"]
-    cv.px[m & (q < -1.2)] = C["tape_dk"]
-    pad = m & (np.abs(p) < 2.1)
-    cv.px[pad] = C["white"]
-    cv.px[pad & (q < -1.2)] = C["shade"]
-
-
-def wear(cv, u, h, on, kind, level):
-    """0 is never dropped and stays clean. Each level keeps the damage of the one before it."""
-    if level == 0:
-        return
-    first, second, (cu, ch), gauze = SPOTS[kind]
-    if level >= 2:                                       # a crack, longer from level 3
-        way = [(-2.2, 7), (0.6, 4), (-1.6, 1), (1.4, -2), (-0.4, -5), (1.2, -8)][: 4 if level == 2 else 6]
-        line = chain(u, h, [(cu + a, ch + b) for a, b in way], [0.5] * len(way)) < 0
-        cv.px[line & on] = C["ink"]
-    if level == 3:                                       # parcel tape across the middle
-        mid = sum(gauze) / 2
-        strip = np.abs((h - mid) - 0.45 * u) < 2.4
-        m = strip & on
+def wrap(cv, u, h, ca, on, spot, gauze):
+    """One bandage round one part of the trophy, lit like the form under it. It never leaves the part's outline."""
+    cu, ch, a, reach, half, bow = spot
+    p = (u - cu) * math.cos(a) + (h - ch) * math.sin(a)
+    q = -(u - cu) * math.sin(a) + (h - ch) * math.cos(a)
+    t = q + bow * (1 - (p / reach) ** 2)
+    area = on & (np.abs(p) < reach)
+    m = area & (np.abs(t) < half)
+    sa = math.sin(cv.turn)
+    along = -(p / reach) * (0.6 * (math.cos(a) * ca + math.sin(a) * sa) + 0.8 * (math.cos(a) * sa - math.sin(a) * ca))
+    under = 1 if math.sin(a) * sa + math.cos(a) * ca >= 0 else -1      # which edge is the lower one on screen
+    low = -t * under
+    if not gauze:                                        # the crack it holds together shows on both sides
+        if reach > 5 and bow >= 0:                       # never across a face, whose bandage bends the other way
+            k = -1 if cu < 0 else 1                      # a zigzag that starts under the bandage and runs out of both edges
+            way = [(k * 1.5, -half - 4.2), (k * -.6, -half - 1.8), (k * .8, 0), (k * -.8, half + 1.4), (k * 1.6, half + 3.8)]
+            cv.px[area & ~m & (chain(p - k * reach * .3, t, way, [.56] * 5) < 0)] = C["ink"]
+    old = cv.px.copy()
+    for c, d in DARKER.items():                          # it presses on the surface, so there is a thin shadow under it
+        cv.px[area & (low >= half) & (low < half + 1) & (old == C[c])] = C[d]
+    if gauze:
+        cv.px[m] = C["white"]
+        cv.px[m & (along < -.42)] = C["shade"]
+        turn = (t + half + .26 * p) % 3.2                # each turn of the strip overlaps the last at a slant
+        cv.px[m & (turn < 1)] = C["deep"]
+        cv.px[m & (low > half - 1)] = C["deep"]
+        cv.px[m & (low < 1 - half)] = C["shade"]
+    else:
         cv.px[m] = C["tape"]
-        cv.px[grow(m) & on & ~m] = C["tape_dk"]
-    if level >= 4:                                       # wrapped in gauze, with a loose end
-        for k, g in enumerate(gauze):
-            t = h - g - (0.22 if k else -0.22) * u
-            m = on & (np.abs(t) < 3.0)
-            cv.px[m] = C["white"]
-            cv.px[m & (np.abs(t) < 0.5)] = C["shade"]
-            cv.px[grow(m) & on & ~m] = C["deep"]
-        edge = u[on & (np.abs(h - gauze[0]) < 3)]
-        ex = edge.max() if edge.size else 6
-        loose = tidy(chain(u, h, [(ex - 1, gauze[0] + 1), (ex + 2.4, gauze[0] - 2), (ex + 1.6, gauze[0] - 6)], [1.6, 1.5, 1.3]) < 0)
-        cv.px[grow(loose) & ~loose] = C["ink"]
-        cv.px[loose] = C["white"]
-        cv.px[loose & (h < gauze[0] - 4)] = C["shade"]
-        plaster(cv, u, h, (-6.5, 6.5, 0.45))             # even the base needed one
-    if level >= 2:
-        plaster(cv, u, h, second)
-    plaster(cv, u, h, first)
+        cv.px[m & ((along < -.62) | (low > half - 1) | (low < 1 - half) & grow(old == C["tape"]))] = C["tape_dk"]
+        if reach > 7:                                    # room for the soft pad in the middle, with tape all round it
+            cv.px[m & (np.abs(p) < 3.4) & (np.abs(t) < half - .9)] = C["tape_dk"]
+            cv.px[m & (np.abs(p) < 2.6) & (np.abs(t) < half - .9)] = C["white"]
 
 
-def figure(cv, u, h, ca, kind, flash, worn):
+def wear(cv, u, h, ca, on, kind, level, gauze):
+    """0 is never dropped and stays clean. Each level keeps the damage of the one before it."""
+    on = on & (cv.px != C["ink"])                        # the lines between parts stay, so the shape still reads
+    for added in (GAUZE if gauze else PLASTERS)["cup" if kind == "gold_cup" else kind][:level]:
+        for spot in added:
+            wrap(cv, u, h, ca, on, spot, gauze)
+
+
+def figure(cv, u, h, ca, kind, flash, worn, gauze):
     """The other trophies share the cup's base, plate, light and outline."""
     lit = lambda m, c: cv.px.__setitem__(m, C[c])
     mid = 29.5
@@ -230,7 +256,7 @@ def figure(cv, u, h, ca, kind, flash, worn):
         lit(shape & (np.abs(v - 4.2) < 0.55) & (u < -10.2), "navy")
     if flash:
         lit(shape | stem, "white")
-    wear(cv, u, h, shape, kind, worn)
+    wear(cv, u, h, ca, shape, kind, worn, gauze)
     return cv
 
 
@@ -259,7 +285,7 @@ def stand(cv, u, h, ca, stem_to):
     lit(plinth & (np.abs(u) < 5.5) & (h >= 10.6) & (h < 11.6), "sky")
 
 
-def grand(cv, u, h, ca, kind, flash, worn):
+def grand(cv, u, h, ca, kind, flash, worn, gauze):
     """Championship-size trophies. All four are cat ideas made up for this game, not real event trophies."""
     v = -(h - 29.5)
     stand(cv, u, h, ca, 21 if kind == "winged_paw" else 15)
@@ -334,7 +360,7 @@ def grand(cv, u, h, ca, kind, flash, worn):
     lift = done | (h > 13) & (below > 0) & (below != C["ink"])
     if flash:
         cv.px[lift & (cv.px != C["ink"])] = C["white"]
-    wear(cv, u, h, done, kind, worn)
+    wear(cv, u, h, ca, done, kind, worn, gauze)
     return cv
 
 
@@ -348,9 +374,9 @@ def cos_facet(i, ca, cv):
     return -(0.6 * wx + 0.8 * wy)
 
 
-def shatter(kind, n=12, worn=0):
+def shatter(kind, n=12, worn=0, gauze=False):
     """Breaks the real sprite into pieces that hop and settle. Pieces only make quarter turns, so pixels stay square."""
-    src = draw(kind=kind, worn=worn).px.copy()
+    src = draw(kind=kind, worn=worn, gauze=gauze).px.copy()
     src[(src == C["ink"]) & grow(src == 0)] = 0        # each piece gets its own outline below
     yy, xx = np.mgrid[0:H, 0:W]
     seeds = [(21, 20, -15, -13, 1), (41, 18, 14, -15, -1), (31, 27, -4, -19, 2), (44, 28, 18, -8, 1), (22, 32, -19, -7, -1), (32, 49, 0, -3, 0)]

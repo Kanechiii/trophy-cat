@@ -37,6 +37,15 @@ export function trophyFor(score: number, random: () => number): string {
   return pick(score >= GRAND_FROM ? GRAND_TROPHIES : PLAIN_TROPHIES, random);
 }
 
+export type Bandage = 'worn' | 'gauze';
+
+/** Plasters or a long gauze strip. It looks random, but a trophy keeps its kind all day without saving anything more. */
+export function bandageFor(name: string): Bandage {
+  let hash = 0x811c9dc5;
+  for (const letter of name) hash = Math.imul(hash ^ letter.codePointAt(0)!, 0x01000193) >>> 0;
+  return (hash >>> 16) % 2 ? 'gauze' : 'worn';
+}
+
 /** A made-up name, so nobody types their own. Tries not to repeat one from today. */
 export function makeName(taken: ReadonlySet<string>, random: () => number): string {
   let name = '';
