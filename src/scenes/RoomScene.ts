@@ -1,10 +1,9 @@
 import * as Phaser from 'phaser';
-import { PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
+import { SHELF_Y, WIDTH } from '../game/screen';
 
 const WINDOW_CENTRES = [94, 386];
-const TROPHIES = ['trophy_silver_cup', 'trophy_star', 'trophy_yarn', 'trophy_fish', 'trophy_silver_cup', 'trophy_star', 'trophy_yarn'];
 
-/** The room with a sleeping cat. There is no game here yet: it proves the art loads and lines up. */
+/** The room behind everything: sky, clouds, wall, bunting and shelf. It runs underneath the play scene. */
 export class RoomScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Image[] = [];
 
@@ -21,12 +20,7 @@ export class RoomScene extends Phaser.Scene {
     this.add.image(0, 0, 'room_2_wall').setOrigin(0);
     this.add.sprite(0, 0, 'bunting').play('bunting/sway');
     this.add.image(20, SHELF_Y - 1, 'room_3_shelf').setOrigin(0);
-
-    this.add.sprite(WIDTH / 2 + PUSH_REACH / 2, SHELF_Y, 'cat_moods').play('cat_moods/nap');
-    SLOTS.forEach((x, i) => this.add.sprite(x, TROPHY_Y, TROPHIES[i]!, 'still_0'));
-
-    this.add.nineslice(WIDTH / 2, 216, 'panels', 'white_0', 300, 28);
-    this.add.bitmapText(WIDTH / 2, 216, 'letters_ink', "SAVE THE TROPHIES. DON'T TRUST THE CAT.").setLetterSpacing(-2).setOrigin(0.5);
+    this.scene.launch('play');
   }
 
   override update(_time: number, delta: number) {

@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { ROUND, Round, type RoundEvent } from '../src/game/round';
+import { SLOTS, TROPHY_Y } from '../src/game/screen';
+
+const FRAME = 1 / 60;
+type Play = (round: Round) => RoundEvent[] | void;
+
+/** Plays a whole round and returns every event. */
+function play(round: Round, each: Play = () => {}, frame = FRAME): RoundEvent[] {
+  const events: RoundEvent[] = [];
+  for (let i = 0; i < 100_000 && !round.state.over; i++) events.push(...round.step(frame), ...(each(round) ?? []));
+  expect(round.state.over).toBe(true);
+  return events;
+}
+
+/** Saves every trophy a fixed time after it starts to fall. */
+const saver = (reaction: number): Play => (round) => {
+  const t = round.state.trophies.find((x) => x.phase === 'falling' && x.time >= reaction);
+  return t && round.click(t.x, t.y);
+};
+const count = (events: RoundEvent[], kind: RoundEvent['kind']) => events.filter((e) => e.kind === kind).length;
+
+/** Runs until something happens, with a limit. */
+function until(round: Round, done: () => boolean, each: Play = () => {}) {
+  for (let i = 0; i < 10_000 && !done(); i++) { round.step(FRAME); each(round); }
+  expect(done()).toBe(true);
+}
+const falling = (round: Round) => round.state.trophies.find((t) => t.phase === 'falling');
+const standing = (round: Round) => round.state.trophies.find((t) => t.phase === 'standing')!;
+
+describe('time', () => {
+  it('ends at 45 seconds without a click, once', () => {
+    const round = new Round(1);
+    const events = play(round);
+    expect(round.state.time).toBeCloseTo(45);
+    expect(count(events, 'end')).toBe(1);
+    expect(round.state).toMatchObject({ left: 0, score: 0, saved: 0, mood: 0 });
+    expect(round.step(FRAME)).toEqual([]);
+    expect(round.click(SLOTS[0]!, TROPHY_Y)).toEqual([]);
+  });
+
+  it('moves by 0.05 seconds at most, so a hidden tab drops nothing at once', () => {
+    const round = new Round(1);
+    round.step(10);
+    expect(round.state.time).toBeCloseTo(0.05);
+  });
+
+  it('ignores time that is zero, negative or not a number', () => {
+    const round = new Round(1);
+    for (const bad of [0, -1, NaN]) expect(round.step(bad)).toEqual([]);
+    expect(round.state.time).toBe(0);
+  });
+
+  it('gives the same round for the same seed and clicks', () => {
+    const run = (seed: number) => play(new Round(seed), saver(0.3));
+    expect(run(5)).toEqual(run(5));
+    expect(run(5)).not.toEqual(run(6));
+  });
+
+  it('plays the same tricks at 30 and 144 frames a second', () => {
+    const tricks = (frame: number) => play(new Round(9), undefined, frame).flatMap((e) => (e.kind === 'trick' ? [e.trick] : []));
+    const [slow, fast] = [tricks(1 / 30), tricks(1 / 144)];
+    expect(slow.slice(0, 8)).toEqual(fast.slice(0, 8));
+    expect(Math.abs(slow.length - fast.length)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('moods', () => {
+  it('only pushes while Curious', () => {
+    const tricks = play(new Round(3)).flatMap((e) => (e.kind === 'trick' ? [e.trick] : []));
+    expect(new Set(tricks)).toEqual(new Set(['push']));
+  });
+
+  it('adds 15 seconds and one gold trophy once at Boss Cat', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const round = new Round(seed);
+      const moods = play(round, saver(0.2)).flatMap((e) => (e.kind === 'mood' ? [e.mood] : []));
+      expect(moods).toEqual([...moods].sort());
+      if (round.state.mood < 4) { expect(round.state.time).toBeCloseTo(45); continue; }
+      expect(round.state.time).toBeCloseTo(60);
+      expect(round.state.trophies.filter((t) => t.gold)).toHaveLength(1);
+      return;
+    }
+    throw new Error('no seed reached Boss Cat');
+  });
+});
+
+describe('trophies', () => {
+  it('a save scores, builds the streak and puts the trophy back', () => {
+    const round = new Round(2);
+    until(round, () => !!falling(round));
+    const t = falling(round)!;
+    round.step(0.05);
+    expect(round.click(t.x, t.y)).toMatchObject([{ kind: 'save', id: t.id }]);
+    expect(round.state).toMatchObject({ streak: 1, saved: 1 });
+    expect(round.state.score).toBeGreaterThan(130);
+    expect(round.state.reactions[0]).toBeCloseTo(0.05, 1);
+    until(round, () => t.phase === 'standing');
+    expect(t).toMatchObject({ y: TROPHY_Y, drops: 0, saves: 1 });
+  });
+
+  it('a drop ends the streak, counts once and comes back', () => {
+    const round = new Round(2);
+    until(round, () => round.state.saved === 2, saver(0.2));
+    expect(round.state.streak).toBe(2);
+    until(round, () => round.state.dropped === 1);
+    expect(round.state.streak).toBe(0);
+    const t = round.state.trophies.find((x) => x.drops === 1)!;
+    expect(t.phase).toBe('broken');
+    until(round, () => t.phase === 'standing');
+    expect(t.y).toBe(TROPHY_Y);
+  });
+});
+
+describe('false clicks', () => {
+  it('keep the score and end the streak after 0.10 seconds', () => {
+    const round = new Round(2);
+    until(round, () => round.state.saved === 1, saver(0.2));
+    until(round, () => !falling(round) && round.state.cat.clip === 'idle');
+    const { score } = round.state;
+    const t = standing(round);
+    expect(round.click(t.x, t.y)).toEqual([]);
+    round.click(t.x, t.y);
+    expect(round.state.streak).toBe(1);
+    const events = [0, 1, 2].flatMap(() => round.step(0.05));
+    expect(events.filter((e) => e.kind === 'false')).toEqual([{ kind: 'false', id: t.id }]);
+    expect(round.state).toMatchObject({ score, streak: 0, falseClicks: 1 });
+  });
+
+  it('forgive a click just before the fall', () => {
+    const probe = new Round(2);
+    until(probe, () => !!falling(probe));
+    const { id, x, y } = falling(probe)!;
+    const round = new Round(2);
+    until(round, () => round.state.time > probe.state.time - 0.06);
+    expect(round.state.trophies[id]!.phase).toBe('standing');
+    round.click(x, y);
+    for (let i = 0; i < 20; i++) round.step(FRAME);
+    expect(round.state.falseClicks).toBe(0);
+    expect(round.state.trophies[id]!.phase).toBe('falling');
+  });
+
+  it('ignore a click that is not a number', () => {
+    expect(new Round(1).click(NaN, 5)).toEqual([]);
+  });
+});
+
+describe('the toy mouse and the clock', () => {
+  it('give points when caught, and a landed clock hides for 5 seconds', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const round = new Round(seed);
+      let landedAt = -1;
+      const events = play(round, (r) => {
+        const { mouse, clock, time } = r.state;
+        if (clock.phase === 'gone' && landedAt < 0) landedAt = time;
+        if (clock.phase === 'ticking' && landedAt >= 0) { expect(time - landedAt).toBeCloseTo(ROUND.clockHiddenSeconds, 1); landedAt = -1; seen.add('hidden'); }
+        if (mouse && mouse.time > 0.3) return r.click(mouse.x, mouse.y);
+        if (seed % 2 && clock.phase === 'falling' && clock.time > 0.5) return r.click(clock.x, clock.y);
+        return saver(0.25)(r);
+      });
+      for (const e of events) if (e.kind === 'bonus') { seen.add(e.what); expect(e.points % (e.what === 'mouse' ? 150 : 100)).toBe(0); }
+    }
+    expect([...seen].sort()).toEqual(['clock', 'hidden', 'mouse']);
+  });
+});
+
+describe('wild clicking', () => {
+  it('never breaks a round', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      let i = seed;
+      const round = new Round(seed);
+      play(round, (r) => {
+        i = (i * 16807) % 2147483647;
+        const { cat, score, left, trophies } = r.state;
+        expect(Number.isFinite(cat.x + score + left)).toBe(true);
+        expect(cat.x).toBeGreaterThanOrEqual(SLOTS[0]!);
+        expect(cat.x).toBeLessThanOrEqual(SLOTS[6]!);
+        expect(trophies).toHaveLength(7);
+        const t = trophies[i % 7]!;
+        return r.click(i % 3 ? i % 480 : t.x, i % 3 ? i % 270 : t.y);
+      }, seed % 2 ? 1 / 30 : 0.05);
+      expect(round.state.time).toBeLessThanOrEqual(60.001);
+    }
+  });
+});
