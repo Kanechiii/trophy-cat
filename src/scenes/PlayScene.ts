@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { PLACES, lightOf, placeInAddress } from '../art/places';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
@@ -9,7 +10,9 @@ import { MOODS } from '../game/score';
 import { PLAIN_TROPHIES, Shelf, bandageFor, makeName, trophyFor, type Entry } from '../game/shelf';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y, WIDTH } from '../game/screen';
 import type { CatClip } from '../game/tricks';
+import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
+import type { RoomScene } from './RoomScene';
 import { followView } from './view';
 import { Recovery } from '../recovery';
 import { askToClear } from '../staff';
@@ -60,6 +63,7 @@ export class PlayScene extends Phaser.Scene {
   private marks: Phaser.GameObjects.Sprite[] = [];
   private readonly shelf = new Shelf(() => window.localStorage, today());
   private readonly recovery = new Recovery();
+  private readonly places = new Turns(PLACES);
   /** Whose trophy stands in each place. */
   private entries: Entry[] = [];
   /** The name tag that visits the trophies while the cat naps. */
@@ -179,7 +183,7 @@ export class PlayScene extends Phaser.Scene {
     return this.mode === 'round';
   }
 
-  /** A fresh round with the same trophies. */
+  /** A new round in a new place, with the same trophies. */
   restart() {
     this.safely(() => this.begin());
   }
@@ -220,7 +224,19 @@ export class PlayScene extends Phaser.Scene {
     this.say("SAVE THE TROPHIES. DON'T TRUST THE CAT.", 'CLICK TO START');
   }
 
+  /** Every new game is played somewhere at random. A place named in the address stays, for looking at just that one. */
+  private travel() {
+    const named = new URLSearchParams(window.location.search).get('place');
+    const place = PLACES.some((p) => p === named) ? placeInAddress(window.location.search) : this.places.next();
+    const room = this.scene.get<RoomScene>('room');
+    room.show(place);
+    room.cameras.main.fadeIn(300, 4, 18, 28);
+    // The cat and everything it can push share the light of the place.
+    for (const thing of [this.cat, this.mouse, ...this.trophies]) thing.setTint(lightOf(place));
+  }
+
   private begin() {
+    this.travel();
     this.start('round', 0);
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
