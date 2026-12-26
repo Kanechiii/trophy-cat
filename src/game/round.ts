@@ -1,0 +1,321 @@
+import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
+import { MOODS, moodFor, savePoints } from './score';
+import { CLOCK_AT, FLOOR_Y, HEIGHT, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
+import { LENGTH, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
+
+export const ROUND = {
+  seconds: 45,
+  bossSeconds: 15,
+  /** A slow frame moves the game by this much at most, so nothing falls while a tab is hidden. */
+  longestStep: 0.05,
+  backSeconds: 0.33,
+  brokenSeconds: 1.3,
+  mouseSeconds: 1.6,
+  mouseRadius: 28,
+  mousePoints: 150,
+  clockSeconds: 1.5,
+  clockRadius: 36,
+  clockPoints: 100,
+  clockHiddenSeconds: 5,
+} as const;
+
+const BOSS = MOODS.length - 1;
+
+export type Trophy = {
+  /** Its slot on the shelf, 0 to 6. */
+  id: number;
+  x: number;
+  y: number;
+  phase: 'standing' | 'falling' | 'back' | 'broken';
+  /** Seconds in this phase. */
+  time: number;
+  /** Turn in radians while falling. Clockwise is positive. */
+  angle: number;
+  gold: boolean;
+  /** Saves and drops in this round. */
+  saves: number;
+  drops: number;
+};
+
+export type RoundState = {
+  time: number;
+  left: number;
+  score: number;
+  mood: number;
+  streak: number;
+  bestStreak: number;
+  saved: number;
+  dropped: number;
+  falseClicks: number;
+  bluffsResisted: number;
+  /** Seconds from each fall to its save. */
+  reactions: number[];
+  over: boolean;
+  /** `beat` goes up each time a clip starts, so the same clip can be started again. */
+  cat: { x: number; clip: CatClip; time: number; beat: number };
+  trophies: Trophy[];
+  mouse: { x: number; y: number; time: number } | null;
+  clock: { phase: 'ticking' | 'falling' | 'gone'; x: number; y: number; time: number };
+};
+
+export type RoundEvent =
+  | { kind: 'trick'; trick: Trick }
+  | { kind: 'fall'; id: number }
+  | { kind: 'save'; id: number; points: number; x: number; y: number; close: boolean }
+  | { kind: 'drop'; id: number }
+  | { kind: 'false'; id: number }
+  | { kind: 'bluff' }
+  | { kind: 'mood'; mood: number }
+  | { kind: 'mouse' }
+  | { kind: 'clockFell' }
+  | { kind: 'clockLanded' }
+  | { kind: 'bonus'; what: 'mouse' | 'clock'; points: number; x: number; y: number }
+  | { kind: 'end' };
+
+type Fall = { seconds: number; turn: 1 | -1; trail: Falling['trail'] };
+
+/** Falls slowly at first, then faster. `share` runs from 0 to 1. */
+const dropCurve = (share: number) => share ** 1.8;
+
+/** One player's round. It knows nothing about drawing: give it time and clicks, and draw its state. */
+export class Round {
+  readonly state: RoundState;
+  private readonly random: () => number;
+  private readonly falls = new Map<number, Fall>();
+  private held: { id: number; seconds: number }[] = [];
+  private beats: Beat[] = [];
+  private beatFrom: number;
+  private cuesDone = 0;
+  private lastTrick: Trick | null = null;
+  private falseInTrick = false;
+  private tricks = 0;
+  private bossMustRise = false;
+  private length: number = ROUND.seconds;
+
+  constructor(seed: number) {
+    this.random = makeRandom(seed);
+    const x = SLOTS[3]!;
+    this.beatFrom = x;
+    this.beats = [{ clip: 'wake', seconds: 0.7 }];
+    this.state = {
+      time: 0, left: ROUND.seconds, score: 0, mood: 0, streak: 0, bestStreak: 0,
+      saved: 0, dropped: 0, falseClicks: 0, bluffsResisted: 0, reactions: [], over: false,
+      cat: { x, clip: 'wake', time: 0, beat: 0 },
+      trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
+      mouse: null,
+      clock: { phase: 'ticking', ...CLOCK_AT, time: 0 },
+    };
+  }
+
+  step(seconds: number): RoundEvent[] {
+    const s = this.state;
+    if (s.over || !(seconds > 0)) return [];
+    const events: RoundEvent[] = [];
+    const dt = Math.min(seconds, ROUND.longestStep, this.length - s.time);
+    s.time += dt;
+    s.left = Math.max(0, this.length - s.time);
+
+    this.moveTrophies(dt, events);
+    this.moveExtras(dt, events);
+    this.moveCat(dt, events);
+    this.settleHeldClicks(dt, events);
+
+    if (s.left < 1e-9) {
+      s.left = 0;
+      s.over = true;
+      events.push({ kind: 'end' });
+    }
+    return events;
+  }
+
+  click(x: number, y: number): RoundEvent[] {
+    const s = this.state;
+    if (s.over || !Number.isFinite(x) || !Number.isFinite(y)) return [];
+    const events: RoundEvent[] = [];
+    const falling = [...this.falls].map(([id, { trail }]) => ({ id, trail }));
+    const result = judgeClick(x, y, falling, s.trophies.filter((t) => t.phase === 'standing'));
+
+    if (result.kind === 'save') this.save(s.trophies[result.id]!, events);
+    else if (s.mouse && Math.hypot(x - s.mouse.x, y - s.mouse.y) <= ROUND.mouseRadius) {
+      const { mouse } = s;
+      s.mouse = null;
+      this.bonus('mouse', ROUND.mousePoints, mouse, events);
+    } else if (s.clock.phase === 'falling' && Math.hypot(x - s.clock.x, y - s.clock.y) <= ROUND.clockRadius) {
+      const at = { x: s.clock.x, y: s.clock.y };
+      s.clock = { phase: 'ticking', ...CLOCK_AT, time: 0 };
+      this.bonus('clock', ROUND.clockPoints, at, events);
+    } else if (result.kind === 'maybeFalse' && !this.held.some((h) => h.id === result.id)) {
+      this.held.push({ id: result.id, seconds: 0 });
+    }
+    return events;
+  }
+
+  private save(trophy: Trophy, events: RoundEvent[]) {
+    const s = this.state;
+    const fallShare = trophy.time / this.falls.get(trophy.id)!.seconds;
+    const points = savePoints({ fallShare, streak: s.streak, mood: s.mood, gold: trophy.gold });
+    events.push({ kind: 'save', id: trophy.id, points, x: trophy.x, y: trophy.y, close: fallShare > 0.8 });
+    s.reactions.push(trophy.time);
+    s.saved++;
+    s.streak++;
+    s.bestStreak = Math.max(s.bestStreak, s.streak);
+    trophy.saves++;
+    trophy.phase = 'back';
+    trophy.time = 0;
+    trophy.angle = 0;
+    this.falls.delete(trophy.id);
+    this.addPoints(points, events);
+  }
+
+  private bonus(what: 'mouse' | 'clock', base: number, at: { x: number; y: number }, events: RoundEvent[]) {
+    const points = base * MOODS[this.state.mood]!.points;
+    events.push({ kind: 'bonus', what, points, x: at.x, y: at.y });
+    this.addPoints(points, events);
+  }
+
+  private addPoints(points: number, events: RoundEvent[]) {
+    const s = this.state;
+    s.score += points;
+    const mood = moodFor(s.score);
+    if (mood <= s.mood) return;
+    s.mood = mood;
+    events.push({ kind: 'mood', mood });
+    if (mood < BOSS) return;
+    // The score only grows, so this happens once.
+    this.length += ROUND.bossSeconds;
+    s.left += ROUND.bossSeconds;
+    const standing = s.trophies.filter((t) => t.phase === 'standing');
+    const choices = standing.length ? standing : s.trophies;
+    choices[Math.floor(this.random() * choices.length)]!.gold = true;
+    this.bossMustRise = true;
+  }
+
+  private moveTrophies(dt: number, events: RoundEvent[]) {
+    for (const t of this.state.trophies) {
+      if (t.phase === 'standing') continue;
+      t.time += dt;
+      if (t.phase === 'falling') {
+        const fall = this.falls.get(t.id)!;
+        const share = t.time / fall.seconds;
+        t.y = TROPHY_Y + dropCurve(Math.min(share, 1)) * (FLOOR_Y - TROPHY_Y);
+        t.angle = fall.turn * share * 2.2;
+        for (const point of fall.trail) point.age += dt;
+        fall.trail = [{ x: t.x, y: t.y, age: 0 }, ...fall.trail.filter((p) => p.age <= CLICK.trailSeconds + 1e-9)];
+        if (share >= 1) this.drop(t, events);
+      } else if (t.phase === 'back' && t.time >= ROUND.backSeconds) this.stand(t);
+      else if (t.phase === 'broken' && t.time >= ROUND.brokenSeconds) this.stand(t);
+    }
+  }
+
+  private drop(t: Trophy, events: RoundEvent[]) {
+    this.falls.delete(t.id);
+    t.phase = 'broken';
+    t.time = 0;
+    t.angle = 0;
+    t.drops++;
+    this.state.dropped++;
+    this.state.streak = 0;
+    events.push({ kind: 'drop', id: t.id });
+  }
+
+  private stand(t: Trophy) {
+    t.phase = 'standing';
+    t.time = 0;
+    t.y = TROPHY_Y;
+  }
+
+  private moveExtras(dt: number, events: RoundEvent[]) {
+    const s = this.state;
+    if (s.mouse) {
+      s.mouse.time += dt;
+      const share = s.mouse.time / ROUND.mouseSeconds;
+      s.mouse.y = SHELF_Y - 10 + dropCurve(Math.min(share, 1)) * (FLOOR_Y - SHELF_Y + 10);
+      if (share >= 1) s.mouse = null;
+    }
+    const { clock } = s;
+    if (clock.phase === 'ticking') return;
+    clock.time += dt;
+    if (clock.phase === 'falling') {
+      const share = clock.time / ROUND.clockSeconds;
+      clock.y = CLOCK_AT.y + dropCurve(Math.min(share, 1)) * (HEIGHT - 26 - CLOCK_AT.y);
+      if (share < 1) return;
+      s.clock = { phase: 'gone', ...CLOCK_AT, time: 0 };
+      events.push({ kind: 'clockLanded' });
+    } else if (clock.time >= ROUND.clockHiddenSeconds) s.clock = { phase: 'ticking', ...CLOCK_AT, time: 0 };
+  }
+
+  private moveCat(dt: number, events: RoundEvent[]) {
+    const { cat } = this.state;
+    let rest = dt;
+    for (;;) {
+      const beat = this.beats[0]!;
+      const used = Math.min(rest, beat.seconds - cat.time);
+      cat.time += used;
+      rest -= used;
+      if (beat.to !== undefined) cat.x = this.beatFrom + (beat.to - this.beatFrom) * Math.min(1, cat.time / beat.seconds);
+      for (const cues = beat.cues ?? []; this.cuesDone < cues.length && cues[this.cuesDone]!.at <= cat.time + 1e-9; this.cuesDone++) {
+        this.act(cues[this.cuesDone]!, events);
+      }
+      if (cat.time < beat.seconds - 1e-9) return;
+      if (beat.to !== undefined) cat.x = beat.to;
+      this.beats.shift();
+      if (!this.beats.length) this.startTrick(events);
+      this.beatFrom = cat.x;
+      this.cuesDone = 0;
+      cat.clip = this.beats[0]!.clip;
+      cat.time = 0;
+      cat.beat++;
+    }
+  }
+
+  private startTrick(events: RoundEvent[]) {
+    const s = this.state;
+    const gold = s.trophies.find((t) => t.gold)?.id ?? null;
+    const trick = nextTrick(s.mood, this.lastTrick, this.random);
+    this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), gold, mood: s.mood, first: this.tricks === 0 }, this.random);
+    if (this.bossMustRise) this.beats.unshift({ clip: 'boss_rise', seconds: LENGTH.boss_rise });
+    this.bossMustRise = false;
+    this.lastTrick = trick;
+    this.falseInTrick = false;
+    this.tricks++;
+    events.push({ kind: 'trick', trick });
+  }
+
+  private act(cue: Cue, events: RoundEvent[]) {
+    const s = this.state;
+    if (cue.kind === 'fall') {
+      const t = s.trophies[cue.slot]!;
+      if (t.phase !== 'standing') return;
+      t.phase = 'falling';
+      t.time = 0;
+      this.falls.set(t.id, { seconds: MOODS[s.mood]!.fallSeconds, turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
+      events.push({ kind: 'fall', id: t.id });
+    } else if (cue.kind === 'bluff') {
+      if (this.falseInTrick || this.held.length) return;
+      s.bluffsResisted++;
+      events.push({ kind: 'bluff' });
+    } else if (cue.kind === 'mouse') {
+      if (s.mouse) return;
+      s.mouse = { x: s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20), y: SHELF_Y - 10, time: 0 };
+      events.push({ kind: 'mouse' });
+    } else if (s.clock.phase === 'ticking') {
+      s.clock = { phase: 'falling', ...CLOCK_AT, time: 0 };
+      events.push({ kind: 'clockFell' });
+    }
+  }
+
+  private settleHeldClicks(dt: number, events: RoundEvent[]) {
+    const s = this.state;
+    this.held = this.held.filter((held) => {
+      held.seconds += dt;
+      const verdict = settleFalse(held.seconds, s.trophies[held.id]!.phase === 'falling');
+      if (verdict === 'false') {
+        s.streak = 0;
+        s.falseClicks++;
+        this.falseInTrick = true;
+        events.push({ kind: 'false', id: held.id });
+      }
+      return verdict === 'wait';
+    });
+  }
+}

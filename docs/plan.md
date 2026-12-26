@@ -63,17 +63,18 @@ Each of these has a test in the task named beside it.
 - `makeRandom(seed: number): () => number`
 - `nextTrick(mood: number, last: Trick | null, random: () => number): Trick`, where `Trick` is `'push' | 'tap' | 'stare' | 'double' | 'tail' | 'nap' | 'gift' | 'clock' | 'zoomies'`.
 - `class Round { constructor(seed: number); step(seconds: number): RoundEvent[]; click(x: number, y: number): RoundEvent[]; readonly state: RoundState }`. `step` treats anything over 0.05 seconds as 0.05.
-- `RoundEvent` has a `kind`: `trick`, `fall`, `save`, `drop`, `false`, `mood`, `clockFell`, `end`.
+- `planTrick(trick, shelf, random): Beat[]` turns a trick into cat clips with exact cue times.
+- `RoundEvent` has a `kind`: `trick`, `fall`, `save`, `drop`, `false`, `bluff`, `mood`, `mouse`, `clockFell`, `clockLanded`, `bonus`, `end`.
 
-- [ ] Failing tests: the same seed and clicks give the same events. Curious only ever pushes. With no clicks the round ends at 45 seconds. Reaching 6,000 adds 15 seconds only once. `step(10)` moves time by 0.05. A false click keeps the score and sets the streak to 0.
-- [ ] Write the code, run `npm test`, commit.
+- [x] Failing tests: the same seed and clicks give the same events. Curious only ever pushes. With no clicks the round ends at 45 seconds. Reaching 6,000 adds 15 seconds only once. `step(10)` moves time by 0.05. A false click keeps the score and sets the streak to 0.
+- [x] Write the code, run `npm test`, commit.
 
 ### 4. Play it
 
 `src/scenes/PlayScene.ts`, `src/scenes/RoomScene.ts`
 
 - [ ] If the art cannot load, say so in plain words and offer a retry.
-- [ ] Click to start, run a `Round`, and play the matching cat and trophy clips. Start a fall on the `trophy_leaves_shelf` frame with `onTrophyLeaves`.
+- [ ] Click to start, run a `Round`, and play the matching cat and trophy clips. The round decides when a trophy falls. Its times match the `trophy_leaves_shelf` frames, and a test checks that.
 - [ ] Add the score, mood, timer, false-click huff and short prompts. Return to the nap 14 seconds after the end.
 - [ ] Play three rounds in a row, one of them without touching the mouse. **Show it to three people before adding anything else.**
 
