@@ -1,29 +1,26 @@
 import type Phaser from 'phaser';
+import { isFull } from '../fullscreen';
 import { keyAction } from '../game/keys';
+import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
-import type { SoundScene } from './SoundScene';
 
-function toggleFullscreen() {
-  // A browser may refuse. The game carries on in its window.
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  else document.documentElement.requestFullscreen?.().catch(() => {});
-}
-
-/** One listener for every shortcut. The mouse can do all of this too, except full screen, which is F11. */
+/** One listener for every shortcut. The mouse can do all of this too. */
 export function listenForKeys(game: Phaser.Game) {
   window.addEventListener('keydown', (event) => {
-    // The sound scene starts last, so by then everything is ready.
-    if (!game.scene.isActive('sound')) return;
+    // The menu scene starts last, so by then everything is ready.
+    if (!game.scene.isActive('menu')) return;
     const play = game.scene.getScene<PlayScene>('play');
-    const sound = game.scene.getScene<SoundScene>('sound');
+    const menu = game.scene.getScene<MenuScene>('menu');
     const asking = !!document.querySelector('#staff, #problem');
-    const action = keyAction(event, asking, sound.isOpen);
+    const action = keyAction(event, { asking, menu: menu.isOpen, full: isFull(), leaving: menu.isLeaving });
     if (!action) return;
     event.preventDefault();
     if (action === 'go') play.go();
     else if (action === 'clear') play.askStaff();
-    else if (action === 'mute') sound.toggleMute();
-    else if (action === 'close') sound.close();
-    else toggleFullscreen();
+    else if (action === 'mute') menu.toggleMute();
+    else if (action === 'back') menu.back();
+    else if (action === 'askToLeave') menu.askToLeave('PRESS ESC AGAIN');
+    else if (action === 'leave') menu.leave();
+    else menu.toggleFull('PRESS F AGAIN');
   });
 }

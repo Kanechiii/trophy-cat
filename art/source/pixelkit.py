@@ -14,6 +14,7 @@ PALETTE = {
     "pink": "#ff9db0", "rose": "#d9627f",
     "gold_lt": "#fff1a8", "gold": "#ffd23f", "gold_dk": "#d98a16",
     "tape": "#f0dfae", "tape_dk": "#c9ad6a",
+    "red": "#e5394e", "red_dk": "#a82238",
 }
 NAMES = list(PALETTE)
 C = {n: i + 1 for i, n in enumerate(NAMES)}  # 0 is transparent
