@@ -1,7 +1,10 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
 import { FINALE_SIGN, signFor } from '../art/signs';
+<<<<<<< HEAD
 import { BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
+=======
+>>>>>>> origin/main
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { clockFace } from '../game/clockface';
@@ -572,6 +575,7 @@ export class PlayScene extends Phaser.Scene {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
         this.announce(signFor(e.mood));
+<<<<<<< HEAD
         this.room.toughen(e.mood);
         if (e.mood === BOSS_MOOD) this.quake();
       } else if (e.kind === 'finale' && this.mode === 'round') {
@@ -579,6 +583,10 @@ export class PlayScene extends Phaser.Scene {
         this.room.toughen(state.mood, true);
         this.quake();
       } else if (e.kind === 'end') return this.finish();
+=======
+      } else if (e.kind === 'finale' && this.mode === 'round') this.announce(FINALE_SIGN);
+      else if (e.kind === 'end') return this.finish();
+>>>>>>> origin/main
     }
   }
 
