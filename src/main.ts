@@ -7,6 +7,7 @@ import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
 import { setView } from './scenes/view';
 import { gameSound, speaker, startSound } from './sound';
+import { watchForFreeze } from './watch';
 
 const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 const first = fit();
@@ -29,6 +30,7 @@ const game = new Phaser.Game({
 });
 
 window.addEventListener('resize', () => setView(game, fit()));
+watchForFreeze(() => game.loop);
 listenForKeys(game);
 startSound();
 
