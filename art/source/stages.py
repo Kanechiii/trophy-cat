@@ -174,10 +174,6 @@ def rooftop_back(k):
     town = move(base.px, {3: {"rose": "slate", "navy": "coal", "blue_dk": "slate", "sky": "gold_lt"}, 4: {"rose": "slate", "navy": "ink", "blue_dk": "coal", "sky": "pink"}, 5: {"rose": "red_dk", "navy": "ink", "blue_dk": "coal", "sky": "red"}}[k])
     town[town == C["gold_lt"]] = C["frost"]
     cv.px[city] = town[city]
-    if k == 5:                                                          # its own tower now
-        rect(cv, 86, 70, 46, 80, "ink"), paint(cv, np.minimum(polygon(cv.x, cv.y, [(86, 72), (89, 52), (104, 70)]), polygon(cv.x, cv.y, [(132, 72), (129, 52), (114, 70)])) < 0, "ink")
-        for x in (99, 119):
-            paint(cv, ellipse(cv.x, cv.y, x, 86, 6, 3.4) < 0, "red"), rect(cv, x - 1, 83, 2, 6, "ink")
     return cv
 
 

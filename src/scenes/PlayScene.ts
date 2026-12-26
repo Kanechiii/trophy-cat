@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
 import { FINALE_SIGN, signFor } from '../art/signs';
-import { BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
+import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { clockFace } from '../game/clockface';
@@ -37,7 +37,8 @@ const RUN_CLIP_SPEED = 140;
 const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
-const DEPTH = { cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
+const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -64,6 +65,8 @@ export class PlayScene extends Phaser.Scene {
   private round = new Round(1);
   private cat!: Phaser.GameObjects.Sprite;
   private eyes!: Phaser.GameObjects.Sprite;
+  /** Burns around Boss Cat. */
+  private aura!: Phaser.GameObjects.Sprite;
   private dark!: Phaser.GameObjects.Rectangle;
   private darkness = 0;
   private trophies: Phaser.GameObjects.Sprite[] = [];
@@ -108,6 +111,7 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     this.cat = this.add.sprite(SLOTS[3]!, SHELF_Y, 'cat_moods').setDepth(DEPTH.cat);
+    this.aura = this.add.sprite(0, SHELF_Y, AURA).setDepth(DEPTH.aura).setVisible(false);
     this.eyes = this.add.sprite(0, SHELF_Y, 'cat_moods_eyes').setDepth(DEPTH.eyes).setAlpha(0);
     this.dark = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x04121c).setOrigin(0).setDepth(DEPTH.dark).setAlpha(0);
     this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, PLAIN_TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
@@ -331,6 +335,7 @@ export class PlayScene extends Phaser.Scene {
     this.clock.setVisible(false).setScale(1);
     this.digits.forEach((digit) => digit.setVisible(false));
     this.pointer.setVisible(false);
+    this.aura.setVisible(false);
   }
 
   private finish() {
@@ -473,6 +478,9 @@ export class PlayScene extends Phaser.Scene {
     this.cat.anims.timeScale = running ? Phaser.Math.Clamp(speed / RUN_CLIP_SPEED, 0.5, 2.5) : 1;
     this.lastCatX = cat.x;
     this.cat.x = Math.round(cat.x);
+    this.aura.setVisible(this.boss).setPosition(this.cat.x, this.cat.y);
+    const burning = `${AURA}/${bossAura(cat.clip, this.round.state.finale)}`;
+    if (this.boss && this.aura.anims.getName() !== burning) this.aura.play(burning);
     this.eyes.x = this.cat.x;
     this.eyes.setTexture(`${this.cat.texture.key}_eyes`, this.cat.frame.name);
   }
@@ -577,14 +585,14 @@ export class PlayScene extends Phaser.Scene {
       } else if (e.kind === 'finale' && this.mode === 'round') {
         this.announce(FINALE_SIGN);
         this.room.toughen(state.mood, true);
-        this.quake();
+        this.quake(AFTERSHOCK);
       } else if (e.kind === 'end') return this.finish();
     }
   }
 
-  /** The boss lands: a short, small shake of everything but the buttons. */
-  private quake() {
-    for (const scene of [this, this.room]) scene.cameras.main.shake(QUAKE.milliseconds, QUAKE.share);
+  /** The boss lands, or the place falls apart: a short, small shake of everything but the buttons. */
+  private quake({ milliseconds, share } = QUAKE) {
+    for (const scene of [this, this.room]) scene.cameras.main.shake(milliseconds, share);
   }
 
   private effect(clip: string, x: number, y: number, seconds?: number) {
