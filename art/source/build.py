@@ -349,6 +349,8 @@ def job(which):
             plain = np.array(Image.open(OUT / f"{name[:-3]}.png").convert("RGBA"))[..., 3] > 0
             if "_shelf" not in name and ((cv.px > 0) != plain).any() and "_near" not in name:
                 bad.append(f"{name}: its holes are not those of the plain picture")
+            if name.startswith(("place_rooftop_back", "place_arena_back")) and (cv.px[:20] != cv.px[0, 0]).any():
+                bad.append(f"{name}: its top rows repeat upwards, so they must be plain")
             if name.startswith("place_arena_wall") and (cv.px[6:64, 391:449] != places.PICTURES["place_arena_wall"]().px[6:64, 391:449]).any():
                 bad.append(f"{name}: the board for the Cloud9 logo has changed")
         for name, w, h, cols, clips, loops in stages.sheets():

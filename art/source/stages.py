@@ -166,12 +166,12 @@ def rooftop_back(k):
     cv = Canvas(W, H)
     sky_bands(cv, k)
     if k == 3:
-        stars(cv, 4, 90, 150, 3), moon(cv, 330, 70, 20, "frost", "shade")
+        stars(cv, 22, 90, 130, 3), moon(cv, 330, 70, 20, "frost", "shade")
     if k == 4:
-        clouds(cv, 34, "ink", "slate", 2, 1.4), clouds(cv, 22, "coal", "slate", 8, 1.2)
+        clouds(cv, 38, "ink", "slate", 2, 1.4), clouds(cv, 27, "coal", "slate", 8, 1.2)
         bolt(cv, 120, 44, 64, "frost", 5), bolt(cv, 366, 42, 60, "white", 9), streaks(cv, 220, 6, ("deep", "slate"), 7, .5, 30, 120)
     if k == 5:
-        moon(cv, 418, 72, 34, "pink", "rose"), clouds(cv, 20, "ink", "red_dk", 2, 1.1)
+        moon(cv, 418, 72, 34, "pink", "rose"), clouds(cv, 26, "ink", "red_dk", 2, 1.1)
     town = move(base.px, {3: {"rose": "slate", "navy": "coal", "blue_dk": "slate", "sky": "gold_lt"}, 4: {"rose": "slate", "navy": "ink", "blue_dk": "coal", "sky": "pink"}, 5: {"rose": "red_dk", "navy": "ink", "blue_dk": "coal", "sky": "red"}}[k])
     town[town == C["gold_lt"]] = C["frost"]
     cv.px[city] = town[city]
@@ -288,10 +288,8 @@ def arena(k, teams):
         if k >= 4:                                                      # it takes over the broadcast
             paint(cv, show, "coal" if k == 4 else "red_dk")
             paint(cv, show & (np.floor(cv.y) % 4 == 0), "slate" if k == 4 else "coal")
-            cat_face(cv, 240, 42, 1.4, "ink", "rose" if k == 4 else "red", "rose")
-            for a in (-1, 1):
-                for j in range(3):
-                    paint(cv, (np.abs(np.abs(cv.x - 240 - a * (52 + j * 13)) - (22 - np.abs(cv.y - 39)) * .4 * a * 0 - 0) < 3.4) & (np.abs(cv.y - 39) < 13 - j * 2) & show, "rose" if k == 4 else "red")
+            for a in (-1, 1):                                           # one on each side, as the clock hangs in the middle
+                cat_face(cv, 240 + a * 63, 42, 1.25, "ink", "rose" if k == 4 else "red", "rose")
         board = (np.abs(cv.x - 420) < 29) & (np.abs(cv.y - 35) < 29)    # the Cloud9 logo hangs here: never changed
         cv.px[board] = old[board]
     for x, y, size in [m for m in SLASHES[k] if m[1] > 190]:
