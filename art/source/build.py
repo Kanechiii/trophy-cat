@@ -9,7 +9,7 @@ import cat, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import board, bold, landing, stages
+import arena, aura, board, bold, landing, ruins, stages
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -377,13 +377,26 @@ def job(which):
         for name, cv in stages.pictures():
             save(name, cv.px)
             plain = np.array(Image.open(OUT / f"{name[:-3]}.png").convert("RGBA"))[..., 3] > 0
-            if "_shelf" not in name and ((cv.px > 0) != plain).any() and "_near" not in name:
+            if name.endswith("_m6"):                       # the ruins may open more of a wall, but not where the game repeats it
+                if "_shelf" in name and not (cv.px[0, 31:410] > 0).all():
+                    bad.append(f"{name}: a trophy has nothing to stand on")
+                if "_wall" in name and ((((cv.px > 0) != plain)[:20].any() and "arena" not in name) or ((cv.px > 0) != plain)[254:].any()):
+                    bad.append(f"{name}: broken where it repeats")
+            elif "_shelf" not in name and ((cv.px > 0) != plain).any() and "_near" not in name:
                 bad.append(f"{name}: its holes are not those of the plain picture")
             if name.startswith(("place_rooftop_back", "place_arena_back")) and (cv.px[:20] != cv.px[0, 0]).any():
                 bad.append(f"{name}: its top rows repeat upwards, so they must be plain")
             if name.startswith("place_arena_wall") and (cv.px[6:64, 391:449] != places.PICTURES["place_arena_wall"]().px[6:64, 391:449]).any():
                 bad.append(f"{name}: the board for the Cloud9 logo has changed")
         for name, w, h, cols, clips, loops in stages.sheets():
+            bad += sheet(name, clips, w, h, cols, [0, 0], {"loops": loops, "to_edge": True})
+        return bad
+    if which == "final":
+        (name, w, h, cols, clips, loops, pivot), = aura.sheets()
+        bad = sheet(name, clips, w, h, cols, list(pivot), {"loops": loops, "to_edge": True})
+        for name, w, h, cols, clips in arena.sheets():
+            bad += sheet(name, clips, w, h, cols, [0, 0], {"loops": [k for k in clips if k != "gasp"], "to_edge": True})
+        for name, w, h, cols, clips, loops in ruins.sheets():
             bad += sheet(name, clips, w, h, cols, [0, 0], {"loops": loops, "to_edge": True})
         return bad
     if which == "places":
@@ -412,7 +425,7 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
 CATS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"]
-JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "landing", *signs.SIGNS]
+JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "final", "landing", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:

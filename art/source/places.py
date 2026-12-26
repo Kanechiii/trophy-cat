@@ -532,29 +532,6 @@ def arena_back():
     return cv
 
 
-def crowd(i, n, cheer):
-    """Four rows of fans. Quiet, they sway. In a cheer they jump, wave and hold up light sticks."""
-    cv = Canvas(W, 64)
-    t = TAU * i / n
-    for row, (y, cloth, head) in enumerate(((17, "slate", "navy"), (29, "navy", "slate"), (41, "slate", "blue_dk"), (53, "navy", "blue_dk"))):
-        for k in range(40 if row < 2 else 32):
-            step = W / (40 if row < 2 else 32)
-            x = (k + .5 * (row % 2)) * step + 3
-            own = (k * 7 + row * 11) % 13 / 13 * TAU
-            jump = max(0, math.sin(2 * t + own)) * 4 if cheer else 0
-            sway = .8 * math.sin(t + own * .3 + row)
-            dx, dy = wrap(cv.x, x + sway), cv.y - y + jump
-            if cheer and (k + row) % 3:
-                w = 1.6 * math.sin(2 * t + own)
-                for a in (-1, 1):
-                    paint(cv, capsule(dx, dy, a * 4.2, 6, a * 5 + w, -4, 1.3, 1.2) < 0, cloth)
-                    if (k * 5 + row * 3) % 7 == 0 and a > 0:
-                        paint(cv, capsule(dx, dy, 5 + w, -5, 5 + w * 2.2, -10, .8, .8) < 0, "pink" if k % 2 else "sky")
-            paint(cv, (np.abs(dx) < 5 - np.maximum(0, 7 - dy) * .8) & (dy > 3.4) & (dy < 14), cloth)
-            paint(cv, np.hypot(dx, dy) < 3.7, head)
-    return cv
-
-
 def screen(cv, cx, cy, hw, hh):
     d = rounded(cv, cx, cy, hw, hh, 4)
     paint(cv, d < 3.2, "ink"), paint(cv, d < 2.2, "deep"), paint(cv, (d < 2.2) & (cv.y < cy - hh), "shade"), paint(cv, d < .4, "ink")
@@ -587,56 +564,25 @@ def arena_stage(teams):
         paint(cv, rounded(cv, 420, 35, 24, 24, 4) < -.6, "coal")
         for x in (150, 330):
             rect(cv, x - 1, 0, 3, 12, "ink"), rect(cv, x, 0, 1, 12, "deep")
+        for x in (124, 356):                                            # loudspeakers hang on both sides
+            rect(cv, x + 5, 0, 2, 12, "ink")
+            for k in range(5):
+                y, left = 11 + k * 8, x + (k if x < 240 else -k) // 2
+                rect(cv, left, y, 13, 8, "ink"), rect(cv, left + 1, y + 1, 11, 6, "slate"), rect(cv, left + 1, y + 1, 11, 1, "deep")
+                rect(cv, left + 3, y + 3, 3, 3, "ink"), rect(cv, left + 7, y + 3, 3, 3, "ink")
     rect(cv, 0, 184, W, 62, "blue_dk")                                  # stage front
     for x in range(0, W, 60):
         plate(cv, x + 3, 196, 54, 42, "blue_dk", "blue", "navy")
-        rect(cv, x + 10, 230, 40, 2, "blue")
+        rect(cv, x + 10, 230, 40, 2, "blue"), rect(cv, x + 10, 230, 40, 1, "sky")
+        for k in range(3):                                              # arrows of light that point to the desk
+            for j in range(9):
+                rect(cv, x + 21 + k * 7 + min(j, 8 - j), 206 + j * 2, 2, 2, "blue" if (x // 60) % 2 else "navy")
     rect(cv, 0, 184, W, 1, "ink"), rect(cv, 0, 185, W, 5, "slate"), rect(cv, 0, 185, W, 1, "deep"), rect(cv, 0, 190, W, 1, "ink")
     rect(cv, 0, 245, W, 1, "ink"), rect(cv, 0, 246, W, 4, "blue"), rect(cv, 0, 246, W, 1, "sky"), rect(cv, 0, 250, W, 1, "blue_dk"), rect(cv, 0, 251, W, 1, "ink")
     rect(cv, 0, 252, W, 18, "navy")
     for x in range(0, W, 60):
         rect(cv, x, 254, 1, 16, "blue_dk")
     rect(cv, 0, 254, W, 1, "blue_dk"), rect(cv, 0, 262, W, 1, "blue_dk")
-    return cv
-
-
-PLAYERS = [("tape", "coal", 0), ("tape_dk", "ink", 1), ("tape", "tape_dk", 2), ("tape_dk", "rose", 0), ("tape", "navy", 3),
-           ("tape_dk", "coal", 2), ("tape", "white", 0), ("tape", "ink", 1), ("tape_dk", "ink", 3), ("tape", "rose", 2)]
-
-
-def teams(i, n):
-    """Ten players at two long desks, facing us over their monitors. 480 x 64, its bottom row is y 122 in the room."""
-    cv = Canvas(W, 64)
-    t = TAU * i / n
-    for k, (skin, hair, style) in enumerate(PLAYERS):
-        side = k // 5
-        x = 27 + (k % 5) * 38 + side * 274
-        shirt, trim = (("white", "blue") if side == 0 else ("rose", "pink"))
-        y = 24 + .9 * math.sin(t * (1 + k % 2) + k * 1.9)
-        lean = .8 * math.sin(t + k * 2.3)
-        dx, dy = cv.x - x - lean, cv.y - y
-        chair = np.maximum(np.abs(cv.x - x) - 9, np.abs(cv.y - 33) - 13)
-        paint(cv, tidy(chair < 0), "slate"), paint(cv, (chair < 0) & (np.abs(cv.x - x) > 7), "deep")
-        body = np.maximum(ellipse(dx, dy, 0, 17, 9.4, 11), dy - 22)
-        paint(cv, body < 0, shirt), paint(cv, (body < 0) & (np.abs(dx) > 6.4) & (dy < 11), trim)
-        paint(cv, np.hypot(dx, dy) < 6.2, skin)
-        cap = (np.hypot(dx, dy) < 6.8) & (dy < -1.4)
-        paint(cv, cap, hair)
-        if style == 1:                                                  # long hair
-            paint(cv, (np.abs(np.abs(dx) - 6) < 1.8) & (dy > -3) & (dy < 8), hair)
-        elif style == 2:                                                # a bun
-            paint(cv, np.hypot(dx, dy + 8) < 2.9, hair)
-        elif style == 3:                                                # a cap with a peak
-            paint(cv, (np.abs(dx) < 7.6) & (np.abs(dy + 2) < 1), trim)
-        for a in (-1, 1):
-            cv.dot(x + lean + a * 2.4 - .5, y + 1, "ink")
-        paint(cv, (np.abs(np.hypot(dx, dy) - 7.2) < .8) & (dy < 0), "ink")                 # headset
-        paint(cv, (np.abs(np.abs(dx) - 7) < 1.6) & (np.abs(dy - .5) < 2.6), trim)
-        rect(cv, x - 10, 34, 21, 14, "ink"), rect(cv, x - 9, 35, 19, 12, "coal"), rect(cv, x - 9, 35, 19, 1, "slate"), rect(cv, x - 1, 40, 3, 2, trim)
-        rect(cv, x - 2, 48, 5, 3, "ink")
-    for x0, light in ((4, "sky"), (278, "pink")):
-        rect(cv, x0, 50, 198, 14, "ink"), rect(cv, x0 + 1, 51, 196, 3, "deep"), rect(cv, x0 + 1, 51, 196, 1, "shade"), rect(cv, x0 + 1, 54, 196, 9, "slate")
-        rect(cv, x0 + 6, 58, 186, 2, light)
     return cv
 
 
@@ -678,8 +624,6 @@ def living():
     yield "place_aquarium_sea", 64, 32, {k: [swimmer(k, i, 24) for i in n] for k in ("school", "whale", "jelly")}
     yield "place_rooftop_sky", 64, 64, {"balloon": [balloon(i, 24) for i in n], "birds": [low(birds(i, 24)) for i in n], "cloud": [low(pink_cloud())]}
     yield "place_space_sky", 64, 32, {k: [flyer(k, i, 24) for i in n] for k in ("satellite", "rocket", "rock")}
-    yield "place_arena_crowd", W, 64, {"calm": [crowd(i, 24, False) for i in n], "cheer": [crowd(i, 24, True) for i in n]}
-    yield "place_arena_teams", W, 64, {"play": [teams(i, 24) for i in n]}
     for name, draw in TOPS.items():
         yield name, W, 32, {"sway": [draw(i, 24) for i in n]}
 

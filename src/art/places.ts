@@ -7,12 +7,12 @@ type Layers = {
   /** Farthest first. A speed makes the picture slide past, like the view from a train. */
   back: Picture[];
   drifters: Drifter[];
-  /** Fans who sway, and jump when somebody calls `cheer`. */
+  /** Clips: calm, cheer, gasp, tense, finale. */
   crowd?: { sheet: string; y: number };
   wall: string;
   /** Used beside the wall in a wide window, and for the strips above and below, when the wall itself must not repeat. */
   side?: string;
-  /** People in front of the wall. They do not repeat either. */
+  /** People in front of the wall. They do not repeat either. Clips: play, cheer, gasp, tense, finale. */
   people?: Loop;
   top: Loop;
   shelf: string;
@@ -91,7 +91,7 @@ const LAYERS = {
     crowd: { sheet: 'place_arena_crowd', y: 14 },
     wall: 'place_arena_wall',
     side: 'place_arena_side',
-    people: { sheet: 'place_arena_teams', clip: 'play', y: 59, pace: 0.4 },
+    people: { sheet: 'place_arena_teams', clip: 'play', y: 51, pace: 0.5 },
     top: top('arena', 0.2),
     shelf: 'place_arena_shelf',
     light: 0xecf0ff,
@@ -105,19 +105,24 @@ export const layersOf = (place: PlaceId): Layers => LAYERS[place];
 
 /** From evening to night, to a storm, to red alert. The first mood changes nothing. */
 const TINTS = [0xffffff, 0xd8dcf4, 0x9aa8d8, 0xc890b0, 0xe0606c];
+/** Lighter for the arena, so its people keep their faces. */
+const CROWD_TINTS = [0xffffff, 0xe4e8fa, 0xb4bee4, 0xd8b4cc, 0xf09aa0];
+/** The backs that fall apart too. The others are seen through what is left of the wall. */
+const RUINED_BACKS = ['place_rooftop_back'];
 
-/** The same place in the look of a mood, 0 to 4. Every picture has the same size and holes in every look. */
-export function layersAt(place: PlaceId, mood: number): Layers {
+/** The same place in the look of a mood, 0 to 4, and in ruins for the finale. Every picture keeps its size, and the desk its surface. */
+export function layersAt(place: PlaceId, mood: number, finale = false): Layers {
   const plain: Layers = LAYERS[place];
   if (mood <= 0) return plain;
   const look = (name: string) => `${name}_m${mood + 1}`;
+  const wrecked = (name: string) => (finale ? `${name}_m6` : look(name));
   return {
     ...plain,
-    back: plain.back.map(({ name, speed }) => ({ name: look(name), speed })),
-    wall: look(plain.wall),
-    ...(plain.side && { side: look(plain.side) }),
-    shelf: look(plain.shelf),
-    tint: TINTS[mood],
+    back: plain.back.map(({ name, speed }) => ({ name: RUINED_BACKS.includes(name) ? wrecked(name) : look(name), speed })),
+    wall: wrecked(plain.wall),
+    ...(plain.side && { side: wrecked(plain.side) }),
+    shelf: wrecked(plain.shelf),
+    tint: (plain.crowd ? CROWD_TINTS : TINTS)[mood],
   };
 }
 export const lightOf = (place: PlaceId): number => LAYERS[place].light;
