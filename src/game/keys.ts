@@ -1,17 +1,24 @@
 export type KeyPress = { key: string; repeat: boolean; shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean };
-export type KeyAction = 'go' | 'mute' | 'fullscreen' | 'clear' | 'close';
+/** What is on screen when the key is pressed. */
+export type KeyState = {
+  /** A staff question or a problem, which handles its own keys. */
+  asking: boolean;
+  /** The pause menu or the settings. */
+  menu: boolean;
+  full: boolean;
+  /** The game has just asked for a second Esc before it leaves full screen. */
+  leaving: boolean;
+};
+export type KeyAction = 'go' | 'mute' | 'fullscreen' | 'clear' | 'back' | 'askToLeave' | 'leave';
 
-/**
- * The only keys the game listens to. Everything else, and every browser shortcut, is left alone.
- * `asking` means a question or problem is on screen, which handles its own keys.
- */
-export function keyAction(press: KeyPress, asking: boolean, soundOpen: boolean): KeyAction | null {
+/** The only keys the game listens to. Everything else, and every browser shortcut, is left alone. */
+export function keyAction(press: KeyPress, { asking, menu, full, leaving }: KeyState): KeyAction | null {
   const key = press.key.toLowerCase();
-  // A held key must not start round after round.
+  // A held key must not start round after round, and holding Esc is the browser's own way out of full screen.
   if (asking || press.repeat || press.ctrlKey || press.altKey || press.metaKey) return null;
-  if (press.shiftKey) return key === 'c' && !soundOpen ? 'clear' : null;
+  if (press.shiftKey) return key === 'c' && !menu ? 'clear' : null;
   if (key === 'm') return 'mute';
-  if (soundOpen) return key === 'escape' ? 'close' : null;
-  if (key === ' ' || key === 'enter') return 'go';
-  return key === 'f' ? 'fullscreen' : null;
+  if (key === 'escape') return leaving ? 'leave' : menu ? 'back' : full ? 'askToLeave' : null;
+  if (key === 'f') return leaving ? 'leave' : menu ? null : 'fullscreen';
+  return !menu && (key === ' ' || key === 'enter') ? 'go' : null;
 }

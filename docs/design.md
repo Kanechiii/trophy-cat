@@ -36,6 +36,8 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 
 ## Scoring
 
+- The time left is on the clock's face. From 10 seconds down it turns red and beats harder every second.
+- The volume and full screen buttons pause a round and open a menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
 - Toy mouse: 150 x mood. Falling clock: 100 x mood. If the clock lands, the timer is hidden for 5 seconds.
 - A false click ends the streak. It never takes points away.
@@ -55,7 +57,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 
 ## Look
 
-The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. It uses 19 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
+The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. It uses 21 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
 
 ## Not included
 

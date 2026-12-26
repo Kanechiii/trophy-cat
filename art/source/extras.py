@@ -46,14 +46,12 @@ def clock(angle=0.0, hand=0.0, ring=0):
     face = ellipse(u, v, 0, 2, 13, 13) < 0
     cv.px[face] = C["white"]
     cv.px[face & (np.hypot(u + 1.5, v - 0.5) > 12)] = C["shade"]
-    for k in range(12):
-        a = TAU * k / 12
-        r = 10.5
-        tick = np.hypot(u - r * math.sin(a), v - 2 + r * math.cos(a)) < (1.15 if k % 3 == 0 else 0.75)
-        cv.px[tick & face] = C["ink" if k % 3 == 0 else "deep"]
-    for a, l, w in ((TAU * hand / 12, 5.5, 1.1), (TAU * hand, 8.5, 0.8)):
-        cv.px[capsule(u, v, 0, 2, l * math.sin(a), 2 - l * math.cos(a), w, w * 0.8) < 0] = C["ink"]
-    cv.px[np.hypot(u, v - 2) < 1.6] = C["blue_dk"]
+    # The time left is written on the face by the game, so there are no hands. A dot runs round the rim instead.
+    for k in range(4):
+        a = TAU * k / 4
+        cv.px[(np.hypot(u - 11.5 * math.sin(a), v - 2 + 11.5 * math.cos(a)) < 0.9) & face] = C["deep"]
+    a = TAU * hand
+    cv.px[(np.hypot(u - 11.3 * math.sin(a), v - 2 + 11.3 * math.cos(a)) < 1.7) & face] = C["blue_dk"]
     return cv
 
 
@@ -201,6 +199,43 @@ def sound_button(waves):
     cv.stamp(SPEAKER, 5, 6, key)
     cv.stamp(WAVES[waves], 12, 7, key)
     return cv
+
+
+CORNERS = {
+    "enter": ["###...###", "#.......#", "#.......#", ".........", ".........", ".........", "#.......#", "#.......#", "###...###"],
+    "leave": ["..#...#..", "..#...#..", "###...###", ".........", ".........", ".........", "###...###", "..#...#..", "..#...#.."],
+}
+
+
+def fullscreen_button(which):
+    """The full screen button: corners pointing out to enter, and in to leave."""
+    cv = panel("white", "shade")
+    cv.stamp(CORNERS[which], 7, 6, {"#": "ink"})
+    return cv
+
+
+# ---------- the time on the clock face: 7 x 11, two pixels thick ----------
+DIGITS = [
+    ".#####. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",
+    "...##.. ..###.. .####.. ...##.. ...##.. ...##.. ...##.. ...##.. ...##.. .###### .######",
+    ".#####. ####### ##...## .....## ....### ...###. ..###.. .###... ###.... ####### #######",
+    ".#####. ####### ##...## .....## ..####. ..####. .....## .....## ##...## ####### .#####.",
+    "....##. ...###. ..####. .##.##. ##..##. ##..##. ####### ####### ....##. ....##. ....##.",
+    "####### ####### ##..... ##..... ######. ####### .....## .....## ##...## ####### .#####.",
+    ".#####. ####### ##...## ##..... ######. ####### ##...## ##...## ##...## ####### .#####.",
+    "####### ####### .....## ....##. ....##. ...##.. ...##.. ..##... ..##... ..##... ..##...",
+    ".#####. ####### ##...## ##...## .#####. .#####. ##...## ##...## ##...## ####### .#####.",
+    ".#####. ####### ##...## ##...## ####### .###### .....## .....## ##...## ####### .#####.",
+]
+
+
+def digits(colour):
+    out = []
+    for art in DIGITS:
+        cv = Canvas(9, 13)
+        cv.stamp(art.split(" "), 1, 1, {"#": colour})
+        out.append(cv)
+    return out
 
 
 def cursor(down):

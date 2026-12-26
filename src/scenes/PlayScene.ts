@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
+import { LAST_SECONDS, clockSize } from '../game/countdown';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
 import { MOODS } from '../game/score';
@@ -70,12 +71,11 @@ export class PlayScene extends Phaser.Scene {
   private lastCatX = 0;
   private mouse!: Phaser.GameObjects.Sprite;
   private clock!: Phaser.GameObjects.Sprite;
-  private timer!: Letters;
-  private timerPanel!: Panel;
+  /** The time left, written on the clock's face. */
+  private digits: Phaser.GameObjects.Image[] = [];
   private snore!: Phaser.GameObjects.Sprite;
   private score!: Letters;
   private times!: Letters;
-  private moodName!: Letters;
   private streak!: Letters;
   private streakPanel!: Panel;
   /** One warning for each trophy, shown while it falls. */
@@ -111,21 +111,16 @@ export class PlayScene extends Phaser.Scene {
     const scorePanel = this.panel(62, 22, 104, 24);
     this.score = this.letters(18, 22, '', 'ink').setOrigin(0, 0.5);
     this.times = this.letters(108, 22, '', 'ink').setOrigin(1, 0.5);
-    const moodPanel = this.panel(WIDTH - 62, 22, 104, 24);
-    this.moodName = this.letters(WIDTH - 62, 22, '', 'ink');
     this.streakPanel = this.panel(62, 46, 104, 22);
     this.streak = this.letters(62, 46, '', 'ink');
-    this.timerPanel = this.panel(CLOCK_AT.x + 42, CLOCK_AT.y, 36, 24);
-    this.timer = this.letters(CLOCK_AT.x + 42, CLOCK_AT.y, '', 'ink');
-    this.hud = [scorePanel, this.timerPanel, this.score, this.times, moodPanel, this.moodName, this.streakPanel, this.streak, this.timer, this.clock];
+    this.digits = [0, 1].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
+    this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
     const left = [scorePanel, this.score, this.times, this.streakPanel, this.streak].map((item) => ({ item, x: item.x, y: item.y }));
-    const right = [moodPanel, this.moodName].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
       for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
-      for (const { item, x, y } of right) item.setPosition(x + view.right - WIDTH, y + view.top);
     });
     this.nap();
   }
@@ -177,6 +172,20 @@ export class PlayScene extends Phaser.Scene {
   /** The keyboard's click. It starts a round or moves on, and does nothing during play. */
   go() {
     if (this.mode !== 'round') this.safely(() => this.press(WIDTH / 2, HEIGHT / 2));
+  }
+
+  get playing() {
+    return this.mode === 'round';
+  }
+
+  /** A fresh round with the same trophies. */
+  restart() {
+    this.safely(() => this.begin());
+  }
+
+  /** Back to the sleeping cat. The round leaves no result. */
+  quit() {
+    this.safely(() => this.nap());
   }
 
   /** Asks staff before clearing the shelf. Never during a round or a result. */
@@ -243,6 +252,7 @@ export class PlayScene extends Phaser.Scene {
     this.mode = mode;
     this.modeTime = 0;
     this.round = new Round(Date.now(), mood);
+    this.gold = null;
     this.tidy();
     this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
@@ -263,7 +273,8 @@ export class PlayScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setVisible(false));
     this.warnings.forEach(({ box }) => box.setVisible(false));
     this.mouse.setVisible(false);
-    this.clock.setVisible(false);
+    this.clock.setVisible(false).setScale(1);
+    this.digits.forEach((digit) => digit.setVisible(false));
     this.pointer.setVisible(false);
   }
 
@@ -372,26 +383,44 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'round') gameSound.frame(state, this.kindOf);
     state.trophies.forEach((t) => this.drawTrophy(t));
 
-    const { mouse, clock } = state;
+    const { mouse } = state;
     this.mouse.setVisible(!!mouse);
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
 
-    this.clock.setVisible(clock.phase !== 'gone').setPosition(clock.x, Math.round(clock.y));
     const playing = this.mode === 'round';
-    this.timerPanel.setVisible(playing && clock.phase === 'ticking');
-    this.timer.setVisible(playing && clock.phase === 'ticking').setText(String(Math.ceil(state.left)));
-    if (clock.phase === 'falling') this.clock.stop().setFrame(tumbleFrame(clock.time * 2));
-    else this.clock.play(state.left <= 10 ? 'clock/ring' : 'clock/tick', true);
+    this.drawClock();
 
     this.score.setText(state.score.toLocaleString('en-US'));
     this.times.setText(`X${MOODS[state.mood]!.points}`);
-    this.moodName.setText(MOODS[state.mood]!.name.toUpperCase());
     this.streakPanel.setVisible(playing && state.streak > 2);
     this.streak.setText(state.streak > 2 ? `${state.streak} IN A ROW` : '');
 
     // The lights go down slowly and never flash.
     const lightsOut = state.mood === 2 ? state.time % 9 > 5.5 : state.mood > 2 && state.time % 13 > 10;
     this.setDarkness(Phaser.Math.Clamp(this.darkness + (lightsOut ? seconds : -seconds), 0, DARKEST));
+  }
+
+  /** The clock with the time inside it. In the last seconds it rings, turns red and beats harder and harder. */
+  private drawClock() {
+    const { clock, left } = this.round.state;
+    const ticking = clock.phase === 'ticking';
+    const last = ticking && left <= LAST_SECONDS && this.mode === 'round';
+    const size = last ? clockSize(left) : 1;
+    // It grows downwards, so the bells stay on the screen.
+    const y = Math.round(clock.y + 20 * (size - 1));
+    this.clock.setVisible(clock.phase !== 'gone').setPosition(clock.x, y).setScale(size);
+    if (last) this.clock.play('clock/ring', true);
+    // The dot on the rim goes round once a second.
+    else this.clock.stop().setFrame(ticking ? `tick_${Math.floor((Math.ceil(left) - left) * 12) % 12}` : tumbleFrame(clock.time * 2));
+
+    const text = String(Math.ceil(left));
+    this.digits.forEach((digit, i) => {
+      const shown = ticking && this.mode === 'round' && i < text.length;
+      digit.setVisible(shown);
+      if (!shown) return;
+      // Two pixels below the middle of the picture is the middle of the face.
+      digit.setFrame(`${last ? 'red' : 'ink'}_${text[i]}`).setScale(size).setPosition(clock.x + (i - (text.length - 1) / 2) * 8 * size, y + 2 * size);
+    });
   }
 
   private drawCat(seconds: number) {
@@ -498,7 +527,7 @@ export class PlayScene extends Phaser.Scene {
       else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
-        this.say(`${MOODS[e.mood]!.name.toUpperCase()}  X${MOODS[e.mood]!.points}`, MOOD_LINES[e.mood], 2);
+        this.announce(`${MOODS[e.mood]!.name.toUpperCase()} X${MOODS[e.mood]!.points}`, MOOD_LINES[e.mood]!);
       } else if (e.kind === 'end') return this.finish();
     }
   }
@@ -521,12 +550,29 @@ export class PlayScene extends Phaser.Scene {
     this.clearPrompt();
     const parts: Phaser.GameObjects.GameObject[] = [this.panel(0, 0, 310, second ? 42 : 28), this.letters(0, second ? -7 : 0, first, 'ink')];
     if (second) parts.push(this.letters(0, 8, second, 'ink'));
-    const prompt = this.add.container(WIDTH / 2, 226, parts).setDepth(DEPTH.message);
+    this.showPrompt(parts, seconds);
+  }
+
+  /** The cat has become harder. A big sign pops up, stays a moment and goes. */
+  private announce(title: string, line: string) {
+    this.clearPrompt();
+    this.showPrompt([this.panel(0, 0, 310, 54, 'dark'), this.letters(0, -9, title, 'white').setScale(2), this.letters(0, 13, line, 'white')], 2.2, 0.3);
+  }
+
+  private showPrompt(parts: Phaser.GameObjects.GameObject[], seconds?: number, from = 0.85) {
+    const prompt = this.add.container(WIDTH / 2, 226, parts).setDepth(DEPTH.message).setScale(from).setAlpha(0);
     this.prompt = prompt;
-    if (seconds) this.time.delayedCall(seconds * 1000, () => this.prompt === prompt && this.clearPrompt());
+    this.tweens.add({ targets: prompt, alpha: 1, duration: 100 });
+    this.tweens.add({ targets: prompt, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    if (!seconds) return;
+    this.time.delayedCall(seconds * 1000, () => {
+      if (this.prompt !== prompt) return;
+      this.tweens.add({ targets: prompt, scale: from, alpha: 0, duration: 160, ease: 'Cubic.easeIn', onComplete: () => this.prompt === prompt && this.clearPrompt() });
+    });
   }
 
   private clearPrompt() {
+    if (this.prompt) this.tweens.killTweensOf(this.prompt);
     this.prompt?.destroy();
     this.prompt = null;
   }

@@ -31,7 +31,7 @@ export class RoomScene extends Phaser.Scene {
     this.add.image(20, SHELF_Y - 1, 'room_3_shelf').setOrigin(0).setDepth(5);
     followView(this, (view) => this.fill(view));
     this.scene.launch('play');
-    this.scene.launch('sound');
+    this.scene.launch('menu');
   }
 
   /** Adds copies of the room until both sides of the window are covered. */

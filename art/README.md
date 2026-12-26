@@ -15,10 +15,12 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `trophy_..._worn1` to `_worn4` | the same nine trophies with plasters after being dropped. See Dropped trophies |
 | `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
 | `toy_mouse` | still, wiggle, tumble |
-| `clock` | tick, ring, tumble. The timer the cat can push off |
+| `clock` | tick, ring, tumble. The timer the cat can push off. The game writes the time on its face |
+| `digits` | ink, red. Numbers 0 to 9 for the clock's face |
+| `fullscreen` | enter, leave. The full screen button |
 | `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
-| `panels` | white, blue, dark. Nine-slice, 8 pixel border |
+| `panels` | white, blue, dark, red. Nine-slice, 8 pixel border |
 | `sound` | on, off. The volume button |
 | `cursor` | up, down. The hot spot is the middle |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
@@ -83,7 +85,7 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 
 ## Style lock
 
-One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 19 colours, all in `source/pixelkit.py`; gold is reserved for points and the Boss Cat trophy.
+One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 21 colours, all in `source/pixelkit.py`; red is for the exit button and the last ten seconds; gold is reserved for points and the Boss Cat trophy.
 
 `python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big.
 

@@ -46,9 +46,11 @@ The mouse plays the whole game. These keys are extras.
 | --- | --- |
 | Space or Enter | Starts a round, or moves on from the result. Does nothing during a round |
 | M | Sound off, or back to the volume it had |
-| F | Full screen on or off |
-| Esc | Closes the sound panel |
+| F | Full screen on. Press it twice to leave |
+| Esc | Goes back one step in a menu. In full screen, press it twice to leave |
 | Shift + C | Staff: asks before clearing Today's Shelf. Only between rounds |
+
+The first Esc or F in full screen shows a question for three seconds, and a second press leaves. This works in Chrome and Edge, and should work in Firefox 151 and Safari 26.4 or newer. In any other browser the first Esc leaves at once, and the round pauses by itself. Holding Esc always leaves, in every browser.
 
 ## Without Wi-Fi
 

@@ -1,0 +1,404 @@
+import * as Phaser from 'phaser';
+import { enterFull, isFull, leaveFull } from '../fullscreen';
+import { HEIGHT, WIDTH, type View } from '../game/screen';
+import { speaker } from '../sound';
+import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
+import type { PlayScene } from './PlayScene';
+import { followView } from './view';
+
+/** How far the buttons sit from the corner of the window, and from each other. */
+const CORNER = 18;
+const BESIDE = 28;
+const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
+const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
+const CELL = { width: 12, height: 14, gap: 13 };
+const CELLS_X = -38;
+const rowY = (row: number) => -44 + row * 22;
+/** Settings left open close by themselves, and a paused round nobody comes back to ends, so the next player is never stuck. */
+const CLOSE_SECONDS = 12;
+const LEFT_ALONE_SECONDS = 45;
+/** The second press has to come this soon. */
+const LEAVE_SECONDS = 3;
+/** Each number of the 3, 2, 1 before a paused round goes on. */
+const COUNT_SECONDS = 0.55;
+const SHADE = 0.6;
+const INK = 0x04121c;
+const BLUE = 0x00aeef;
+const EMPTY = 0xcdf1fd;
+
+type Page = 'pause' | 'settings';
+type Colour = 'white' | 'blue' | 'red';
+type Button = { box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText };
+
+/** The corner buttons, the pause menu, the settings and the full screen question. It sits on top of the game. */
+export class MenuScene extends Phaser.Scene {
+  private page: Page | null = null;
+  /** True from the moment a round stops until it goes on or ends. */
+  private paused = false;
+  private view!: View;
+  private volume!: Phaser.GameObjects.Image;
+  private screen!: Phaser.GameObjects.Image;
+  private cover!: Phaser.GameObjects.Rectangle;
+  private pages!: Record<Page, Phaser.GameObjects.Container>;
+  private cells = {} as Record<VolumeName, Phaser.GameObjects.Rectangle[]>;
+  private numbers = {} as Record<VolumeName, Phaser.GameObjects.BitmapText>;
+  private note!: Phaser.GameObjects.BitmapText;
+  private fullButton!: Button;
+  private doneButton!: Button;
+  private question: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
+  private count: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
+  private pressed: Phaser.GameObjects.GameObject | null = null;
+  private dragging: VolumeName | null = null;
+  private idle = 0;
+  /** What the M key goes back to. */
+  private loud = DEFAULT_VOLUMES.master;
+
+  constructor() {
+    super('menu');
+  }
+
+  create() {
+    // Covers the whole window, so no click reaches the game underneath.
+    this.cover = this.add.rectangle(0, 0, WIDTH, HEIGHT, INK).setOrigin(0).setAlpha(0).setVisible(false).setInteractive();
+    this.cover.on(Phaser.Input.Events.POINTER_DOWN, () => this.page === 'settings' && !this.paused && this.close());
+    this.pages = { pause: this.pausePage(), settings: this.settingsPage() };
+
+    this.volume = this.cornerButton('sound', 'on_0', () => this.pressVolume());
+    this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
+
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
+      this.idle = 0;
+      if (this.dragging && p.isDown) this.slide(this.dragging, p.worldX);
+    });
+    // A press that ends somewhere else changes nothing.
+    const release = () => { this.dragging = null; this.pressed = null; };
+    this.input.on(Phaser.Input.Events.POINTER_UP, release);
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, release);
+
+    const fullChanged = () => this.fullChanged();
+    document.addEventListener('fullscreenchange', fullChanged);
+    this.events.once('shutdown', () => document.removeEventListener('fullscreenchange', fullChanged));
+
+    followView(this, (view) => {
+      this.view = view;
+      this.volume.setPosition(view.right - CORNER, view.bottom - CORNER);
+      this.screen.setPosition(view.right - CORNER - BESIDE, view.bottom - CORNER);
+      this.cover.setPosition(view.left, view.top).setSize(view.width, view.height);
+      this.question?.box.setPosition(MIDDLE.x, view.top + 26);
+    });
+    this.draw();
+  }
+
+  override update(_time: number, delta: number) {
+    if (!this.page) return;
+    this.idle += Math.min(delta / 1000, 0.1);
+    if (this.paused && this.idle >= LEFT_ALONE_SECONDS) this.exit();
+    else if (!this.paused && this.idle >= CLOSE_SECONDS) this.close();
+  }
+
+  get isOpen() {
+    return !!this.page || !!this.count;
+  }
+
+  get isLeaving() {
+    return !!this.question;
+  }
+
+  // ---- pausing ----
+
+  private get play() {
+    return this.scene.get<PlayScene>('play');
+  }
+
+  /** Stops a round and shows the menu. Does nothing when no round is being played. */
+  private pause() {
+    if (!this.play.playing || this.page) return;
+    this.stopCount();
+    this.paused = true;
+    this.scene.pause('play');
+    this.open('pause');
+  }
+
+  /** The round goes on after 3, 2, 1, shown below the shelf, so nobody loses a trophy while finding the mouse again. */
+  private resume() {
+    this.hidePage();
+    this.tweens.add({ targets: this.cover, alpha: 0.15, duration: 160 });
+    const text = this.letters(1, -1, '3', 'ink').setScale(4);
+    const box = this.add.container(MIDDLE.x, MIDDLE.y + 80, [this.panel(0, 0, 60, 60, 'white'), text]);
+    const beat = (left: number) => {
+      text.setText(String(left));
+      box.setScale(1.35);
+      this.tweens.add({ targets: box, scale: 1, duration: COUNT_SECONDS * 700, ease: 'Cubic.easeOut' });
+      speaker.play([{ sound: 'tick' }]);
+    };
+    let left = 3;
+    beat(left);
+    const timer = this.time.addEvent({
+      delay: COUNT_SECONDS * 1000, repeat: 2,
+      callback: () => {
+        if (--left > 0) return beat(left);
+        this.stopCount();
+        this.release();
+      },
+    });
+    this.count = { box, timer };
+  }
+
+  private stopCount() {
+    if (!this.count) return;
+    this.count.timer.remove();
+    this.tweens.killTweensOf(this.count.box);
+    this.count.box.destroy();
+    this.count = null;
+  }
+
+  /** Lets the game move again. */
+  private release() {
+    this.paused = false;
+    this.hidePage();
+    this.fadeCover(false);
+    this.scene.resume('play');
+  }
+
+  private restart() {
+    this.play.restart();
+    this.release();
+  }
+
+  /** Ends the round without a result. The cat goes back to sleep. */
+  private exit() {
+    this.play.quit();
+    this.release();
+  }
+
+  // ---- pages ----
+
+  private open(page: Page) {
+    this.hidePage();
+    this.page = page;
+    this.idle = 0;
+    this.fadeCover(true);
+    this.draw();
+    const box = this.pages[page];
+    this.tweens.killTweensOf(box);
+    box.setVisible(true).setAlpha(0).setScale(0.8);
+    this.tweens.add({ targets: box, alpha: 1, duration: 120 });
+    this.tweens.add({ targets: box, scale: 1, duration: 220, ease: 'Back.easeOut' });
+  }
+
+  private hidePage() {
+    if (!this.page) return;
+    const box = this.pages[this.page];
+    this.page = null;
+    this.dragging = null;
+    this.tweens.killTweensOf(box);
+    this.tweens.add({ targets: box, alpha: 0, scale: 0.9, duration: 110, ease: 'Cubic.easeIn', onComplete: () => box.setVisible(false) });
+  }
+
+  /** Closes settings that were opened between rounds. */
+  private close() {
+    this.click();
+    this.release();
+  }
+
+  private fadeCover(shown: boolean) {
+    this.tweens.killTweensOf(this.cover);
+    // Never quite clear while it is up, because a clear shape lets clicks through.
+    if (shown) this.cover.setVisible(true).setAlpha(Math.max(0.01, this.cover.alpha));
+    this.tweens.add({ targets: this.cover, alpha: shown ? SHADE : 0, duration: 160, onComplete: () => this.cover.setVisible(shown) });
+  }
+
+  /** Esc: one step back. */
+  back() {
+    if (this.count) return;
+    if (this.page === 'pause') {
+      this.click();
+      this.resume();
+    } else if (this.paused) {
+      this.click();
+      this.open('pause');
+    } else this.close();
+  }
+
+  private pressVolume() {
+    if (this.page) return this.page === 'settings' ? this.back() : this.open('settings');
+    if (this.play.playing) return this.pause();
+    this.scene.pause('play');
+    this.open('settings');
+  }
+
+  /** Turns everything off, or back to the volume it had. */
+  toggleMute() {
+    const { master } = speaker.volumes.now;
+    if (master) this.loud = master;
+    speaker.setVolume('master', master ? 0 : this.loud);
+    this.idle = 0;
+    this.pop(this.volume);
+    this.draw();
+  }
+
+  // ---- full screen ----
+
+  toggleFull(again: string) {
+    this.pause();
+    if (!isFull()) void enterFull();
+    else if (this.question) this.leave();
+    else this.askToLeave(again);
+  }
+
+  /** Leaving takes a second press, so a stray one never spoils the booth screen. */
+  askToLeave(again: string) {
+    this.pause();
+    this.forgetQuestion();
+    const text = `${again} TO LEAVE FULL SCREEN`;
+    const width = text.length * 6 + 28;
+    const bar = this.add.rectangle(-width / 2 + 8, 11, width - 16, 2, BLUE).setOrigin(0, 0.5);
+    const box = this.add.container(MIDDLE.x, this.view.top - 24, [this.panel(0, 0, width, 34, 'dark'), this.letters(0, -2, text, 'white'), bar]);
+    this.tweens.add({ targets: box, y: this.view.top + 26, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: bar, scaleX: 0, duration: LEAVE_SECONDS * 1000 });
+    this.question = { box, timer: this.time.delayedCall(LEAVE_SECONDS * 1000, () => this.forgetQuestion()) };
+  }
+
+  leave() {
+    this.click();
+    this.forgetQuestion();
+    void leaveFull();
+  }
+
+  private forgetQuestion() {
+    if (!this.question) return;
+    const { box, timer } = this.question;
+    this.question = null;
+    timer.remove();
+    this.tweens.killTweensOf(box);
+    this.tweens.add({ targets: box, y: this.view.top - 24, duration: 140, ease: 'Cubic.easeIn', onComplete: () => box.destroy() });
+  }
+
+  /** Also runs when the browser leaves by itself, so a round never goes on behind somebody's back. */
+  private fullChanged() {
+    if (!isFull()) {
+      this.forgetQuestion();
+      this.pause();
+    }
+    this.pop(this.screen);
+    this.draw();
+  }
+
+  // ---- building ----
+
+  private pausePage() {
+    const buttons: [string, Colour, () => void][] = [
+      ['RESUME', 'blue', () => this.resume()],
+      ['RESTART', 'white', () => this.restart()],
+      ['SETTINGS', 'white', () => this.open('settings')],
+      ['EXIT', 'red', () => this.exit()],
+    ];
+    return this.add.container(MIDDLE.x, MIDDLE.y + 4, [
+      this.panel(0, 0, 176, 186, 'white').setInteractive(),
+      this.letters(0, -72, 'PAUSE', 'ink').setScale(2),
+      ...buttons.map(([label, colour, action], i) => this.button(0, -38 + i * 33, 140, label, colour, action).box),
+    ]).setVisible(false);
+  }
+
+  private settingsPage() {
+    this.note = this.letters(0, -70, 'SETTINGS', 'ink');
+    this.fullButton = this.button(27, 29, 130, '', 'white', () => this.toggleFull('CLICK AGAIN'));
+    this.doneButton = this.button(0, 64, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
+    const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
+      this.panel(0, 0, 264, 176, 'white').setInteractive(), this.note,
+      this.letters(-116, 28, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
+    ]);
+    ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
+    return page.setVisible(false);
+  }
+
+  private addRow(page: Phaser.GameObjects.Container, name: VolumeName, label: string, y: number) {
+    const cell = (i: number, edge: number, colour: number) =>
+      this.add.rectangle(CELLS_X + i * CELL.gap + edge, y - CELL.height / 2 + edge, CELL.width - 2 * edge, CELL.height - 2 * edge, colour).setOrigin(0);
+    const outlines = Array.from({ length: 10 }, (_, i) => cell(i, 0, INK));
+    this.cells[name] = Array.from({ length: 10 }, (_, i) => cell(i, 1, EMPTY));
+    this.numbers[name] = this.letters(112, y, '0', 'ink');
+    // Wider than the cells, so 0 and 10 are easy to reach.
+    const area = this.add.zone(CELLS_X - 12, y - 11, 10 * CELL.gap + 20, 22).setOrigin(0).setInteractive({ useHandCursor: true });
+    area.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
+      this.dragging = name;
+      this.slide(name, p.worldX);
+    });
+    page.add([this.letters(-116, y, label, 'ink').setOrigin(0, 0.5), ...outlines, ...this.cells[name], this.numbers[name], area]);
+  }
+
+  private slide(name: VolumeName, x: number) {
+    this.idle = 0;
+    const level = Phaser.Math.Clamp(Math.ceil((x - MIDDLE.x - CELLS_X) / CELL.gap), 0, 10);
+    if (level === speaker.volumes.now[name]) return;
+    speaker.setVolume(name, level);
+    if (name !== 'music') speaker.play([{ sound: 'catch_metal' }]);
+    this.draw();
+  }
+
+  /** Lifts under the mouse, sinks when pressed, and acts when let go. */
+  private button(x: number, y: number, width: number, label: string, colour: Colour, action: () => void): Button {
+    const face = this.panel(0, 0, width, 28, colour).setInteractive({ useHandCursor: true });
+    const text = this.letters(0, -1, label, colour === 'red' ? 'white' : 'ink');
+    const box = this.add.container(x, y, [face, text]);
+    const move = (to: number, duration = 80) => {
+      this.tweens.killTweensOf(box);
+      this.tweens.add({ targets: box, y: y + to, duration, ease: 'Cubic.easeOut' });
+    };
+    face.on(Phaser.Input.Events.POINTER_OVER, () => move(-1));
+    face.on(Phaser.Input.Events.POINTER_OUT, () => move(0));
+    face.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      this.pressed = face;
+      this.click();
+      move(2, 40);
+    });
+    face.on(Phaser.Input.Events.POINTER_UP, () => {
+      move(0, 160);
+      // The page may have closed since the press.
+      if (this.pressed === face && this.page) action();
+    });
+    return { box, text };
+  }
+
+  private cornerButton(sheet: string, frame: string, action: () => void) {
+    const image = this.add.image(0, 0, sheet, frame).setInteractive({ useHandCursor: true });
+    image.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      this.click();
+      this.pop(image);
+      action();
+    });
+    return image;
+  }
+
+  private pop(image: Phaser.GameObjects.Image) {
+    this.tweens.killTweensOf(image);
+    image.setScale(0.8);
+    this.tweens.add({ targets: image, scale: 1, duration: 200, ease: 'Back.easeOut' });
+  }
+
+  private click() {
+    this.idle = 0;
+    speaker.play([{ sound: 'click' }]);
+  }
+
+  private draw() {
+    const { now } = speaker.volumes;
+    this.volume.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
+    this.screen.setFrame(isFull() ? 'leave_0' : 'enter_0');
+    this.fullButton.text.setText(isFull() ? 'LEAVE FULL SCREEN' : 'FULL SCREEN');
+    this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
+    this.note.setText(speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    for (const [name] of ROWS) {
+      this.cells[name].forEach((cell, i) => cell.setFillStyle(i < now[name] ? BLUE : EMPTY));
+      this.numbers[name].setText(String(now[name]));
+    }
+  }
+
+  private panel(x: number, y: number, width: number, height: number, colour: Colour | 'dark') {
+    return this.add.nineslice(x, y, 'panels', `${colour}_0`, width, height);
+  }
+
+  private letters(x: number, y: number, text: string, colour: 'ink' | 'white') {
+    return this.add.bitmapText(x, y, `letters_${colour}`, text).setLetterSpacing(-2).setOrigin(0.5);
+  }
+}

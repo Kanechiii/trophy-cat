@@ -304,14 +304,16 @@ def job(which):
     if which == "objects":
         bad = sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
                                   "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
-        bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, 0, i + 1) for i in range(4)],
+        bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, i / 4, i + 1) for i in range(4)],
                                "tumble": [extras.clock(TAU * i / 16) for i in range(16)]}, 64, 64, 10, [32, 32], {"loops": ["tick", "ring", "tumble"], "click_area": {"catch_circle_radius": CATCH_RADIUS}})
         bad += sheet("effects", extras.effects(), 48, 48, 12, [24, 24], {"loops": ["zzz", "huff"]})
         bad += sheet("letters", {"ink": extras.letters("ink"), "white": extras.letters("white")}, 8, 10, len(extras.LETTERS), [0, 10],
                      {"loops": [], "order": "".join(extras.LETTERS)})
-        bad += sheet("panels", {"white": [extras.panel("white", "shade")], "blue": [extras.panel("blue", "blue_dk")], "dark": [extras.panel("coal", "ink")]},
-                     24, 24, 3, [12, 12], {"loops": [], "nine_slice_border": 8, "to_edge": True})
+        bad += sheet("panels", {"white": [extras.panel("white", "shade")], "blue": [extras.panel("blue", "blue_dk")], "dark": [extras.panel("coal", "ink")], "red": [extras.panel("red", "red_dk")]},
+                     24, 24, 4, [12, 12], {"loops": [], "nine_slice_border": 8, "to_edge": True})
         bad += sheet("sound", {w: [extras.sound_button(w)] for w in ("on", "off")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
+        bad += sheet("fullscreen", {w: [extras.fullscreen_button(w)] for w in ("enter", "leave")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
+        bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
     if which == "room":
         for n, cv in (("room_1_sky", extras.sky()), ("room_2_wall", extras.room()), ("room_3_shelf", extras.shelf())):

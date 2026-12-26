@@ -3,7 +3,7 @@ import { fitView } from './game/screen';
 import { LoadScene } from './scenes/LoadScene';
 import { PlayScene } from './scenes/PlayScene';
 import { RoomScene } from './scenes/RoomScene';
-import { SoundScene } from './scenes/SoundScene';
+import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
 import { setView } from './scenes/view';
 import { speaker, startSound } from './sound';
@@ -23,7 +23,7 @@ const game = new Phaser.Game({
   // The game makes its own sound in src/sound.
   audio: { noAudio: true },
   callbacks: { preBoot: (g) => g.registry.set('view', first) },
-  scene: [LoadScene, RoomScene, PlayScene, SoundScene],
+  scene: [LoadScene, RoomScene, PlayScene, MenuScene],
 });
 
 window.addEventListener('resize', () => setView(game, fit()));
