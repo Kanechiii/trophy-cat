@@ -2,7 +2,7 @@
 import math
 from dataclasses import dataclass, replace
 import numpy as np
-from pixelkit import Canvas, C, ellipse, capsule, polygon, chain, blend, grow
+from pixelkit import Canvas, C, ellipse, capsule, polygon, chain, blend, grow, tidy
 
 W, H = 160, 128
 CX, BASE = 80, 122  # pivot: centre of the cat, on the shelf
@@ -34,6 +34,7 @@ class Pose:
     tail_lift: float = 0.0  # + raises the tail, radians at the root
     tail_curl: float = 1.0  # 1 normal S curve, 0 straight
     fluff: float = 0.0      # 0..1 fur on end
+    boss: bool = False      # red eyes, a crown and a spiked collar
 
 
 def eye(cv, x, y, p, dark):
@@ -41,7 +42,7 @@ def eye(cv, x, y, p, dark):
     lid = "slate" if dark else "ink"
     if p.eyes in ("shut", "glad"):
         rows = {"shut": [0, 1, 2, 2, 3, 3, 3, 2, 2, 1, 0], "glad": [3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3]}[p.eyes]
-        col = "sky" if dark else "ink"
+        col = ("red" if p.boss else "sky") if dark else "ink"
         for i, r in enumerate(rows):
             cv.dot(x - 5 + i, y - 1 + r, col)
             cv.dot(x - 5 + i, y + r, col)
@@ -72,6 +73,8 @@ def eye(cv, x, y, p, dark):
                 cv.dot(x + i, y + j, "ink")
                 continue
             col = "navy" if j < -3 else "blue_dk" if j < -1 else "blue" if j < 2 else "blue_lt" if j < 4 else "sky"
+            if p.boss:
+                col = "red_dk" if j < -2 else "red" if j < 3 else "pink"
             pw = 1 if p.eyes == "stare" else 2.4
             ph = 4.4 if p.eyes != "stare" else 5.2
             if abs(i - lx) <= pw * math.sqrt(max(0, 1 - ((j - ly) / ph) ** 2)) + 0.45 and abs(j - ly) <= ph:
@@ -125,6 +128,17 @@ def head(cv, p, hx, hy):
         for j in range(l):
             if hm[Y - 19 + j + off(i), X + i]:
                 cv.dot(X + i, Y - 19 + j + off(i), "shade")
+
+    if p.boss:                                     # the crown sits between the ears, and tilts with the head
+        crown = np.minimum.reduce([polygon(u, v, [(-11, -17), (-13, -31), (-5, -23), (0, -34), (5, -23), (13, -31), (11, -17)], .4)]
+                                  + [np.hypot(u - a, v - b) - 1.9 for a, b in ((-13, -31), (0, -34), (13, -31))])
+        m = crown < 0
+        cv.px[tidy(crown < 1.3) & ~m] = C["ink"]
+        cv.px[m] = C["gold"]
+        cv.px[m & (u < -4)] = C["gold_lt"]
+        cv.px[m & ((u > 6) | (v > -18.6))] = C["gold_dk"]
+        cv.px[np.hypot(u, v + 22) < 2.6] = C["ink"]
+        cv.px[np.hypot(u, v + 22) < 1.7] = C["red"]
 
     # ----- face -----
     lx = int(round(p.look_x * 0.4))
@@ -239,14 +253,21 @@ def draw(p: Pose) -> Canvas:
     # collar, tucked under the chin
     col = polygon(x - lean(48), y, [(-15, up(52)), (15, up(52)), (16, up(43)), (-16, up(43))], 1.0)
     col = np.maximum(col, ellipse(x - lean(48), y, 0, up(57), 23, 14.5))
-    cv.shape(col, [("blue_lt", "blue", "blue_dk")], depth=6, cuts=(0.35, -0.25))
+    cv.shape(col, [("red", "red_dk", "red_dk") if p.boss else ("blue_lt", "blue", "blue_dk")], depth=6, cuts=(0.35, -0.25))
 
     head(cv, p, hx, hy)
+
+    if p.boss:                                     # spikes on the collar
+        for a in (-13, -7, 7, 13):
+            cx, cy = lean(46) + a, up(42.5) - abs(a) * .3
+            spike = polygon(x, y, [(cx - 2.6, cy - 1.5), (cx + 2.6, cy - 1.5), (cx + a * .12, cy + 5)])
+            cv.px[(spike < 1.1) & (spike >= 0)] = C["ink"]
+            cv.px[spike < 0] = C["white"]
 
     # name tag on the collar
     tagx, tagy = CX + round(lean(46) + p.head_x * 0.15), BASE + round(up(41))
     if tagy - 2 > BASE + hy + 17:
-        cv.stamp([".iii.", "iwwwi", "iwwsi", "iwssi", ".iii."], tagx - 2, tagy - 2, {"i": "ink", "w": "white", "s": "shade"})
+        cv.stamp([".iii.", "iwwwi", "iwwsi", "iwssi", ".iii."], tagx - 2, tagy - 2, {"i": "ink", "w": "gold" if p.boss else "white", "s": "gold_dk" if p.boss else "shade"})
 
     # ----- reaching arm, in front of everything -----
     if p.reach >= 0.12:
@@ -271,7 +292,7 @@ def draw(p: Pose) -> Canvas:
     return cv
 
 
-def draw_run(phase, d):
+def draw_run(phase, d, boss=False):
     """Zoomies. phase 0..1 is one full bound, d is the direction (1 right, -1 left)."""
     cv = Canvas(W, H)
     x, y = cv.x - CX, cv.y - BASE
@@ -323,8 +344,8 @@ def draw_run(phase, d):
     # collar peeks out behind the cheek
     hx, hy = d * (chest[0] + 13), chest[1] - 17 + 1.5 * math.sin(w + 0.8)
     neck = capsule(x, y, d * (chest[0] + 1), chest[1] - 8, d * (chest[0] + 10), chest[1] - 2, 5.0, 5.0)
-    cv.shape(neck, [("blue_lt", "blue", "blue_dk")], depth=6, cuts=(0.35, -0.25))
+    cv.shape(neck, [("red", "red_dk", "red_dk") if boss else ("blue_lt", "blue", "blue_dk")], depth=6, cuts=(0.35, -0.25))
     p = Pose(eyes="open", look_x=2 * d, mouth="o" if ext > 0 else "calm", ear_l=0.45 + 0.12 * ext, ear_r=0.45 + 0.12 * ext,
-             tilt=0.06 * d * math.sin(w))
+             tilt=0.06 * d * math.sin(w), boss=boss)
     head(cv, p, hx, hy)
     return cv

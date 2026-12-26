@@ -36,6 +36,9 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `help_show` | the moving part of the help page, one loop: a push, a click that saves the cup, and a bluff. 15 frames a second |
 | `menu_github` | the button for Credits. The left side is free for GitHub's own icon, which is never redrawn |
 | `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
+| `cat_..._boss`, `cat_..._boss_eyes` | Boss Cat: red eyes, a crown and a spiked collar, on the same frames as the plain sheets |
+| `..._m2` to `..._m5` | every place, wall and shelf in the look of a tougher mood: evening, night, storm, red alert. Same size and holes. `src/art/places.ts` picks them |
+| `boss_shadow`, `mood_air` | the giant shadow behind Boss Cat (loom, finale) and rising sparks (few, many, finale). `src/art/stages.ts` has the positions |
 
 ## Using it in Phaser
 
