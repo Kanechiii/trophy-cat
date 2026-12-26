@@ -21,6 +21,8 @@ const LEFT_ALONE_SECONDS = 45;
 const LEAVE_SECONDS = 3;
 /** Each number of the 3, 2, 1 before a paused round goes on. */
 const COUNT_SECONDS = 0.55;
+/** Milliseconds in which an Esc still belongs to the press that left full screen. */
+const SAME_PRESS = 300;
 const SHADE = 0.6;
 const INK = 0x04121c;
 const BLUE = 0x00aeef;
@@ -50,6 +52,8 @@ export class MenuScene extends Phaser.Scene {
   private pressed: Phaser.GameObjects.GameObject | null = null;
   private dragging: VolumeName | null = null;
   private idle = 0;
+  /** When full screen last ended. */
+  private leftAt = -Infinity;
   /** What the M key goes back to. */
   private loud = DEFAULT_VOLUMES.master;
 
@@ -111,7 +115,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** Stops a round and shows the menu. Does nothing when no round is being played. */
-  private pause() {
+  pause() {
     if (!this.play.playing || this.page) return;
     this.stopCount();
     this.paused = true;
@@ -211,7 +215,9 @@ export class MenuScene extends Phaser.Scene {
 
   /** Esc: one step back. */
   back() {
-    if (this.count) return;
+    // The Esc that made the browser leave full screen has just paused the round. It must not start it again.
+    if (performance.now() - this.leftAt < SAME_PRESS) return;
+    if (this.count) return this.pause();
     if (this.page === 'pause') {
       this.click();
       this.resume();
@@ -279,6 +285,7 @@ export class MenuScene extends Phaser.Scene {
   /** Also runs when the browser leaves by itself, so a round never goes on behind somebody's back. */
   private fullChanged() {
     if (!isFull()) {
+      this.leftAt = performance.now();
       this.forgetQuestion();
       this.pause();
     }

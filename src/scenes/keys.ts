@@ -12,12 +12,13 @@ export function listenForKeys(game: Phaser.Game) {
     const play = game.scene.getScene<PlayScene>('play');
     const menu = game.scene.getScene<MenuScene>('menu');
     const asking = !!document.querySelector('#staff, #problem');
-    const action = keyAction(event, { asking, menu: menu.isOpen, full: isFull(), leaving: menu.isLeaving });
+    const action = keyAction(event, { asking, playing: play.playing, menu: menu.isOpen, full: isFull(), leaving: menu.isLeaving });
     if (!action) return;
     event.preventDefault();
     if (action === 'go') play.go();
     else if (action === 'clear') play.askStaff();
     else if (action === 'mute') menu.toggleMute();
+    else if (action === 'pause') menu.pause();
     else if (action === 'back') menu.back();
     else if (action === 'askToLeave') menu.askToLeave('PRESS ESC AGAIN');
     else if (action === 'leave') menu.leave();
