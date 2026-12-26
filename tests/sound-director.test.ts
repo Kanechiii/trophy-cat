@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Round, type RoundEvent, type RoundState } from '../src/game/round';
 import { SLOTS } from '../src/game/screen';
 import type { CatClip } from '../src/game/tricks';
-import { Director, TROPHY_SOUND } from '../src/sound/director';
+import { Director, TROPHY_SOUND, heartSeconds } from '../src/sound/director';
 
 const kinds = ['trophy_silver_cup', 'trophy_yarn', 'trophy_statue', 'trophy_cat_tree', 'trophy_star', 'trophy_fish', 'trophy_grand_cup'];
 const kind = (id: number) => kinds[id]!;
@@ -144,4 +144,35 @@ it('lists a material for every trophy in the art', () => {
   const { sheets } = JSON.parse(readFileSync('public/assets/sprites/sheets.json', 'utf8')) as { sheets: string[] };
   const trophies = sheets.filter((s) => /^trophy_/.test(s) && !/_(worn|gauze)\d$/.test(s));
   expect(Object.keys(TROPHY_SOUND).sort()).toEqual(trophies.sort());
+});
+
+describe('the boss', () => {
+  const beats = (change: Partial<RoundState>) => {
+    const director = new Director();
+    const state = { ...fresh(), ...change };
+    const at: number[] = [];
+    for (let i = 0; i < 600; i++) {
+      state.time = 110 + i / 60;
+      if (director.frame(state, kind).some((c) => c.sound === 'heart')) at.push(state.time);
+    }
+    return at;
+  };
+
+  it('has a heart that only beats for Boss Cat and races in the finale', () => {
+    expect(beats({ mood: 3 })).toEqual([]);
+    const [early, late, finale] = [beats({ mood: 4, heat: 0 }), beats({ mood: 4, heat: 1 }), beats({ mood: 4, heat: 1, finale: true })];
+    expect(late.length).toBeGreaterThan(early.length);
+    expect(finale.length).toBeGreaterThan(late.length);
+  });
+
+  it('keeps an even beat, whatever the cat is doing', () => {
+    const at = beats({ mood: 4, heat: 0 });
+    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeCloseTo(heartSeconds({ heat: 0, finale: false }), 1);
+  });
+
+  it('lands with a stomp', () => {
+    expect(heard({ kind: 'mood', mood: 4 })).toContain('stomp');
+    expect(heard({ kind: 'mood', mood: 3 })).not.toContain('stomp');
+    expect(heard({ kind: 'finale' })).toContain('stomp');
+  });
 });

@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
 import { FINALE_SIGN, signFor } from '../art/signs';
+import { BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
 import { clockFace } from '../game/clockface';
@@ -35,10 +36,11 @@ const RUN_CLIP_SPEED = 140;
 /** The middle of the sign for a tougher cat, just below the shelf, and how long it stays. */
 const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
+const QUAKE = { milliseconds: 280, share: 0.004 };
 const DEPTH = { cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, effects: 50, hud: 60, text: 61, result: 70 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
-function catSheet(clip: string): string {
+function sheetWith(clip: string): CatSheet {
   if (/^(tail|nap_push|run)_/.test(clip)) return 'cat_tricks';
   if (clip === 'nap' || (MOOD_CLIPS as string[]).includes(clip)) return 'cat_moods';
   return clip.endsWith('_left') ? 'cat_left' : 'cat_right';
@@ -79,6 +81,7 @@ export class PlayScene extends Phaser.Scene {
   private gold: { id: number; dropsBefore: number } | null = null;
   private savedFrom: number[] = [];
   private lastPhase: Trophy['phase'][] = [];
+  private boss = false;
   private lastBeat = -1;
   private lastCatX = 0;
   private mouse!: Phaser.GameObjects.Sprite;
@@ -247,18 +250,22 @@ export class PlayScene extends Phaser.Scene {
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
     this.snore.setVisible(true);
+    this.room.toughen(0);
     this.stopWaiting();
     this.waiting = new Waiting(this, this.shelf, this.entries, DEPTH.hud);
     this.announce('sign_start', null);
+  }
+
+  private get room() {
+    return this.scene.get<RoomScene>('room');
   }
 
   /** Picks the place for the next game at random. A place named in the address stays, for looking at just that one. */
   private travel() {
     const named = new URLSearchParams(window.location.search).get('place');
     const place = PLACES.some((p) => p === named) ? placeInAddress(window.location.search) : this.places.next();
-    const room = this.scene.get<RoomScene>('room');
-    room.show(place);
-    room.cameras.main.fadeIn(300, 4, 18, 28);
+    this.room.show(place);
+    this.room.cameras.main.fadeIn(300, 4, 18, 28);
     // The cat and everything it can push share the light of the place.
     for (const thing of [this.cat, this.mouse, ...this.trophies]) thing.setTint(lightOf(place));
   }
@@ -305,6 +312,9 @@ export class PlayScene extends Phaser.Scene {
     this.stopWaiting();
     this.setDarkness(0);
     this.lastBeat = -1;
+    this.boss = false;
+    // Also in the demo, so the place does not change under the click that starts a round.
+    this.room.toughen(0);
     this.lastCatX = this.round.state.cat.x;
     this.lastPhase = this.trophies.map(() => 'standing');
     this.savedFrom = this.trophies.map(() => TROPHY_Y);
@@ -454,7 +464,9 @@ export class PlayScene extends Phaser.Scene {
     const { cat } = this.round.state;
     if (cat.beat !== this.lastBeat) {
       this.lastBeat = cat.beat;
-      this.cat.play(`${catSheet(cat.clip)}/${cat.clip}`);
+      // The boss dresses up for its big entrance, not in the middle of a push.
+      if (cat.clip === BOSS_ENTRANCE) this.boss = true;
+      this.cat.play(`${catSheet(sheetWith(cat.clip), this.boss ? BOSS_MOOD : 0)}/${cat.clip}`);
     }
     const running = cat.clip.startsWith('run_');
     const speed = seconds > 0 ? Math.abs(cat.x - this.lastCatX) / seconds : RUN_CLIP_SPEED;
@@ -478,6 +490,9 @@ export class PlayScene extends Phaser.Scene {
       sprite.stop().setDepth(DEPTH.falling).setFrame(tumbleFrame(t.angle)).setPosition(t.x, Math.round(t.y));
       const { box, wanted } = this.warnings[t.id]!;
       box.setVisible(wanted).setPosition(t.x, Math.round(t.y) - 40);
+      // The floor gets dark with the cat, so the mark turns light.
+      const light = markColour(this.round.state.mood, this.mode === 'demo');
+      mark.setTint(light ?? 0xffffff).setTintMode(light === null ? Phaser.TintModes.MULTIPLY : Phaser.TintModes.FILL);
       mark.setVisible(true).setFrame(`landing_mark_${Math.min(5, Math.floor(share * 6))}`);
       return;
     }
@@ -552,14 +567,24 @@ export class PlayScene extends Phaser.Scene {
       } else if (e.kind === 'bonus') {
         this.effect(e.what === 'mouse' ? 'hearts' : 'catch_ring', e.x, e.y);
         this.float(e.x, e.y - 24, `+${e.points}`);
-      } else if (e.kind === 'clockLanded') this.float(WIDTH / 2, HEIGHT - 40, 'THERE GOES YOUR CLOCK');
+      } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
         this.announce(signFor(e.mood));
-      } else if (e.kind === 'finale' && this.mode === 'round') this.announce(FINALE_SIGN);
-      else if (e.kind === 'end') return this.finish();
+        this.room.toughen(e.mood);
+        if (e.mood === BOSS_MOOD) this.quake();
+      } else if (e.kind === 'finale' && this.mode === 'round') {
+        this.announce(FINALE_SIGN);
+        this.room.toughen(state.mood, true);
+        this.quake();
+      } else if (e.kind === 'end') return this.finish();
     }
+  }
+
+  /** The boss lands: a short, small shake of everything but the buttons. */
+  private quake() {
+    for (const scene of [this, this.room]) scene.cameras.main.shake(QUAKE.milliseconds, QUAKE.share);
   }
 
   private effect(clip: string, x: number, y: number, seconds?: number) {

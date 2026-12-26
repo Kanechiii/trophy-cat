@@ -218,6 +218,19 @@ export const SOUNDS = {
     voice(out, random, { seconds: 1.55, loud: 1, breath: 0.4, rough: 0.9, pitch: [[0, 150], [0.3, 235], [0.6, 215], [1, 120]], mouth: [[0, 320, 900, 2300], [0.35, 780, 1450, 2600], [0.7, 640, 1100, 2400], [1, 300, 760, 2200]], shape: [[0, 0], [0.12, 0.5], [0.4, 1], [0.75, 0.75], [1, 0]] });
     noise(out, random, { seconds: 1.4, loud: 0.5, low: 50, high: 220, shape: [[0, 0], [0.4, 1], [1, 0]] });
   }) },
+  /** The heart under the boss music: two soft thumps, high enough for small speakers. */
+  heart: { peak: 0.5, takes: 1, make: scene(0.42, (out, random) => {
+    for (const [at, loud] of [[0, 1], [0.17, 0.7]] as const) {
+      strike(out, at, [[62, 1, 0.09], [124, 0.8, 0.07], [186, 0.35, 0.05]], loud);
+      noise(out, random, { at, seconds: 0.05, loud: loud * 0.25, rise: 0.004, low: 80, high: 420 });
+    }
+  }) },
+  /** The boss lands: the whole shelf jumps. */
+  stomp: { peak: 0.75, takes: 1, make: scene(1.1, (out, random) => {
+    strike(out, 0, [[58, 1, 0.3], [116, 0.8, 0.22], [174, 0.4, 0.14]], 1);
+    noise(out, random, { seconds: 0.5, loud: 0.8, rise: 0.003, low: 60, high: 700 });
+    for (let i = 0; i < 6; i++) strike(out, 0.08 + random() * 0.4, spot(BLOCK, random), 0.12 + random() * 0.12);
+  }) },
   /** An offended sniff through the nose. */
   huff: { peak: 0.42, takes: 2, make: scene(0.42, (out, random) => {
     noise(out, random, { seconds: 0.12, loud: 1, low: 900, high: 3200, shape: [[0, 0], [0.7, 1], [1, 0]] });

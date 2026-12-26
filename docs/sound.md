@@ -36,6 +36,7 @@ An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood st
 - Trophies sound like metal, gold, stone, wood or yarn when they wobble, are caught, are put back or hit the floor. `TROPHY_SOUND` in `director.ts` says which. A new trophy name sounds like metal until it is listed.
 - A pushed trophy scrapes. One knocked by the tail swishes. Both rush through the air.
 - A wobble sounds the same before a real push and before a bluff, so sound never gives the trick away.
+- Boss Cat lands with a stomp, and its heart beats faster until the finale. The beat keeps its own time, so it gives nothing away.
 - The save sound climbs with the streak. The clock ticks for the last ten seconds.
 - The cat has a voice for each mood, and also yawns, chirps, huffs, purrs, snores and patters.
 - The demo that plays while nobody is there makes no effects. Only the quiet nap music goes on.

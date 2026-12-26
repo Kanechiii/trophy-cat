@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { cloud9Logo, showsLogo } from '../art/cloud9';
-import { layersOf, placeInAddress, type PlaceId } from '../art/places';
+import { layersAt, placeInAddress, type PlaceId } from '../art/places';
 import type { SharpPicture } from '../art/sharp';
+import { bossShadow, sparks } from '../art/stages';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
 import type { LandingScene } from './LandingScene';
@@ -12,18 +13,31 @@ import { followView } from './view';
 /** In every wall picture the top rows can repeat upwards, and the floor downwards. */
 const TOP = 20;
 const FLOOR = 254;
-const DEPTH = { back: 0, drift: 1, wall: 2, people: 3, strip: 3, top: 4, shelf: 5 };
+const DEPTH = { back: 0, drift: 1, wall: 2, people: 3, strip: 3, shadow: 3.2, sparks: 3.4, top: 4, shelf: 5 };
 /** The crowd's swaying, slower than its cheering. */
 const CALM = 0.4;
+
+/** One look takes this long to melt into the next. It never flashes. */
+const BLEND_SECONDS = 0.6;
+
+/** Everything that makes up the place in one mood. During a blend there are two of them. */
+type Look = {
+  parts: Phaser.GameObjects.GameObject[];
+  drifters: { image: Phaser.GameObjects.Sprite; tile: number; x: number; speed: number }[];
+  sliding: { strip: Phaser.GameObjects.TileSprite; speed: number }[];
+  crowd: Phaser.GameObjects.Sprite[];
+};
 
 /** The place behind everything. It repeats sideways to fill any window. */
 export class RoomScene extends Phaser.Scene {
   private place!: PlaceId;
   private view?: View;
-  private parts: Phaser.GameObjects.GameObject[] = [];
-  private drifters: { image: Phaser.GameObjects.Sprite; tile: number; x: number; speed: number }[] = [];
-  private sliding: { strip: Phaser.GameObjects.TileSprite; speed: number }[] = [];
-  private crowd: Phaser.GameObjects.Sprite[] = [];
+  private mood = 0;
+  private finale = false;
+  /** The newest look is the last one. Older ones are melting away. */
+  private looks: Look[] = [];
+  /** Seconds left of the blend. */
+  private blending = 0;
   private cheering = 0;
   private clock = 0;
   /** Made once, because the page outlives a restarted scene. */
@@ -39,7 +53,9 @@ export class RoomScene extends Phaser.Scene {
     this.view = undefined;
     this.logo ??= cloud9Logo();
     this.cheering = this.clock = 0;
-    this.parts = [];
+    this.looks = [];
+    this.mood = this.blending = 0;
+    this.finale = false;
     this.place = placeInAddress(window.location.search);
     followView(this, (view) => {
       this.view = view;
@@ -49,7 +65,7 @@ export class RoomScene extends Phaser.Scene {
     gameSound.place(this.place);
     gameSound.onCheer(this.whenCheered);
     this.events.once('shutdown', () => {
-      this.crowd = [];
+      this.looks = [];
       this.logo!.show(false);
     });
     this.scene.launch('play');
@@ -58,11 +74,21 @@ export class RoomScene extends Phaser.Scene {
 
   /** Changes the whole place at once. */
   show(place: PlaceId) {
-    if (place === this.place) return;
+    if (place === this.place && !this.mood && !this.blending) return;
     this.place = place;
+    this.mood = 0;
+    this.finale = false;
     this.cheering = 0;
     gameSound.place(place);
     this.build();
+  }
+
+  /** The same place gets tougher with the cat. The old look stays until the new one covers it. */
+  toughen(mood: number, finale = false) {
+    if (mood === this.mood && finale === this.finale) return;
+    this.mood = mood;
+    this.finale = finale;
+    this.build(true);
   }
 
   /** The crowd jumps for this long. 0 settles it at once. Places without a crowd ignore it. */
@@ -73,22 +99,22 @@ export class RoomScene extends Phaser.Scene {
 
   private moveCrowd() {
     const cheer = this.cheering > 0;
-    for (const fans of this.crowd) {
+    for (const fans of this.looks.flatMap((look) => look.crowd)) {
       fans.anims.timeScale = cheer ? 1 : CALM;
       fans.play(`${fans.texture.key}/${cheer ? 'cheer' : 'calm'}`, true);
     }
   }
 
-  private build() {
+  private build(blend = false) {
     const view = this.view!;
-    const place = layersOf(this.place);
-    for (const part of this.parts) part.destroy();
-    this.parts = [];
-    this.drifters = [];
-    this.sliding = [];
-    this.crowd = [];
+    const place = layersAt(this.place, this.mood);
+    // Moods can follow each other faster than a blend, so never keep more than one old look.
+    this.forget(blend ? 1 : 0);
+    this.blending = blend ? BLEND_SECONDS : 0;
+    const look: Look = { parts: [], drifters: [], sliding: [], crowd: [] };
+    this.looks.push(look);
     const keep = <T extends Phaser.GameObjects.GameObject>(part: T): T => {
-      this.parts.push(part);
+      look.parts.push(part);
       return part;
     };
     const [from, to] = [Math.floor(view.left / WIDTH), Math.ceil(view.right / WIDTH) - 1];
@@ -97,28 +123,35 @@ export class RoomScene extends Phaser.Scene {
     const loop = (x: number, y: number, sheet: string, clip: string, pace: number) => {
       const sprite = keep(this.add.sprite(x, y, sheet));
       sprite.anims.timeScale = pace;
+      sprite.setTint(place.tint ?? 0xffffff);
       return sprite.play(`${sheet}/${clip}`);
     };
 
+    // Pictures are drawn by their whole frame, because Phaser would otherwise pick one of the strips cut from them.
     for (const { name, speed } of place.back) {
-      const strip = keep(this.add.tileSprite(start, 0, width, HEIGHT, name).setOrigin(0).setDepth(DEPTH.back));
-      if (speed) this.sliding.push({ strip, speed });
+      const strip = keep(this.add.tileSprite(start, 0, width, HEIGHT, name, '__BASE').setOrigin(0).setDepth(DEPTH.back));
+      if (speed) look.sliding.push({ strip, speed });
     }
     // One more on each side, so nothing appears or vanishes at the window's edge.
     for (let tile = from - 1; tile <= to + 1; tile++) {
       for (const d of place.drifters) {
-        this.drifters.push({ image: loop(0, d.y, d.sheet, d.clip, 0.6).setDepth(DEPTH.drift), tile, x: d.x, speed: d.speed });
+        look.drifters.push({ image: loop(0, d.y, d.sheet, d.clip, 0.6).setDepth(DEPTH.drift), tile, x: d.x, speed: d.speed });
       }
     }
     const side = place.side ?? place.wall;
     for (let tile = from; tile <= to; tile++) {
       const x = tile * WIDTH;
-      if (place.crowd) this.crowd.push(keep(this.add.sprite(x, place.crowd.y, place.crowd.sheet).setDepth(DEPTH.drift)));
-      // Named, because Phaser would otherwise pick one of the strips cut from this picture.
+      if (place.crowd) look.crowd.push(keep(this.add.sprite(x, place.crowd.y, place.crowd.sheet).setDepth(DEPTH.drift).setTint(place.tint ?? 0xffffff)));
       keep(this.add.image(x, 0, tile ? side : place.wall, '__BASE').setOrigin(0).setDepth(DEPTH.wall));
       loop(x, place.top.y, place.top.sheet, place.top.clip, place.top.pace).setDepth(DEPTH.top);
     }
     if (place.people) loop(0, place.people.y, place.people.sheet, place.people.clip, place.people.pace).setDepth(DEPTH.people);
+    const shadow = bossShadow(this.place, this.mood, this.finale);
+    if (shadow) keep(this.add.sprite(shadow.x, shadow.y, shadow.sheet).setOrigin(0).setDepth(DEPTH.shadow)).play(`${shadow.sheet}/${shadow.clip}`);
+    const air = sparks(this.place, this.mood, this.finale);
+    for (let tile = from; air && tile <= to; tile++) {
+      keep(this.add.sprite(tile * WIDTH + air.x, air.y, air.sheet).setOrigin(0).setDepth(air.behind ? DEPTH.drift : DEPTH.sparks)).play(`${air.sheet}/${air.clip}`);
+    }
     keep(this.add.image(20, SHELF_Y - 1, place.shelf).setOrigin(0).setDepth(DEPTH.shelf));
 
     if (view.top < 0) {
@@ -131,6 +164,20 @@ export class RoomScene extends Phaser.Scene {
     }
     this.moveCrowd();
     this.drift();
+    this.blend(0);
+  }
+
+  /** Clears away old looks until only this many are left. */
+  private forget(keep: number) {
+    while (this.looks.length > keep) for (const part of this.looks.shift()!.parts) part.destroy();
+  }
+
+  private blend(seconds: number) {
+    if (!this.blending) return;
+    this.blending = Math.max(0, this.blending - seconds);
+    const alpha = 1 - this.blending / BLEND_SECONDS;
+    for (const part of this.looks.at(-1)!.parts) (part as Phaser.GameObjects.Image).setAlpha(alpha);
+    if (!this.blending) this.forget(1);
   }
 
   /** Nothing in the game may cover or dim the logo, so it goes away before anything could. */
@@ -155,8 +202,10 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private drift() {
-    for (const d of this.drifters) d.image.x = Math.floor(d.tile * WIDTH + ((d.x + d.speed * this.clock) % WIDTH));
-    for (const s of this.sliding) s.strip.tilePositionX = Math.floor(s.speed * this.clock) % WIDTH;
+    for (const look of this.looks) {
+      for (const d of look.drifters) d.image.x = Math.floor(d.tile * WIDTH + ((d.x + d.speed * this.clock) % WIDTH));
+      for (const s of look.sliding) s.strip.tilePositionX = Math.floor(s.speed * this.clock) % WIDTH;
+    }
   }
 
   override update(_time: number, delta: number) {
@@ -164,6 +213,7 @@ export class RoomScene extends Phaser.Scene {
     this.clock += seconds;
     if (this.cheering > 0 && (this.cheering -= seconds) <= 0) this.moveCrowd();
     this.drift();
+    this.blend(seconds);
     this.showLogo();
   }
 }

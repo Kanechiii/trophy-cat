@@ -3,7 +3,7 @@ import type { PlaceId } from './places';
 
 export const BOSS_MOOD = 4;
 
-type CatSheet = 'cat_moods' | 'cat_right' | 'cat_left' | 'cat_tricks';
+export type CatSheet = 'cat_moods' | 'cat_right' | 'cat_left' | 'cat_tricks';
 /** Boss Cat has red eyes, a crown and a spiked collar. Its sheets have the same cells, clips and events. */
 export const catSheet = (sheet: CatSheet, mood: number): string => (mood >= BOSS_MOOD ? `${sheet}_boss` : sheet);
 /** The clip that shows the crown for the first time. */
@@ -22,4 +22,10 @@ export function bossShadow(place: PlaceId, mood: number, finale = false): Stage 
 export function sparks(place: PlaceId, mood: number, finale = false): Stage | null {
   if (mood < BOSS_MOOD - 1) return null;
   return { sheet: 'mood_air', clip: mood < BOSS_MOOD ? 'few' : finale ? 'finale' : 'many', x: 0, y: 6, behind: place === 'arena' };
+}
+
+/** The colour of the mark on the floor under a falling trophy, or null for the dark one it is drawn with. The demo stays in the daylight look. */
+export function markColour(mood: number, demo: boolean): number | null {
+  if (demo || mood < 2) return null;
+  return mood < BOSS_MOOD - 1 ? 0x8fe0fb : 0xff9db0;
 }
