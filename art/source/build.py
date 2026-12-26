@@ -9,6 +9,7 @@ import cat, extras, places, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
+import board
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -306,7 +307,10 @@ def job(which):
         return bad + sheet(which, clips, 64, 64, 10, list(trophy.PIVOT),
                      {"loops": ["wobble", "tumble"], "click_area": CLICK, "worn_level": worn, "worn_from_drops": trophy.WORN_FROM})
     if which == "objects":
-        bad = sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
+        bad = []
+        for name, w, h, cols, clips, loops in board.sheets():
+            bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops, "to_edge": True})
+        bad += sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
                                   "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
         bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, i / 4, i + 1) for i in range(4)],
                                "tumble": [extras.clock(TAU * i / 16) for i in range(16)]}, 64, 64, 10, [32, 32], {"loops": ["tick", "ring", "tumble"], "click_area": {"catch_circle_radius": CATCH_RADIUS}})

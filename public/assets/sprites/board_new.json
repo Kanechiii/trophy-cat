@@ -1,0 +1,40 @@
+{
+ "image": "board_new.png",
+ "cell": [
+  296,
+  13
+ ],
+ "columns": 1,
+ "rows": 1,
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  148.0,
+  6.5
+ ],
+ "clips": {
+  "still": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "board_new.png",
+  "size": {
+   "w": 296,
+   "h": 13
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "still",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":296,"h":13},"rotated":false,"trimmed":false,"sourceSize":{"w":296,"h":13},"spriteSourceSize":{"x":0,"y":0,"w":296,"h":13},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

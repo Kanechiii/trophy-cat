@@ -1,6 +1,10 @@
 {
  "sheets": [
+  "board",
+  "board_new",
   "bunting",
+  "card",
+  "card_tail",
   "cat_left",
   "cat_left_eyes",
   "cat_moods",
@@ -15,7 +19,10 @@
   "digits",
   "effects",
   "fullscreen",
+  "icons",
   "letters",
+  "medals",
+  "medals_small",
   "panels",
   "place_aquarium_sea",
   "place_aquarium_top",
