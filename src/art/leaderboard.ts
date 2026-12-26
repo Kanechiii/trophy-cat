@@ -4,10 +4,8 @@ import { SHELF_Y, SLOTS, WIDTH } from '../game/screen';
 export type Rank = 'gold' | 'silver' | 'bronze' | 'plain';
 export const rankLook = (rank: number): Rank => (['gold', 'silver', 'bronze'] as const)[rank - 1] ?? 'plain';
 
-/** The cat's five moods, as paws. */
+/** Paws on every line and card. `pawsFor` in `game/shelf.ts` says how many are filled in. */
 export const PAWS = 5;
-/** Paws that are filled in for a player who reached this mood, from 0 for Curious. */
-export const pawsFor = (mood: number): number => Math.min(PAWS, mood + 1);
 
 /**
  * Today's best, above the sleeping cat. Everything is in game pixels.

@@ -322,6 +322,7 @@ def job(which):
         bad += sheet("sound", {w: [extras.sound_button(w)] for w in ("on", "off")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("fullscreen", {w: [extras.fullscreen_button(w)] for w in ("enter", "leave")}, 24, 24, 2, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
+        bad += sheet("digits_small", {"ink": extras.small_digits("ink")}, 7, 11, 11, [3.5, 5.5], {"loops": []})
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
     if which in signs.SIGNS:
         return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})

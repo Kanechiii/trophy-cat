@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ROUND, Round, type RoundEvent } from '../src/game/round';
+import { FINALE_AT, PACE, moodBy } from '../src/game/pace';
 import { SLOTS, TROPHY_Y } from '../src/game/screen';
+import { MOODS } from '../src/game/score';
+import { OPENING } from '../src/game/tricks';
 
 const FRAME = 1 / 60;
 type Play = (round: Round) => RoundEvent[] | void;
@@ -29,12 +32,12 @@ const falling = (round: Round) => round.state.trophies.find((t) => t.phase === '
 const standing = (round: Round) => round.state.trophies.find((t) => t.phase === 'standing')!;
 
 describe('time', () => {
-  it('ends at 45 seconds without a click, once', () => {
+  it('ends at 2:30 without a click, once', () => {
     const round = new Round(1);
     const events = play(round);
-    expect(round.state.time).toBeCloseTo(45);
+    expect(round.state.time).toBeCloseTo(150);
     expect(count(events, 'end')).toBe(1);
-    expect(round.state).toMatchObject({ left: 0, score: 0, saved: 0, mood: 0 });
+    expect(round.state).toMatchObject({ left: 0, score: 0, saved: 0, mood: 4 });
     expect(round.step(FRAME)).toEqual([]);
     expect(round.click(SLOTS[0]!, TROPHY_Y)).toEqual([]);
   });
@@ -67,21 +70,57 @@ describe('time', () => {
 
 describe('moods', () => {
   it('only pushes while Curious', () => {
-    const tricks = play(new Round(3)).flatMap((e) => (e.kind === 'trick' ? [e.trick] : []));
+    const events = play(new Round(3));
+    const tricks = events.slice(0, events.findIndex((e) => e.kind === 'mood')).flatMap((e) => (e.kind === 'trick' ? [e.trick] : []));
+    expect(tricks.length).toBeGreaterThan(3);
     expect(new Set(tricks)).toEqual(new Set(['push']));
   });
 
-  it('adds 15 seconds and one gold trophy once at Boss Cat', () => {
-    for (let seed = 1; seed <= 60; seed++) {
+  it('all come to a player who never clicks, on time and in order', () => {
+    const round = new Round(3);
+    const at: number[] = [];
+    let mood = 0;
+    play(round, ({ state }) => { if (state.mood > mood) { mood = state.mood; at.push(state.time); } });
+    expect(at).toHaveLength(4);
+    at.forEach((time, i) => expect(Math.abs(time - moodBy(i + 1))).toBeLessThan(0.05));
+  });
+
+  it('come sooner to a player who saves everything', () => {
+    const round = new Round(4);
+    until(round, () => round.state.mood === 4, saver(0.2));
+    expect(round.state.time).toBeLessThan(moodBy(4) - 5);
+  });
+
+  it('show what is new in each of them', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let mood = 0;
+      const seen = MOODS.map(() => new Set<string>());
+      for (const e of play(new Round(seed))) {
+        if (e.kind === 'mood') mood = e.mood;
+        if (e.kind === 'trick') seen[mood]!.add(e.trick);
+      }
+      OPENING.forEach((tricks, i) => tricks.filter((trick) => trick !== 'gift').forEach((trick) => expect(seen[i]!.has(trick), `seed ${seed}, ${MOODS[i]!.name}: ${trick}`).toBe(true)));
+    }
+  });
+
+  it('end in one finale of the last seconds', () => {
+    const round = new Round(5);
+    until(round, () => round.state.finale);
+    expect(round.state.time).toBeCloseTo(FINALE_AT, 1);
+    expect(round.state).toMatchObject({ mood: 4, heat: 1 });
+    const rest = play(round);
+    expect(count(rest, 'finale')).toBe(0);
+    expect(rest.some((e) => e.kind === 'trick' && ['clock', 'nap', 'gift'].includes(e.trick))).toBe(false);
+  });
+
+  it('adds one gold trophy at Boss Cat and never any time', () => {
+    for (let seed = 1; seed <= 20; seed++) {
       const round = new Round(seed);
       const moods = play(round, saver(0.2)).flatMap((e) => (e.kind === 'mood' ? [e.mood] : []));
-      expect(moods).toEqual([...moods].sort());
-      if (round.state.mood < 4) { expect(round.state.time).toBeCloseTo(45); continue; }
-      expect(round.state.time).toBeCloseTo(60);
+      expect(moods).toEqual([1, 2, 3, 4]);
+      expect(round.state.time).toBeCloseTo(PACE.seconds);
       expect(round.state.trophies.filter((t) => t.gold)).toHaveLength(1);
-      return;
     }
-    throw new Error('no seed reached Boss Cat');
   });
 });
 
@@ -154,7 +193,7 @@ describe('the toy mouse and the clock', () => {
       const events = play(round, (r) => {
         const { mouse, clock, time } = r.state;
         if (clock.phase === 'gone' && landedAt < 0) landedAt = time;
-        if (clock.phase === 'ticking' && landedAt >= 0) { expect(time - landedAt).toBeCloseTo(ROUND.clockHiddenSeconds, 1); landedAt = -1; seen.add('hidden'); }
+        if (clock.phase !== 'gone' && landedAt >= 0) { expect(time - landedAt).toBeCloseTo(ROUND.clockHiddenSeconds, 1); landedAt = -1; seen.add('hidden'); }
         if (mouse && mouse.time > 0.3) return r.click(mouse.x, mouse.y);
         if (seed % 2 && clock.phase === 'falling' && clock.time > 0.5) return r.click(clock.x, clock.y);
         return saver(0.25)(r);
@@ -179,7 +218,7 @@ describe('wild clicking', () => {
         const t = trophies[i % 7]!;
         return r.click(i % 3 ? i % 480 : t.x, i % 3 ? i % 270 : t.y);
       }, seed % 2 ? 1 / 30 : 0.05);
-      expect(round.state.time).toBeLessThanOrEqual(60.001);
+      expect(round.state.time).toBeLessThanOrEqual(PACE.seconds + 0.001);
     }
   });
 });

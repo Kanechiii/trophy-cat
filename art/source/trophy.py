@@ -96,7 +96,7 @@ def draw(angle=0.0, squash=0.0, rise=0.0, foot=None, flash=False, kind="cup", wo
     return cv
 
 
-WORN_FROM = [1, 2, 3, 5]      # drops needed for each level of damage
+WORN_FROM = [1, 3, 6, 10]      # drops needed for each level of damage
 UP = math.pi / 2
 
 # Bandages fitted to each trophy. One wrap is (across, height, slant, reach, half width, bow):

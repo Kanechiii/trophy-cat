@@ -13,10 +13,10 @@ export function typicalReaction(reactions: readonly number[]): number | null {
 /** Everyone wins something, and every award is kind. */
 export function awardFor(r: Result): string {
   const reaction = typicalReaction(r.reactions);
-  if (r.saved < 4 || reaction === null) return 'Emotional Support Human';
-  if (r.falseClicks > 5) return 'Most Fooled by a Cat';
-  if (r.falseClicks === 0 && r.bluffsResisted >= 4) return 'Perfect Patience';
+  if (r.saved < 12 || reaction === null) return 'Emotional Support Human';
+  if (r.falseClicks > 8) return 'Most Fooled by a Cat';
+  if (r.falseClicks === 0 && r.bluffsResisted >= 6) return 'Perfect Patience';
   if (reaction < 0.45) return 'Fastest Paws';
-  if (r.bestStreak >= 12) return 'Cat Whisperer';
+  if (r.bestStreak >= 20) return 'Cat Whisperer';
   return 'Best Dive';
 }

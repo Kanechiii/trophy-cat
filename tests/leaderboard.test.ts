@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOARD, CARD, CAT_TOP, PAWS, cardX, pawsFor, rankLook, rowY } from '../src/art/leaderboard';
-import { MOODS } from '../src/game/score';
-import { makeName } from '../src/game/shelf';
+import { BOARD, CARD, CAT_TOP, PAWS, cardX, rankLook, rowY } from '../src/art/leaderboard';
+import { PAWS_FROM, makeName, pawsFor } from '../src/game/shelf';
 import { SLOTS, WIDTH } from '../src/game/screen';
 
 const sheet = (name: string) => JSON.parse(readFileSync(`public/assets/sprites/${name}.json`, 'utf8')) as { cell: number[]; clips: Record<string, unknown> };
@@ -21,9 +20,10 @@ it('has a card and two medals for every look', () => {
   }
 });
 
-it('fills one paw for each mood', () => {
-  expect(MOODS.map((_, mood) => pawsFor(mood))).toEqual([1, 2, 3, 4, 5]);
-  expect(PAWS).toBe(MOODS.length);
+it('fills more paws for more points', () => {
+  expect(PAWS_FROM.map(pawsFor)).toEqual([1, 2, 3, 4, 5]);
+  expect(pawsFor(PAWS_FROM[1] - 1)).toBe(1);
+  expect(PAWS).toBe(PAWS_FROM.length);
 });
 
 it('keeps the board above the cat and its rows inside', () => {

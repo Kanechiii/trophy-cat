@@ -1,25 +1,24 @@
-import { MOODS, moodFor } from '../game/score';
+import { MOODS } from '../game/score';
 
 /**
  * The background tune, written for this game as plain notes. It is not a recording:
- * each level adds parts and speeds up, so the music climbs with the score.
+ * each level adds parts and speeds up, so the music climbs with the round.
  */
 export type Instrument = 'lead' | 'harmony' | 'sparkle' | 'bass' | 'kick' | 'snare' | 'hat';
 /** `midi` is the pitch, with 60 as middle C. Drums ignore it. */
 export type Note = { voice: Instrument; midi: number; steps: number; volume: number };
 export type Level = number | 'nap';
 
-export const LEVELS = MOODS.length * 2 - 1;
+export const LEVELS = MOODS.length * 2;
 export const STEPS_IN_BAR = 16;
 
-/** Two levels for each mood: one where it starts and one halfway to the next. */
-export function musicLevel(score: number): number {
-  const mood = moodFor(score);
-  const next = MOODS[mood + 1];
-  return mood * 2 + (next && score >= (MOODS[mood]!.from + next.from) / 2 ? 1 : 0);
+/** Two levels for each mood: one where it starts and one when it is half warm. Boss Cat keeps its second one for the finale. */
+export function musicLevel({ mood, heat, finale }: { mood: number; heat: number; finale: boolean }): number {
+  if (finale) return LEVELS - 1;
+  return mood * 2 + (heat >= 0.5 && mood < MOODS.length - 1 ? 1 : 0);
 }
 
-const BEATS_A_MINUTE = [104, 108, 114, 118, 124, 130, 142, 148, 158];
+const BEATS_A_MINUTE = [104, 108, 114, 118, 124, 130, 142, 148, 158, 168];
 export const stepSeconds = (level: Level) => 60 / (level === 'nap' ? 76 : BEATS_A_MINUTE[level]!) / 4;
 
 /** One bar on each line: its chord from the lowest note up, then the tune in eighth notes. "-" holds and "." rests. */
@@ -109,6 +108,7 @@ export function notesAt(level: Level, step: number): Note[] {
   // Drums arrive one at a time.
   const fill = bar % 4 === 3 && beat >= 12;
   if (level >= 6 ? beat % 4 === 0 : level >= 2 && (beat === 0 || beat === 8 || (level >= 4 && beat === 10))) add('kick', 36, 1, 1);
+  if (level >= 9 && (beat === 6 || beat === 14)) add('kick', 36, 1, 0.8);
   if (level >= 2 && (beat === 4 || beat === 12 || (level >= 6 && fill))) add('snare', 38, 1, fill && beat > 12 ? 0.55 : 0.8);
   if (level >= 7 || (level >= 3 ? beat % 2 === 0 : beat % 4 === 2 && level >= 1)) add('hat', 42, 1, beat % 4 === 2 ? 0.7 : 0.4);
   return notes;

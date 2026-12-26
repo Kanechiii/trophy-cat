@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MOODS, moodFor } from '../src/game/score';
+import { MOODS } from '../src/game/score';
 import { LEVELS, SONG_STEPS, STEPS_IN_BAR, musicLevel, notesAt, stepSeconds, type Level } from '../src/sound/song';
 
 const levels = Array.from({ length: LEVELS }, (_, i) => i);
 const song = (level: Level) => Array.from({ length: SONG_STEPS }, (_, step) => notesAt(level, step));
 
 describe('the level', () => {
-  it('rises at every mood and once more halfway to the next', () => {
-    expect([0, 249, 250, 499, 500, 1000, 1500, 2500, 3500, 4750, 5999, 6000, 99999].map(musicLevel)).toEqual([0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8]);
-    MOODS.forEach((mood) => expect(musicLevel(mood.from)).toBe(moodFor(mood.from) * 2));
+  it('rises at every mood, once more when it is half warm, and for the finale', () => {
+    const climb = MOODS.flatMap((_, mood) => [0, 0.49, 0.5, 1].map((heat) => musicLevel({ mood, heat, finale: false })));
+    expect(climb).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 8]);
+    expect(musicLevel({ mood: 4, heat: 1, finale: true })).toBe(LEVELS - 1);
   });
 
   it('gets faster and busier every time', () => {

@@ -1,11 +1,11 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
-import { MOODS, moodFor, savePoints } from './score';
+import { FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
+import { MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
-import { LENGTH, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
+import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
 export const ROUND = {
-  seconds: 45,
-  bossSeconds: 15,
+  seconds: PACE.seconds,
   /** A slow frame moves the game by this much at most, so nothing falls while a tab is hidden. */
   longestStep: 0.05,
   backSeconds: 0.33,
@@ -42,6 +42,10 @@ export type RoundState = {
   left: number;
   score: number;
   mood: number;
+  /** How far this mood has warmed up, from 0 to 1. */
+  heat: number;
+  /** The last seconds, when the cat throws everything. */
+  finale: boolean;
   streak: number;
   bestStreak: number;
   saved: number;
@@ -66,6 +70,7 @@ export type RoundEvent =
   | { kind: 'false'; id: number }
   | { kind: 'bluff' }
   | { kind: 'mood'; mood: number }
+  | { kind: 'finale' }
   | { kind: 'mouse' }
   | { kind: 'clockFell' }
   | { kind: 'clockLanded' }
@@ -90,6 +95,9 @@ export class Round {
   private falseInTrick = false;
   private tricks = 0;
   private bossMustRise = false;
+  private moodSince = 0;
+  /** Tricks a new mood opens with. */
+  private opening: Trick[] = [];
   private length: number = ROUND.seconds;
 
   /** `mood` is only for the demo. A player always starts with a Curious cat. */
@@ -99,7 +107,7 @@ export class Round {
     this.beatFrom = x;
     this.beats = [{ clip: 'wake', seconds: 0.7 }];
     this.state = {
-      time: 0, left: ROUND.seconds, score: 0, mood, streak: 0, bestStreak: 0,
+      time: 0, left: ROUND.seconds, score: 0, mood, heat: 0, finale: false, streak: 0, bestStreak: 0,
       saved: 0, dropped: 0, falseClicks: 0, bluffsResisted: 0, reactions: [], over: false,
       cat: { x, clip: 'wake', time: 0, beat: 0 },
       trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
@@ -116,6 +124,7 @@ export class Round {
     s.time += dt;
     s.left = Math.max(0, this.length - s.time);
 
+    this.changeMood(events);
     this.moveTrophies(dt, events);
     this.moveExtras(dt, events);
     this.moveCat(dt, events);
@@ -175,16 +184,30 @@ export class Round {
   }
 
   private addPoints(points: number, events: RoundEvent[]) {
+    this.state.score += points;
+    this.changeMood(events);
+  }
+
+  /** Points bring the next mood sooner, and time brings it to everyone. */
+  private changeMood(events: RoundEvent[]) {
     const s = this.state;
-    s.score += points;
-    const mood = moodFor(s.score);
-    if (mood <= s.mood) return;
+    const mood = moodAt(s.score, s.time);
+    if (mood > s.mood) this.enterMood(mood, events);
+    s.heat = heatAt(s.mood, this.moodSince, s.time);
+    if (s.finale || s.time < FINALE_AT) return;
+    s.finale = true;
+    this.opening = [];
+    events.push({ kind: 'finale' });
+  }
+
+  private enterMood(mood: number, events: RoundEvent[]) {
+    const s = this.state;
     s.mood = mood;
+    this.moodSince = s.time;
+    this.opening = [...OPENING[mood]!];
     events.push({ kind: 'mood', mood });
     if (mood < BOSS) return;
-    // The score only grows, so this happens once.
-    this.length += ROUND.bossSeconds;
-    s.left += ROUND.bossSeconds;
+    // The mood only grows, so this happens once.
     const standing = s.trophies.filter((t) => t.phase === 'standing');
     const choices = standing.length ? standing : s.trophies;
     choices[Math.floor(this.random() * choices.length)]!.gold = true;
@@ -272,8 +295,9 @@ export class Round {
   private startTrick(events: RoundEvent[]) {
     const s = this.state;
     const gold = s.trophies.find((t) => t.gold)?.id ?? null;
-    const trick = nextTrick(s.mood, this.lastTrick, this.random);
-    this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), gold, mood: s.mood, first: this.tricks === 0 }, this.random);
+    const opening = this.opening.shift();
+    const trick = opening && opening !== this.lastTrick ? opening : nextTrick(s.mood, this.lastTrick, this.random, s.finale);
+    this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), gold, mood: s.mood, first: this.tricks === 0, heat: s.heat, finale: s.finale }, this.random);
     if (this.bossMustRise) this.beats.unshift({ clip: 'boss_rise', seconds: LENGTH.boss_rise });
     this.bossMustRise = false;
     this.lastTrick = trick;
@@ -289,7 +313,7 @@ export class Round {
       if (t.phase !== 'standing') return;
       t.phase = 'falling';
       t.time = 0;
-      this.falls.set(t.id, { seconds: MOODS[s.mood]!.fallSeconds, turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
+      this.falls.set(t.id, { seconds: fallSecondsAt(s.mood, s.heat, s.streak), turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
       events.push({ kind: 'fall', id: t.id });
     } else if (cue.kind === 'bluff') {
       if (this.falseInTrick || this.held.length) return;

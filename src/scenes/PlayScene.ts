@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress } from '../art/places';
-import { signFor } from '../art/signs';
+import { FINALE_SIGN, signFor } from '../art/signs';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor, typicalReaction } from '../game/award';
+import { clockFace } from '../game/clockface';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
 import { fallCue } from '../game/cue';
 import { DemoHand } from '../game/demo';
@@ -124,7 +125,7 @@ export class PlayScene extends Phaser.Scene {
     this.times = this.letters(108, 22, '', 'ink').setOrigin(1, 0.5);
     this.streakPanel = this.panel(62, 46, 104, 22);
     this.streak = this.letters(62, 46, '', 'ink');
-    this.digits = [0, 1].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
+    this.digits = [0, 1, 2, 3].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
     this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
@@ -439,13 +440,13 @@ export class PlayScene extends Phaser.Scene {
     // The dot on the rim goes round once a second.
     else this.clock.stop().setFrame(ticking ? `tick_${Math.floor((Math.ceil(left) - left) * 12) % 12}` : tumbleFrame(clock.time * 2));
 
-    const text = String(Math.ceil(left));
+    const face = ticking && this.mode === 'round' ? clockFace(left) : [];
     this.digits.forEach((digit, i) => {
-      const shown = ticking && this.mode === 'round' && i < text.length;
-      digit.setVisible(shown);
-      if (!shown) return;
+      const mark = face[i];
+      digit.setVisible(!!mark);
+      if (!mark) return;
       // Two pixels below the middle of the picture is the middle of the face.
-      digit.setFrame(`${last ? 'red' : 'ink'}_${text[i]}`).setScale(size).setPosition(clock.x + (i - (text.length - 1) / 2) * 8 * size, y + 2 * size);
+      digit.setTexture(mark.sheet, `${last ? 'red' : 'ink'}_${mark.mark}`).setScale(size).setPosition(clock.x + mark.x * size, y + 2 * size);
     });
   }
 
@@ -556,7 +557,8 @@ export class PlayScene extends Phaser.Scene {
         const gold = state.trophies.find((t) => t.gold);
         if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
         this.announce(signFor(e.mood));
-      } else if (e.kind === 'end') return this.finish();
+      } else if (e.kind === 'finale' && this.mode === 'round') this.announce(FINALE_SIGN);
+      else if (e.kind === 'end') return this.finish();
     }
   }
 

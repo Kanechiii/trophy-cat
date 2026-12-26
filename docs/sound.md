@@ -15,20 +15,21 @@ No third-party sound, music or audio library is used. The work was done outside 
 
 ## Music
 
-An 8-bit tune of 16 bars that repeats. It has nine levels: one where each mood starts and one halfway to the next. A new level starts at the next bar.
+An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood starts, one when it is half warm, and the finale. A new level starts at the next bar.
 
-| Level | From score | Beats a minute | What joins |
+| Level | Starts by | Beats a minute | What joins |
 | --- | --- | --- | --- |
 | Nap | | 76 | A quiet music box |
-| Curious | 0 | 104 | Tune and slow bass |
-| halfway | 250 | 108 | Broken chords, light hi-hat |
-| Cheeky | 500 | 114 | Bouncing bass, kick, snare |
-| halfway | 1,000 | 118 | Hi-hat on every eighth |
-| Scheming | 1,500 | 124 | Running bass |
-| halfway | 2,500 | 130 | A second voice under the tune |
-| Zoomies | 3,500 | 142 | Fast chords, kick on every beat, drum fills |
-| halfway | 4,750 | 148 | Fast hi-hat |
-| Boss Cat | 6,000 | 158 | Two keys higher, with the tune doubled |
+| Curious | 0:00 | 104 | Tune and slow bass |
+| half warm | 0:11 | 108 | Broken chords, light hi-hat |
+| Cheeky | 0:21 | 114 | Bouncing bass, kick, snare |
+| half warm | 0:34 | 118 | Hi-hat on every eighth |
+| Scheming | 0:46 | 124 | Running bass |
+| half warm | 1:01 | 130 | A second voice under the tune |
+| Zoomies | 1:16 | 142 | Fast chords, kick on every beat, drum fills |
+| half warm | 1:31 | 148 | Fast hi-hat |
+| Boss Cat | 1:46 | 158 | Two keys higher, with the tune doubled |
+| Finale | 2:10 | 168 | Extra kicks between the beats |
 
 ## Effects
 

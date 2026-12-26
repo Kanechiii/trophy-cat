@@ -5,23 +5,23 @@ describe('MOODS', () => {
   it('uses the moods and values from the design', () => {
     expect(MOODS).toEqual([
       { name: 'Curious', from: 0, points: 1, fallSeconds: 1.5 },
-      { name: 'Cheeky', from: 500, points: 2, fallSeconds: 1.2 },
-      { name: 'Scheming', from: 1500, points: 3, fallSeconds: 1.05 },
-      { name: 'Zoomies', from: 3500, points: 4, fallSeconds: 0.95 },
-      { name: 'Boss Cat', from: 6000, points: 5, fallSeconds: 0.9 },
+      { name: 'Cheeky', from: 700, points: 2, fallSeconds: 1.2 },
+      { name: 'Scheming', from: 2600, points: 3, fallSeconds: 1.05 },
+      { name: 'Zoomies', from: 7000, points: 4, fallSeconds: 0.95 },
+      { name: 'Boss Cat', from: 14000, points: 5, fallSeconds: 0.9 },
     ]);
   });
 });
 
 describe('moodFor', () => {
   it('returns the mood index at the score thresholds', () => {
-    expect(moodFor(499)).toBe(0);
-    expect(moodFor(500)).toBe(1);
-    expect(moodFor(1499)).toBe(1);
-    expect(moodFor(1500)).toBe(2);
-    expect(moodFor(3499)).toBe(2);
-    expect(moodFor(3500)).toBe(3);
-    expect(moodFor(6000)).toBe(4);
+    expect(moodFor(699)).toBe(0);
+    expect(moodFor(700)).toBe(1);
+    expect(moodFor(2599)).toBe(1);
+    expect(moodFor(2600)).toBe(2);
+    expect(moodFor(6999)).toBe(2);
+    expect(moodFor(7000)).toBe(3);
+    expect(moodFor(14000)).toBe(4);
   });
 });
 

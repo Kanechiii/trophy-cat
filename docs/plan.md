@@ -66,7 +66,7 @@ Each of these has a test in the task named beside it.
 - `planTrick(trick, shelf, random): Beat[]` turns a trick into cat clips with exact cue times.
 - `RoundEvent` has a `kind`: `trick`, `fall`, `save`, `drop`, `false`, `bluff`, `mood`, `mouse`, `clockFell`, `clockLanded`, `bonus`, `end`.
 
-- [x] Failing tests: the same seed and clicks give the same events. Curious only ever pushes. With no clicks the round ends at 45 seconds. Reaching 6,000 adds 15 seconds only once. `step(10)` moves time by 0.05. A false click keeps the score and sets the streak to 0.
+- [x] Failing tests: the same seed and clicks give the same events. Curious only ever pushes. With no clicks the round ends at 45 seconds. Reaching 6,000 adds 15 seconds only once. (Replaced later by a fixed 2:30, see the design.) `step(10)` moves time by 0.05. A false click keeps the score and sets the streak to 0.
 - [x] Write the code, run `npm test`, commit.
 
 ### 4. Play it
