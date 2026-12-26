@@ -1,0 +1,64 @@
+{
+ "image": "menu_github.png",
+ "cell": [
+  126,
+  32
+ ],
+ "columns": 5,
+ "rows": 1,
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  63.0,
+  16.0
+ ],
+ "clips": {
+  "idle": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  },
+  "over": {
+   "first": 1,
+   "frames": 1,
+   "loop": false
+  },
+  "down": {
+   "first": 2,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "menu_github.png",
+  "size": {
+   "w": 630,
+   "h": 32
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "idle",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   },
+   {
+    "name": "over",
+    "from": 1,
+    "to": 1,
+    "direction": "forward"
+   },
+   {
+    "name": "down",
+    "from": 2,
+    "to": 2,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"idle_0","frame":{"x":0,"y":0,"w":126,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":126,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"over_0","frame":{"x":126,"y":0,"w":126,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":126,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"down_0","frame":{"x":252,"y":0,"w":126,"h":32},"rotated":false,"trimmed":false,"sourceSize":{"w":126,"h":32},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":32},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

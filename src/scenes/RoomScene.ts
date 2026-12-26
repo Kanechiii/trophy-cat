@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
-import { Cloud9Logo, showsLogo } from '../art/cloud9';
+import { cloud9Logo, showsLogo } from '../art/cloud9';
 import { layersOf, placeInAddress, type PlaceId } from '../art/places';
+import type { SharpPicture } from '../art/sharp';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
+import type { LandingScene } from './LandingScene';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
 import { followView } from './view';
@@ -25,7 +27,7 @@ export class RoomScene extends Phaser.Scene {
   private cheering = 0;
   private clock = 0;
   /** Made once, because the page outlives a restarted scene. */
-  private logo?: Cloud9Logo;
+  private logo?: SharpPicture;
   /** One function for good, so a restarted scene is not told twice. */
   private readonly whenCheered = (seconds: number) => this.cheer(seconds);
 
@@ -35,7 +37,7 @@ export class RoomScene extends Phaser.Scene {
 
   create() {
     this.view = undefined;
-    this.logo ??= new Cloud9Logo();
+    this.logo ??= cloud9Logo();
     this.cheering = this.clock = 0;
     this.parts = [];
     this.place = placeInAddress(window.location.search);
@@ -139,6 +141,7 @@ export class RoomScene extends Phaser.Scene {
       place: this.place,
       result: play.showsResult,
       menu: menu.isOpen || menu.isLeaving,
+      landing: this.scene.get<LandingScene>('landing').isUp,
       fading: this.cameras.main.fadeEffect.isRunning,
       asking: !!document.querySelector('#staff, #problem'),
     }));

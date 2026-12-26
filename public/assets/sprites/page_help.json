@@ -1,0 +1,67 @@
+{
+ "image": "page_help.png",
+ "cell": [
+  348,
+  216
+ ],
+ "columns": 3,
+ "rows": 2,
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  174.0,
+  108.0
+ ],
+ "clips": {
+  "open": {
+   "first": 0,
+   "frames": 3,
+   "loop": false
+  },
+  "still": {
+   "first": 3,
+   "frames": 1,
+   "loop": false
+  },
+  "close": {
+   "first": 4,
+   "frames": 2,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "page_help.png",
+  "size": {
+   "w": 1044,
+   "h": 432
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "still",
+    "from": 3,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "close",
+    "from": 4,
+    "to": 5,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"open_0","frame":{"x":0,"y":0,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_1","frame":{"x":348,"y":0,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_2","frame":{"x":696,"y":0,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"still_0","frame":{"x":0,"y":216,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"close_0","frame":{"x":348,"y":216,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"close_1","frame":{"x":696,"y":216,"w":348,"h":216},"rotated":false,"trimmed":false,"sourceSize":{"w":348,"h":216},"spriteSourceSize":{"x":0,"y":0,"w":348,"h":216},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

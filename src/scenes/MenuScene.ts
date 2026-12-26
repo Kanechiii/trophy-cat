@@ -3,6 +3,7 @@ import { enterFull, isFull, leaveFull } from '../fullscreen';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { gameSound, speaker } from '../sound';
 import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
+import type { LandingScene } from './LandingScene';
 import type { PlayScene } from './PlayScene';
 import { followView } from './view';
 
@@ -176,7 +177,13 @@ export class MenuScene extends Phaser.Scene {
     this.release();
   }
 
-  /** Ends the round without a result. The cat goes back to sleep. */
+  /** Ends the round and brings the clouds back. */
+  private exitToLanding() {
+    this.exit();
+    this.scene.get<LandingScene>('landing').close();
+  }
+
+  /** Ends the round without a result. The cat goes back to sleep, and the next player can start with one click. */
   private exit() {
     this.play.quit();
     this.release();
@@ -233,6 +240,11 @@ export class MenuScene extends Phaser.Scene {
     } else this.close();
   }
 
+  /** Between rounds and on the landing page. */
+  openSettings() {
+    if (!this.page && !this.play.playing) this.pressVolume();
+  }
+
   private pressVolume() {
     if (this.page) return this.page === 'settings' ? this.back() : this.open('settings');
     if (this.play.playing) return this.pause();
@@ -265,7 +277,7 @@ export class MenuScene extends Phaser.Scene {
     this.pause();
     this.forgetQuestion();
     const text = `${again} TO LEAVE FULL SCREEN`;
-    const width = text.length * 6 + 28;
+    const width = text.length * 8 + 28;
     const bar = this.add.rectangle(-width / 2 + 8, 11, width - 16, 2, BLUE).setOrigin(0, 0.5);
     const box = this.add.container(MIDDLE.x, this.view.top - 24, [this.panel(0, 0, width, 34, 'dark'), this.letters(0, -2, text, 'white'), bar]);
     this.tweens.add({ targets: box, y: this.view.top + 26, duration: 220, ease: 'Back.easeOut' });
@@ -306,7 +318,7 @@ export class MenuScene extends Phaser.Scene {
       ['RESUME', 'blue', () => this.resume()],
       ['RESTART', 'white', () => this.restart()],
       ['SETTINGS', 'white', () => this.open('settings')],
-      ['EXIT', 'red', () => this.exit()],
+      ['EXIT', 'red', () => this.exitToLanding()],
     ];
     return this.add.container(MIDDLE.x, MIDDLE.y + 4, [
       this.panel(0, 0, 176, 186, 'white').setInteractive(),
@@ -400,7 +412,7 @@ export class MenuScene extends Phaser.Scene {
     const { now } = speaker.volumes;
     this.volume.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
     this.screen.setFrame(isFull() ? 'leave_0' : 'enter_0');
-    this.fullButton.text.setText(isFull() ? 'LEAVE FULL SCREEN' : 'FULL SCREEN');
+    this.fullButton.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     this.note.setText(speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
     for (const [name] of ROWS) {
@@ -414,6 +426,6 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private letters(x: number, y: number, text: string, colour: 'ink' | 'white') {
-    return this.add.bitmapText(x, y, `letters_${colour}`, text).setLetterSpacing(-2).setOrigin(0.5);
+    return this.add.bitmapText(x, y, `bold_${colour}`, text).setLetterSpacing(-2).setOrigin(0.5);
   }
 }

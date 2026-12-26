@@ -10,6 +10,8 @@ It must work for one person or a whole queue, need no gaming knowledge or tutori
 
 ## A round
 
+The landing page comes first: a sky with the title, Play, Settings, Credits and a question mark for help. It shows while the rest of the art loads. Play closes the clouds over it, then they part to both sides and show the waiting cat. After 30 seconds* without a mouse move they part by themselves. Exit in the pause menu brings the page back. The next player at a booth does not see it, so a round is still one click away.
+
 1. The cat naps. "Save the trophies. Don't trust the cat." Click to start.
 2. The first push is slow and obvious, so it teaches the rule.
 3. The round lasts 45 seconds. Reaching Boss Cat adds 15 seconds once, so 60 is the longest possible.

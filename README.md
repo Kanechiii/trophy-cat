@@ -44,10 +44,10 @@ The mouse plays the whole game. These keys are extras.
 
 | Key | What it does |
 | --- | --- |
-| Space or Enter | Starts a round, or moves on from the result. Does nothing during a round |
+| Space or Enter | Presses Play on the first page, starts a round, or moves on from the result. Does nothing during a round |
 | M | Sound off, or back to the volume it had |
 | F | Full screen on. Press it twice to leave |
-| Esc | Pauses a round, or goes back one step in a menu. In full screen, press it twice to leave |
+| Esc | Pauses a round, or goes back one step in a menu, Credits or help. In full screen, press it twice to leave |
 | Shift + C | Staff: asks before clearing Today's Shelf. Only between rounds |
 
 The first Esc or F in full screen shows a question for three seconds, and a second press leaves. This works in Chrome and Edge, and should work in Firefox 151 and Safari 26.4 or newer. Brave blocks it while its fingerprinting protection is on. There, and in any other browser, the first Esc leaves at once and the round pauses by itself. Holding Esc always leaves, in every browser.
@@ -64,4 +64,4 @@ A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up 
 
 [MIT](LICENSE), code, art and sound. The game uses [Phaser](https://phaser.io/), also MIT.
 
-The Cloud9 logo in `third-party/cloud9` is not covered by the MIT licence. It is Cloud9's trademark and its own unchanged file. See [where it comes from and the rules for it](third-party/cloud9/README.md).
+The Cloud9 logo in `third-party/cloud9` is not covered by the MIT licence. It is Cloud9's trademark and its own unchanged file. See [where it comes from and the rules for it](third-party/cloud9/README.md). The same goes for the GitHub mark in `third-party/github`. See [its source and rules](third-party/github/README.md).

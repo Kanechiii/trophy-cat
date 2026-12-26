@@ -9,7 +9,7 @@ import cat, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import board
+import board, bold, landing
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -211,7 +211,7 @@ def sheet(name, clips, w, h, cols, pivot, extra):
     frames = [(k, i, cv) for k, v in clips.items() for i, cv in enumerate(v)]
     rows = -(-len(frames) // cols)
     im = Image.new("RGBA", (cols * w, rows * h))
-    meta = {"image": f"{name}.png", "cell": [w, h], "columns": cols, "rows": rows, "fps": FPS,
+    meta = {"image": f"{name}.png", "cell": [w, h], "columns": cols, "rows": rows, "fps": extra.get("fps", FPS),
             "pivot_pixels_from_top_left": pivot, "clips": {}}
     if "trophy_x" in extra:
         meta["trophy_pivot_offset_x"] = extra["trophy_x"]   # where the pushed trophy should stand, from the cat pivot
@@ -249,7 +249,7 @@ def sheet(name, clips, w, h, cols, pivot, extra):
     for n, (k, i, _) in enumerate(frames):
         f = {"filename": f"{k}_{i}", "frame": {"x": n % cols * w, "y": n // cols * h, "w": w, "h": h}, "rotated": False, "trimmed": False,
              "sourceSize": {"w": w, "h": h}, "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h},
-             "duration": 1000 // FPS, "pivot": {"x": pivot[0] / w, "y": pivot[1] / h}}
+             "duration": 1000 // meta["fps"], "pivot": {"x": pivot[0] / w, "y": pivot[1] / h}}
         if "nine_slice_border" in extra:
             b = extra["nine_slice_border"]
             f["scale9Borders"] = {"x": b, "y": b, "w": w - 2 * b, "h": h - 2 * b}
@@ -325,6 +325,20 @@ def job(which):
         return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
     if which in signs.SIGNS:
         return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})
+    if which == "landing":
+        bad = []
+        for look in bold.LOOKS:
+            bad += sheet(f"bold_{look}", {look: bold.letters(look)}, 10, 15, len(extras.LETTERS), [0, 15], {"loops": [], "order": "".join(extras.LETTERS), "to_edge": True})
+        for name, w, h, cols, clips, loops in landing.sheets():
+            bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
+        poses = [fn(1) for fn in (reach, hold, push, fake)]
+        bad += sheet("help_show", {"loop": landing.help_show(poses)}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
+        for name, cv in landing.pictures():
+            save(name, cv.px)
+            solid = cv.px[:, :48] if name.endswith("_left") else cv.px[:, -48:] if name.endswith("_right") else cv.px
+            if not solid.all():
+                bad.append(f"{name}: has a hole")
+        return bad
     if which == "places":
         bad = []
         for name, draw in places.PICTURES.items():
@@ -350,12 +364,12 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
          "standing_box": {"left": -16, "right": 16, "top": -22, "bottom": 22}}
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
-JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", *signs.SIGNS]
+JOBS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "landing", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
         problems = [b for r in pool.map(job, JOBS) for b in r]
     names = sorted(p.stem for p in OUT.glob("*.json") if p.stem != "sheets")
-    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES]}, indent=1) + "\n")
+    (OUT / "sheets.json").write_text(json.dumps({"sheets": names, "pictures": ["room_1_sky", "room_2_wall", "room_3_shelf", *places.PICTURES, *landing.PICTURES]}, indent=1) + "\n")
     print(f"{len(problems)} problems", *problems, sep="\n  ")
     sys.exit(1 if problems else 0)

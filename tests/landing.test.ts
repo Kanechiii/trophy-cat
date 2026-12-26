@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BANK, CREDITS, CURTAIN, HELP_SHOW, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
+import { HEIGHT, WIDTH, fitView } from '../src/game/screen';
+
+const read = (name: string) => JSON.parse(readFileSync(`public/assets/sprites/${name}.json`, 'utf8'));
+const index = read('sheets') as { sheets: string[]; pictures: string[] };
+const sheet = (name: string) => read(name) as { cell: [number, number]; clips: Record<string, { loop: boolean }> };
+const box = (name: string, { x, y }: { x: number; y: number }) => {
+  const [w, h] = sheet(name).cell;
+  return { left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 };
+};
+/** Width and height from the file itself. */
+const size = (name: string) => {
+  const file = readFileSync(`public/assets/sprites/${name}.png`);
+  return [file.readUInt32BE(16), file.readUInt32BE(20)];
+};
+
+it('lists only art that exists', () => {
+  expect(index.sheets).toEqual(expect.arrayContaining(LANDING_ART.sheets));
+  expect(index.pictures).toEqual(expect.arrayContaining(LANDING_ART.pictures));
+});
+
+it('keeps everything inside the smallest window', () => {
+  for (const b of [box('title', TITLE), box('page_help', PAGE), box('page_credits', PAGE), box('help_show', HELP_SHOW), ...Object.entries(MENU).map(([name, spot]) => box(name, spot))]) {
+    expect(b.left).toBeGreaterThanOrEqual(0);
+    expect(b.right).toBeLessThanOrEqual(WIDTH);
+    expect(b.top).toBeGreaterThanOrEqual(0);
+    expect(b.bottom).toBeLessThanOrEqual(HEIGHT);
+  }
+});
+
+it('leaves room between the buttons', () => {
+  const list = [box('title', TITLE), box('menu_play', MENU.menu_play), box('menu_settings', MENU.menu_settings), box('menu_credits', MENU.menu_credits)];
+  for (let i = 1; i < list.length; i++) expect(list[i]!.top).toBeGreaterThanOrEqual(list[i - 1]!.bottom - 1);
+  expect(box('menu_help', MENU.menu_help).left).toBeGreaterThan(list[3]!.right);
+});
+
+it('gives Play, Settings and Credits one size, and help the same height', () => {
+  const [play, settings, credits, help] = ['menu_play', 'menu_settings', 'menu_credits', 'menu_help'].map((name) => sheet(name).cell);
+  expect(settings).toEqual(play);
+  expect(credits).toEqual(play);
+  expect(help![1]).toBe(play![1]);
+  expect(MENU.menu_help.y).toBe(MENU.menu_credits.y);
+});
+
+it('fits the moving help and the credits on their pages', () => {
+  const show = box('help_show', { x: HELP_SHOW.x - PAGE.x, y: HELP_SHOW.y - PAGE.y });
+  expect(show.left).toBeGreaterThanOrEqual(PAGE.left);
+  expect(show.right).toBeLessThanOrEqual(PAGE.right);
+  expect(show.top).toBeGreaterThanOrEqual(PAGE.top - 4);
+  expect(show.bottom).toBeLessThanOrEqual(PAGE.bottom);
+  expect(sheet('help_show').clips.loop!.loop).toBe(true);
+
+  const button = box('menu_github', CREDITS.github);
+  expect(button.top).toBeGreaterThan(CREDITS.first + 6);
+  expect(button.bottom).toBeLessThan(CREDITS.rest - 6);
+  expect(CREDITS.rest + 5 * CREDITS.step + 6).toBeLessThanOrEqual(PAGE.bottom + 4);
+  expect(CREDITS.icon.x - 8).toBeGreaterThan(button.left + 4);
+  expect(CREDITS.icon.y - 8).toBeGreaterThan(button.top + 2);
+});
+
+it('has every clip the page and the messages play', () => {
+  expect(Object.keys(sheet('title').clips)).toEqual(['drop', 'idle', 'poke']);
+  expect(Object.keys(sheet('puff').clips)).toEqual(['float', 'pop']);
+  for (const name of Object.keys(MENU)) expect(Object.keys(sheet(name).clips)).toEqual(expect.arrayContaining(['idle', 'over', 'down']));
+  expect(Object.keys(sheet('menu_play').clips)).toContain('wait');
+  for (const name of ['page_credits', 'page_help']) expect(Object.keys(sheet(name).clips)).toEqual(['open', 'still', 'close']);
+  for (const name of ['sign_start', 'sign_demo', 'sign_fall']) {
+    expect(Object.entries(sheet(name).clips).map(([clip, { loop }]) => [clip, loop])).toEqual([['pop', false], ['hold', true], ['gone', false]]);
+  }
+});
+
+it('shows the messages below the shelf, clear of the corner buttons', () => {
+  const b = box('sign_start', MESSAGE);
+  expect(b.top).toBeGreaterThanOrEqual(166);
+  expect(b.right).toBeLessThan(WIDTH - 60);
+});
+
+describe.each([[960, 540], [2560, 1080], [700, 900]])('the clouds in a %i by %i window', (w, h) => {
+  const view = fitView(w, h);
+
+  it.each(CURTAIN.map(({ layer }, i) => [layer, i] as const))('%s: cover everything when closed and leave completely', (layer, i) => {
+    expect(size(`cover_${layer}`)).toEqual([BANK.width, BANK.height]);
+    const closed = curtainX(i, 'closed', view);
+    expect(closed.left + SOLID).toBeGreaterThan(closed.right + BANK.width - SOLID);
+    const gone = curtainX(i, 'gone', view);
+    expect(gone.left + BANK.width).toBeLessThanOrEqual(view.left);
+    expect(gone.right).toBeGreaterThanOrEqual(view.right);
+  });
+
+  it('leave the title and the buttons free while the page waits', () => {
+    const { left, right } = curtainX(2, 'peek', view);
+    expect(left + BANK.width).toBeLessThanOrEqual(box('title', TITLE).left);
+    expect(right).toBeGreaterThanOrEqual(box('title', TITLE).right);
+  });
+});
