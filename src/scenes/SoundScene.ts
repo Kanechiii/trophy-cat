@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../game/screen';
 import { speaker } from '../sound';
-import type { VolumeName } from '../sound/volume';
+import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
+import { followView } from './view';
 
-const BUTTON = { x: WIDTH - 18, y: HEIGHT - 18 };
+/** How far the button sits from the corner of the window. */
+const CORNER = 18;
 const PANEL = { x: WIDTH / 2, y: 128, width: 264, height: 144 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
 const CELL = { width: 12, height: 14, gap: 13 };
@@ -24,14 +26,16 @@ export class SoundScene extends Phaser.Scene {
   private note!: Phaser.GameObjects.BitmapText;
   private dragging: VolumeName | null = null;
   private idle = 0;
+  /** What the M key goes back to. */
+  private loud = DEFAULT_VOLUMES.master;
 
   constructor() {
     super('sound');
   }
 
   create() {
-    this.button = this.add.image(BUTTON.x, BUTTON.y, 'sound', 'on_0').setInteractive({ useHandCursor: true });
-    this.button.on(Phaser.Input.Events.POINTER_DOWN, () => (this.panel.visible ? this.close() : this.open()));
+    this.button = this.add.image(0, 0, 'sound', 'on_0').setInteractive({ useHandCursor: true });
+    this.button.on(Phaser.Input.Events.POINTER_DOWN, () => (this.isOpen ? this.close() : this.open()));
 
     // Covers the whole screen, so no click reaches the game underneath.
     const cover = this.add.rectangle(0, 0, WIDTH, HEIGHT, INK, 0.6).setOrigin(0).setInteractive();
@@ -47,16 +51,33 @@ export class SoundScene extends Phaser.Scene {
 
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       this.idle = 0;
-      if (this.dragging && p.isDown) this.slide(this.dragging, p.x);
+      if (this.dragging && p.isDown) this.slide(this.dragging, p.worldX);
     });
     const release = () => (this.dragging = null);
     this.input.on(Phaser.Input.Events.POINTER_UP, release);
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, release);
+    followView(this, (view) => {
+      this.button.setPosition(view.right - CORNER, view.bottom - CORNER);
+      cover.setPosition(view.left, view.top).setSize(view.width, view.height);
+    });
+    this.draw();
+  }
+
+  get isOpen() {
+    return this.panel.visible;
+  }
+
+  /** Turns everything off, or back to the volume it had. */
+  toggleMute() {
+    const { master } = speaker.volumes.now;
+    if (master) this.loud = master;
+    speaker.setVolume('master', master ? 0 : this.loud);
+    this.idle = 0;
     this.draw();
   }
 
   override update(_time: number, delta: number) {
-    if (!this.panel.visible) return;
+    if (!this.isOpen) return;
     this.idle += Math.min(delta / 1000, 0.1);
     if (this.idle >= CLOSE_SECONDS) this.close();
   }
@@ -71,7 +92,7 @@ export class SoundScene extends Phaser.Scene {
     const area = this.add.zone(CELLS_X - 12, y - 11, 10 * CELL.gap + 20, 22).setOrigin(0).setInteractive({ useHandCursor: true });
     area.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       this.dragging = name;
-      this.slide(name, p.x);
+      this.slide(name, p.worldX);
     });
     this.panel.add([this.letters(PANEL.x - 116, y, label).setOrigin(0, 0.5), ...outlines, ...this.cells[name], this.numbers[name], area]);
   }
@@ -93,7 +114,8 @@ export class SoundScene extends Phaser.Scene {
     this.draw();
   }
 
-  private close() {
+  close() {
+    if (!this.isOpen) return;
     speaker.play([{ sound: 'click' }]);
     this.dragging = null;
     this.panel.setVisible(false);

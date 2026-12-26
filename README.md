@@ -38,6 +38,18 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | `art` | Notes on the art and the scripts that draw it |
 | `docs` | The game design, the build plan and the AI work log |
 
+## Keys
+
+The mouse plays the whole game. These keys are extras.
+
+| Key | What it does |
+| --- | --- |
+| Space or Enter | Starts a round, or moves on from the result. Does nothing during a round |
+| M | Sound off, or back to the volume it had |
+| F | Full screen on or off |
+| Esc | Closes the sound panel |
+| Shift + C | Staff: asks before clearing Today's Shelf. Only between rounds |
+
 ## Without Wi-Fi
 
 `npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.

@@ -55,7 +55,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 
 ## Look
 
-480 x 270 pixels, whole-number zoom, 19 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
+The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. It uses 19 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
 
 ## Not included
 
