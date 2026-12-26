@@ -18,7 +18,7 @@ The landing page comes first: a sky with the title, Play, Settings, Credits and 
 4. Results: a silly award, points, trophies saved, bluffs resisted and typical reaction time.
 5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
 
-While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, made-up name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 8,000, 16,000, 26,000 and 38,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
+While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 8,000, 16,000, 26,000 and 38,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
 
 While the cat is Curious, every fall shows "CLICK!" or "!" above the trophy. From Cheeky on that help is gone. Every fall in every mood still tips the trophy off the shelf with a growing mark on the floor below it, and a finished bluff says "Just kidding!", so the game works without sound.
 
@@ -58,7 +58,9 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 
 - Seven trophies stand on the shelf, chosen from everyone who played today. The newest player's trophy is always one of them.
 - Each trophy remembers how many saves it has survived and how often it was dropped. The gold one starts clean every round.
-- *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it with Shift + C while the cat naps, and a new day starts empty.
+- *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it, or replace one name, with Shift + C while the cat naps, and a new day starts empty.
+- After a round, a player can replace the made-up name with a nickname, by mouse, arrow keys or typing. It is optional, 10 letters and digits at most, checked for offensive words, and given up after 20 seconds* without input, so the queue never stops.
+- The arrow keys play the whole game too. A key press reaches one place to each side. With pretend players, keys and mouse earn about the same, and the keys never more.
 - Sample trophies fill an empty shelf and are labelled as samples.
 - The four grand trophies are only for players who reach 26,000* points. Everyone else wins one of the plain four.
 - Damage stays on a trophy all day, for every player who plays after it.

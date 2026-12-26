@@ -1,10 +1,13 @@
 import * as Phaser from 'phaser';
 import { enterFull, isFull, leaveFull } from '../fullscreen';
+import type { Direction } from '../game/focus';
+import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { gameSound, speaker } from '../sound';
 import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
 import type { LandingScene } from './LandingScene';
 import type { PlayScene } from './PlayScene';
+import { Ring, type Box } from './Ring';
 import { followView } from './view';
 
 /** How far the buttons sit from the corner of the window, and from each other. */
@@ -31,7 +34,9 @@ const EMPTY = 0xcdf1fd;
 
 type Page = 'pause' | 'settings';
 type Colour = 'white' | 'blue' | 'red';
-type Button = { box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText };
+type Button = { box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText; stop: Stop };
+/** Something the arrow keys can stop at. `turn` is what left and right do there. */
+type Stop = Box & { press?: () => void; turn?: (by: 1 | -1) => void };
 
 /** The corner buttons, the pause menu, the settings and the full screen question. It sits on top of the game. */
 export class MenuScene extends Phaser.Scene {
@@ -42,6 +47,9 @@ export class MenuScene extends Phaser.Scene {
   private volume!: Phaser.GameObjects.Image;
   private screen!: Phaser.GameObjects.Image;
   private cover!: Phaser.GameObjects.Rectangle;
+  private stops: Record<Page, Stop[]> = { pause: [], settings: [] };
+  private focus = 0;
+  private ring!: Ring;
   private pages!: Record<Page, Phaser.GameObjects.Container>;
   private cells = {} as Record<VolumeName, Phaser.GameObjects.Rectangle[]>;
   private numbers = {} as Record<VolumeName, Phaser.GameObjects.BitmapText>;
@@ -67,6 +75,8 @@ export class MenuScene extends Phaser.Scene {
     this.cover = this.add.rectangle(0, 0, WIDTH, HEIGHT, INK).setOrigin(0).setAlpha(0).setVisible(false).setInteractive();
     this.cover.on(Phaser.Input.Events.POINTER_DOWN, () => this.page === 'settings' && !this.paused && this.close());
     this.pages = { pause: this.pausePage(), settings: this.settingsPage() };
+
+    this.ring = new Ring(this, 1);
 
     this.volume = this.cornerButton('sound', 'on_0', () => this.pressVolume());
     this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
@@ -100,7 +110,8 @@ export class MenuScene extends Phaser.Scene {
     this.draw();
   }
 
-  override update(_time: number, delta: number) {
+  override update(time: number, delta: number) {
+    this.ring.show(this.page && this.stops[this.page][this.focus]!, time / 1000);
     if (!this.page) return;
     this.idle += Math.min(delta / 1000, 0.1);
     if (this.paused && this.idle >= LEFT_ALONE_SECONDS) this.exit();
@@ -113,6 +124,27 @@ export class MenuScene extends Phaser.Scene {
 
   get isLeaving() {
     return !!this.question;
+  }
+
+  /** Arrow keys, Space, Enter and Esc while a page is open. */
+  key(action: KeyAction) {
+    if (action === 'back') return this.back();
+    // Nothing to press during the 3, 2, 1.
+    if (!this.page) return;
+    this.idle = 0;
+    const stops = this.stops[this.page];
+    const stop = stops[this.focus]!;
+    if (action === 'press') {
+      if (!stop.press) return;
+      this.click();
+      stop.press();
+    } else if (action === 'left' || action === 'right' || action === 'up' || action === 'down') this.step(action, stops, stop);
+  }
+
+  private step(way: Direction, stops: Stop[], stop: Stop) {
+    if (way === 'left' || way === 'right') return stop.turn?.(way === 'left' ? -1 : 1);
+    // Both pages are one list from top to bottom.
+    this.focus = (this.focus + (way === 'up' ? -1 : 1) + stops.length) % stops.length;
   }
 
   // ---- pausing ----
@@ -194,6 +226,7 @@ export class MenuScene extends Phaser.Scene {
   private open(page: Page) {
     this.hidePage();
     this.page = page;
+    this.focus = 0;
     this.idle = 0;
     this.fadeCover(true);
     this.draw();
@@ -320,10 +353,12 @@ export class MenuScene extends Phaser.Scene {
       ['SETTINGS', 'white', () => this.open('settings')],
       ['EXIT', 'red', () => this.exitToLanding()],
     ];
+    const made = buttons.map(([label, colour, action], i) => this.button(0, -38 + i * 33, 140, label, colour, action));
+    this.stops.pause = made.map(({ stop }) => stop);
     return this.add.container(MIDDLE.x, MIDDLE.y + 4, [
       this.panel(0, 0, 176, 186, 'white').setInteractive(),
       this.letters(0, -72, 'PAUSE', 'ink').setScale(2),
-      ...buttons.map(([label, colour, action], i) => this.button(0, -38 + i * 33, 140, label, colour, action).box),
+      ...made.map(({ box }) => box),
     ]).setVisible(false);
   }
 
@@ -336,6 +371,10 @@ export class MenuScene extends Phaser.Scene {
       this.letters(-116, 28, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
     ]);
     ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
+    this.stops.settings = [
+      ...ROWS.map(([name], row): Stop => ({ x: MIDDLE.x, y: MIDDLE.y + 4 + rowY(row), width: 244, height: 18, turn: (by) => this.setLevel(name, speaker.volumes.now[name] + by) })),
+      this.fullButton.stop, this.doneButton.stop,
+    ];
     return page.setVisible(false);
   }
 
@@ -355,8 +394,12 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private slide(name: VolumeName, x: number) {
+    this.setLevel(name, Math.ceil((x - MIDDLE.x - CELLS_X) / CELL.gap));
+  }
+
+  private setLevel(name: VolumeName, wanted: number) {
     this.idle = 0;
-    const level = Phaser.Math.Clamp(Math.ceil((x - MIDDLE.x - CELLS_X) / CELL.gap), 0, 10);
+    const level = Phaser.Math.Clamp(wanted, 0, 10);
     if (level === speaker.volumes.now[name]) return;
     speaker.setVolume(name, level);
     if (name !== 'music') speaker.play([{ sound: 'catch_metal' }]);
@@ -384,7 +427,7 @@ export class MenuScene extends Phaser.Scene {
       // The page may have closed since the press.
       if (this.pressed === face && this.page) action();
     });
-    return { box, text };
+    return { box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height: 28, press: action } };
   }
 
   private cornerButton(sheet: string, frame: string, action: () => void) {
