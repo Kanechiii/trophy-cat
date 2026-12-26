@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLACES, layersAt, layersOf } from '../src/art/places';
-import { BOSS_ENTRANCE, bossShadow, catSheet, sparks } from '../src/art/stages';
+import { BOSS_ENTRANCE, bossShadow, catSheet, markColour, sparks } from '../src/art/stages';
 import { MOODS } from '../src/game/score';
 import { SHELF_Y, WIDTH } from '../src/game/screen';
 
@@ -72,4 +72,9 @@ it('sends up more sparks as it gets tougher', () => {
   expect([0, 1, 2].map((mood) => sparks('room', mood))).toEqual([null, null, null]);
   expect([sparks('room', 3), sparks('room', 4), sparks('room', 4, true)].map((s) => s!.clip)).toEqual(['few', 'many', 'finale']);
   for (const { sheet, clip } of [sparks('room', 3)!, sparks('room', 4)!, sparks('room', 4, true)!]) expect(read(sheet).clips[clip].loop).toBe(true);
+});
+
+it('makes the mark on the floor light once the floor is dark, but never in the demo', () => {
+  expect(moods.map((mood) => markColour(mood, false) === null)).toEqual([true, true, false, false, false]);
+  expect(moods.every((mood) => markColour(mood, true) === null)).toBe(true);
 });

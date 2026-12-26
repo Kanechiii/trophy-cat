@@ -1,4 +1,5 @@
 import type { RoundEvent, RoundState, Trophy } from '../game/round';
+import { MOODS } from '../game/score';
 import { PUSH_REACH, SLOTS, WIDTH } from '../game/screen';
 import type { Material, SoundName } from './effects';
 
@@ -29,6 +30,9 @@ const CLIMB = [0, 3, 5, 7, 10, 12, 15, 17, 19];
 const STRIDE = 26;
 const RATTLE_SECONDS = 0.42;
 
+/** From one heartbeat of the boss to the next. */
+export const heartSeconds = ({ heat, finale }: Pick<RoundState, 'heat' | 'finale'>) => (finale ? 0.5 : 1.05 - 0.35 * heat);
+
 const panAt = (x: number) => Math.max(-1, Math.min(1, (x - WIDTH / 2) / (WIDTH / 2))) * 0.6;
 
 /** Decides which sounds the round makes. It plays nothing itself, so tests can read its answers. */
@@ -39,6 +43,7 @@ export class Director {
   private walked = 0;
   private rattles = 0;
   private second = Infinity;
+  private heart = 0;
 
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf): Cue[] {
     return events.flatMap((e): Cue[] => {
@@ -54,8 +59,8 @@ export class Director {
         }
         case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
-        case 'mood': return [{ sound: 'rise' }, { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
-        case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'boss', delay: 0.3, pan: panAt(state.cat.x) }];
+        case 'mood': return [{ sound: 'rise' }, ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: 0.25 } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
+        case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'stomp', delay: 0.25 }, { sound: 'boss', delay: 0.3, pan: panAt(state.cat.x) }];
         case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];
@@ -101,6 +106,12 @@ export class Director {
       }
     }
     this.catX = cat.x;
+
+    // The boss's heart keeps its own time and speeds up, so it says nothing about the next push.
+    if (state.mood === MOODS.length - 1 && !state.over && state.time >= this.heart) {
+      cues.push({ sound: 'heart', volume: state.finale ? 1 : 0.7 + 0.2 * state.heat });
+      this.heart = state.time + heartSeconds(state);
+    }
 
     const second = Math.ceil(state.left);
     if (second < this.second && second >= 1 && second <= 10 && state.clock.phase === 'ticking') cues.push({ sound: 'tick', volume: second <= 3 ? 1.4 : 1 });
