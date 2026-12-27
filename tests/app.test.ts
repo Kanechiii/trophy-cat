@@ -1,0 +1,99 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { findBrowser, windowArguments } from '../booth/browser';
+import { openBooth, PortTaken, type Booth } from '../booth/booth';
+import { runApp } from '../booth/window';
+
+describe('the browser for the app window', () => {
+  const env = { 'ProgramFiles(x86)': 'C:\\Program Files (x86)', ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: 'C:\\Users\\cat\\AppData\\Local' };
+  const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+  const chrome = 'C:\\Users\\cat\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe';
+
+  it('is Edge, which comes with Windows', () => {
+    expect(findBrowser('win32', env, (file) => file === edge || file === chrome)).toBe(edge);
+  });
+
+  it('is Chrome when Edge is missing, and none when both are', () => {
+    expect(findBrowser('win32', env, (file) => file === chrome)).toBe(chrome);
+    expect(findBrowser('win32', env, () => false)).toBeNull();
+  });
+
+  it('is the one staff chose', () => {
+    expect(findBrowser('win32', { ...env, TROPHY_CAT_BROWSER: 'D:\\my browser.exe' }, () => true)).toBe('D:\\my browser.exe');
+  });
+
+  it('opens as a window of its own, apart from the browser people use', () => {
+    const list = windowArguments('http://localhost:4180', 'D:\\trophy cat\\data\\window');
+    expect(list).toContain('--app=http://localhost:4180');
+    expect(list).toContain('--user-data-dir=D:\\trophy cat\\data\\window');
+  });
+});
+
+describe('the app', () => {
+  let place = '';
+  let port = 0;
+  let booth: Booth | undefined;
+  const settings = () => ({ folder: join(place, 'dist'), file: join(place, 'data', 'test.db'), port });
+  const answers = () => fetch(`http://localhost:${port}/`).then((answer) => answer.ok, () => false);
+
+  beforeEach(async () => {
+    place = mkdtempSync(join(tmpdir(), 'trophy-cat-app-'));
+    mkdirSync(join(place, 'dist'));
+    writeFileSync(join(place, 'dist', 'index.html'), '<head></head>');
+    const probe = createServer();
+    port = await new Promise((done) => probe.listen(0, '127.0.0.1', () => done((probe.address() as { port: number }).port)));
+    await new Promise((done) => probe.close(done));
+  });
+  afterEach(async () => {
+    await booth?.close();
+    booth = undefined;
+    rmSync(place, { recursive: true });
+  });
+
+  it('has the database ready before the window opens, and stops when it closes', async () => {
+    let ready = false;
+    const how = await runApp(settings(), async (url) => {
+      ready = existsSync(settings().file) && (await (await fetch(url)).text()).includes('trophy-cat-booth');
+      return 'closed';
+    });
+    expect([how, ready, await answers()]).toEqual(['stopped', true, false]);
+  });
+
+  it('keeps saving when the window was handed to a browser that already ran', async () => {
+    const how = await runApp(settings(), async () => 'handed over');
+    if (typeof how !== 'string') booth = how;
+    expect(await answers()).toBe(true);
+  });
+
+  it('only opens another window when it is running already', async () => {
+    booth = await openBooth(settings());
+    const opened: string[] = [];
+    expect(await runApp(settings(), async (url) => (opened.push(url), 'closed'))).toBe('was running');
+    expect(opened).toEqual([booth.url]);
+    expect(await answers()).toBe(true);
+  });
+
+  it('does not show another program that uses its address', async () => {
+    const other = createServer((_, response) => response.end('something else'));
+    await new Promise<void>((done) => other.listen(port, '127.0.0.1', done));
+    const opened: string[] = [];
+    await expect(runApp(settings(), async (url) => (opened.push(url), 'closed'))).rejects.toThrow(PortTaken);
+    expect(opened).toEqual([]);
+    other.closeAllConnections();
+    await new Promise((done) => other.close(done));
+  });
+
+  it('says what to do when the game was never built', async () => {
+    rmSync(join(place, 'dist', 'index.html'));
+    await expect(openBooth(settings())).rejects.toThrow('npm run app:install');
+  });
+});
+
+it('has an icon with every size Windows asks for', () => {
+  const icon = readFileSync(new URL('../booth/trophy-cat.ico', import.meta.url));
+  const sizes = Array.from({ length: icon.readUInt16LE(4) }, (_, i) => icon[6 + 16 * i]! || 256);
+  expect(sizes).toEqual([16, 24, 32, 48, 64, 128, 256]);
+});

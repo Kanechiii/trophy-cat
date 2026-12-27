@@ -17,3 +17,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:offline
+  # The booth computer runs Windows, and the desktop icon only exists there.
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/app.test.ts tests/records.test.ts
+      - run: npm run app:install
+      - run: ./tools/check-app.ps1
+        shell: pwsh

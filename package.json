@@ -15,6 +15,8 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "build:offline": "npm run build && node tools/offline.mjs",
+    "app": "npm run build && node booth/app.ts",
+    "app:install": "npm run build && node booth/shortcut.ts",
     "booth": "npm run build && node booth/start.ts",
     "preview": "vite preview --open"
   },
