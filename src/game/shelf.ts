@@ -122,6 +122,8 @@ export class Shelf {
   private read(): Entry[] | null {
     try {
       const saved = JSON.parse(this.store().getItem(SHELF_KEY) ?? 'null');
+      // Nobody needs yesterday's names any more, so they do not wait for the first player of the new day.
+      if (typeof saved?.day === 'string' && saved.day < this.day) this.store().setItem(SHELF_KEY, 'null');
       return saved?.day === this.day && Array.isArray(saved.players) ? saved.players.flatMap(readEntry).slice(-MOST_ENTRIES) : null;
     } catch {
       return null;

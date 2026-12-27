@@ -42,7 +42,7 @@ Everybody fills one bar together: 1,000 saved trophies. Confetti falls when a pl
 
 Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start.
 
-Names stay in the browser on that computer until the day ends or staff clear the shelf. With the app or `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
+Names stay in the browser on that computer until the game is open on a later day or staff clear the shelf. With the app or `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
 
 ## When something fails
 

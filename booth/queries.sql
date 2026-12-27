@@ -22,4 +22,8 @@ SELECT award, count(*) AS rounds FROM rounds GROUP BY award ORDER BY rounds DESC
 SELECT controls, count(*) AS rounds, round(avg(score)) AS average_score, round(avg(typical_ms)) AS average_reaction_ms FROM rounds GROUP BY controls;
 
 -- AFTER THE EVENT: replaces every typed nickname with that player's made-up name. The scores stay. This cannot be undone.
+-- Close the game first and run all four lines. The other three overwrite the old copies inside the file.
+-- PRAGMA secure_delete = ON;
 -- UPDATE rounds SET player_name = made_up_name, nickname_typed = 0;
+-- VACUUM;
+-- PRAGMA wal_checkpoint(TRUNCATE);

@@ -32,7 +32,7 @@ export class Records {
         const { change_id, ...change } = next;
         const answer = await this.send(change).catch((): Answer => 'later');
         if (answer === 'later') return;
-        if (answer === 'refused') console.error('The booth database refused this change', change);
+        if (answer === 'refused') console.error('The booth database refused a change of this kind:', change.kind);
         // Read again, because a round may have ended meanwhile.
         this.write(this.read().filter((waiting) => waiting.change_id !== change_id));
       }
