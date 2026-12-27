@@ -14,7 +14,8 @@ async function show(url: string) {
   if (!browser) throw new Error('No Edge, Chrome or Brave was found on this computer. Install one of them.');
   console.log(`\n  Trophy Cat is open, and every finished round is saved in\n  ${SETTINGS.file}\n\n  Close the game's window to stop.\n`);
   await new Promise<void>((done, fail) => {
-    const window = spawn(browser, windowArguments(url, PROFILE), { stdio: 'ignore' });
+    // Detached, because Windows would otherwise close the game in the middle of a round if this program stopped.
+    const window = spawn(browser, windowArguments(url, PROFILE), { detached: true, stdio: 'ignore' });
     window.once('error', fail);
     window.once('exit', () => done());
   });
