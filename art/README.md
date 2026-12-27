@@ -55,7 +55,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `title`, `puff`, `menu_...`, `page_...` | the landing page: the title, a loose cloud to click, the buttons, and the pages for Credits and help. `src/art/landing.ts` has every position |
 | `help_show` | the moving part of the help page, one loop: a push, a click that saves the cup, and a bluff. 15 frames a second |
 | `sign_start_keys`, `sign_fall_keys`, `help_show_keys` | the same for players who use the arrow keys and Space, with the same sizes and clips |
-| `menu_github` | the button for Credits. The left side is free for GitHub's own icon, which is never redrawn |
+| `menu_github`, `menu_repo` | the two buttons for Credits, to the account and to the repository. The left side is free for GitHub's own icon, which is never redrawn |
 | `landing_sky`, `cover_...` | the sky, and three layers of cloud that close over the page and part to both sides |
 | `cat_..._boss`, `cat_..._boss_eyes` | Boss Cat: red eyes, a crown and a spiked collar, on the same frames as the plain sheets |
 | `..._m2` to `..._m5` | every place, wall and shelf in the look of a tougher mood: evening, night, storm, red alert. Same size and holes. `src/art/places.ts` picks them |
