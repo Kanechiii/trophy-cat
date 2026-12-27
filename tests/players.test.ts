@@ -71,7 +71,9 @@ function spam(seed: number, perSecond: number, pick: (round: Round, n: number) =
 
 describe('a full round', () => {
   const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
-  const results = Object.values(PLAYERS).map((player) => Array.from({ length: 25 }, (_, seed) => playAs(player, seed + 1)));
+  // Enough rounds that luck with the seeds does not decide.
+  const ROUNDS = 150;
+  const results = Object.values(PLAYERS).map((player) => Array.from({ length: ROUNDS }, (_, seed) => playAs(player, seed + 1)));
   const saves = results.map((rounds) => average(rounds.map((s) => s.saved / (s.saved + s.dropped))));
   const scores = results.map((rounds) => average(rounds.map((s) => s.score)));
 
@@ -98,7 +100,7 @@ describe('a full round', () => {
   });
 
   it('is about as hard with the arrow keys as with the mouse', () => {
-    const keys = Object.values(PLAYERS).map((player) => Array.from({ length: 25 }, (_, seed) => playWithKeys(player, seed + 1)));
+    const keys = Object.values(PLAYERS).map((player) => Array.from({ length: ROUNDS }, (_, seed) => playWithKeys(player, seed + 1)));
     keys.forEach((rounds, i) => {
       const share = average(rounds.map((s) => s.score)) / scores[i]!;
       // Never better than the mouse, so nobody needs to change over to win.

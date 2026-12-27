@@ -29,10 +29,10 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 | Mood | Starts by* | Or from score* | Points | Fall time* | What is new |
 | --- | --- | --- | --- | --- | --- |
 | Curious | 0:00 | 0 | x1 | 1.50 s | Single pushes |
-| Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift |
-| Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, tail sweeps, fake naps |
-| Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf and drops up to three |
-| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A red-eyed boss with a heartbeat, and falls that speed up for a player on a long combo |
+| Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift, the yarn ball |
+| Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, cactus and fishbowl, tail sweeps, fake naps |
+| Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf and drops up to three. The stack of papers |
+| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A red-eyed boss with a heartbeat, and falls that speed up for a player on a long combo. The red alarm clock and the cardboard trophy |
 | Finale | 1:40 | | x5 | 0.80 s | Hardly a pause, no clock trick or nap, and up to four trophies in the air |
 
 - Once in every round, at a random moment* between 40 and 84 seconds, one trophy turns to gold and sparkles. The cat goes for it at once, and half of the time it bluffs first. The trophy falls once, and then the player's own trophy is back in its place, without any new damage.
@@ -50,10 +50,22 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 ## Scoring
 
 - The time left is on the clock's face, in minutes and seconds and then in big seconds for the last minute. From 10 seconds down it turns red and beats harder every second.
-- The volume and full screen buttons pause a round and open a menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
+- The gear at the top left pauses a round and opens Settings, with the volumes and full screen in it. It is the only button on the screen during a game. The volume and full screen buttons are on the first page. Esc opens the menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, rounded. The golden trophy pays double and 1,500* on top, so about 2,000 to 3,000. A click before it falls costs four times* as much as usual.
 - Toy mouse: 150 x mood. Falling clock: seconds instead of points. If the clock lands, the timer is hidden for 5 seconds.
-- The drinking glass is a trap: a click right on it costs 100 x mood*. Left alone it breaks on the floor and costs nothing. A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.
+- Some things only fall to trick people. A click right on one costs points, and one that is left alone costs nothing. Only one is in the air at a time, a round has about nine, and a new one always comes before one the player has seen.
+
+| Distraction | From | A click costs* | What makes it tricky, and what gives it away |
+| --- | --- | --- | --- |
+| Yarn ball | Cheeky | 50 x mood | Jumps up once before it falls. Has a loose thread and no stand, unlike the yarn trophy |
+| Drinking glass | Scheming | 100 x mood | Falls like a trophy. Has a red straw |
+| Cactus | Scheming | 100 x mood | The cat hisses and puffs up, and spines fly |
+| Fishbowl | Scheming | 100 x mood | Water runs along the desk. The fish is a wind-up toy with a key, and it jumps out unhurt |
+| Stack of papers | Zoomies | 75 x mood | Sways as it falls. Loose sheets sail down at both sides of the screen for a second |
+| Red alarm clock | Boss Cat | 150 x mood | Looks like the good clock, but is red, smaller, has hands and rings, and no number falls with it |
+| Cardboard trophy | Boss Cat | 150 x mood | A trophy cut out of a box, held by tape. It turns flat like a card, makes no metal sound and has no shadow on the floor |
+
+- A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.
 - A click on a trophy that is not falling costs 50 x mood and ends the streak. The score may go below zero, and is then red. After paying, half a second of early clicks costs nothing more. A click up to 0.10 seconds before the fall is forgiven. The arrow keys pay the same.
 - Pretend players who click seven times a second without looking end far below zero, so spamming never pays.
 - From three saves in a row, a small cloud under the score shows the combo for 1.3 seconds. It turns pink at 8, red at 15 and gold at 25.

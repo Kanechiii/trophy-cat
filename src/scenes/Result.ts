@@ -5,26 +5,20 @@ import type { RoundState } from '../game/round';
 import { reactionText, skillReport } from '../game/report';
 import { goalText } from '../game/goal';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
+import { gameSound } from '../sound';
+import { AT, GOAL, SHARE_AT, TURN, cuesBetween, resultCues, type TimedCue } from '../sound/result';
 import { GoalBar } from './GoalBar';
 import { Points, RED_INK, pointsText } from './Points';
 import type { Box } from './Ring';
 
 /** Enter a name, or make room for the next player. */
 export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 254, width: 160, height: 26 }, { x: 316, y: 254, width: 132, height: 26 }];
-/** Seconds after the round: the trophy, the points counting up, and the lines of the leaderboard one after the other. */
-const AT = { board: 0.12, trophy: 0.28, name: 0.4, paws: 0.5, points: 0.5, counted: 1.1, fields: 0.8, rows: 0.4 };
-/** The card turns over once, and then the skill report fills in. */
-const TURN = { at: 5, seconds: 0.36, rows: 0.1, every: 0.3, bar: 0.5, title: 1.6 };
-/** The ribbon with the next place, once the points have been counted. */
-const GOAL = { at: 2, seconds: 0.35 };
-/** The player's trophies go into the shared bar. */
-const SHARE_AT = 3;
 const EVERY = { paw: 0.09, field: 0.12, row: 0.07 };
 
 const BLUE = 0x00aeef;
 
 type Item = Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject;
-type Facts = { player: Entry; shelf: Shelf; round: RoundState; named: boolean; readyAt: number; /** False when the player comes back from the name page. */ fresh: boolean };
+type Facts = { player: Entry; shelf: Shelf; round: RoundState; named: boolean; readyAt: number; /** Seconds since the round ended. */ now: number; /** False when the player comes back from the name page. */ fresh: boolean };
 
 /** After a round: the trophy the player won, and today's best beside it. It looks and opens like the leaderboard of the waiting screen. */
 export class Result {
@@ -36,9 +30,14 @@ export class Result {
   private readonly sides: Phaser.GameObjects.Container[];
   private readonly goal: GoalBar;
   private readonly ribbon: Phaser.GameObjects.Image;
+  private readonly cues: readonly TimedCue[];
+  private heard: number;
   private readonly bars: { at: number; bar: Phaser.GameObjects.Rectangle; share: number }[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, depth: number, { player, shelf, round, named, readyAt, fresh }: Facts) {
+  constructor(private readonly scene: Phaser.Scene, depth: number, { player, shelf, round, named, readyAt, fresh, now }: Facts) {
+    // Coming back from the name page repeats nothing.
+    this.heard = now;
+    this.cues = resultCues({ score: player.score, saved: player.saved ?? 0, lines: skillReport(round).lines.length, first: shelf.rank(player) === 1 });
     this.box = scene.add.container(0, 0).setDepth(depth);
     this.score = player.score;
     const look = rankLook(shelf.rank(player));
@@ -94,6 +93,8 @@ export class Result {
 
   /** `time` counts from the end of the round. True once, when this player filled the booth's bar. */
   update(time: number): boolean {
+    gameSound.play(cuesBetween(this.cues, this.heard, time));
+    this.heard = time;
     for (const { at, item } of this.steps) item.setVisible(time >= at);
     const turned = Phaser.Math.Clamp((time - TURN.at) / TURN.seconds, 0, 1);
     this.sides.forEach((side, i) => side.setVisible(turned < 0.5 === (i === 0)).setScale(Math.abs(1 - 2 * turned), 1));

@@ -1,6 +1,7 @@
 {
  "sheets": [
   "aftershock",
+  "alarm",
   "board",
   "board_new",
   "bold_blue",
@@ -8,8 +9,10 @@
   "bold_white",
   "boss_aura",
   "bunting",
+  "cactus",
   "card",
   "card_tail",
+  "cardboard",
   "cat_left",
   "cat_left_boss",
   "cat_left_boss_eyes",
@@ -40,6 +43,7 @@
   "digits",
   "digits_small",
   "effects",
+  "fishbowl",
   "fullscreen",
   "gear",
   "glass",
@@ -62,6 +66,8 @@
   "page_credits",
   "page_help",
   "panels",
+  "paper",
+  "papers",
   "place_aquarium_sea",
   "place_aquarium_top",
   "place_arena_crowd",
@@ -76,6 +82,7 @@
   "points_edge",
   "points_gold",
   "points_red",
+  "pops",
   "puff",
   "result_board",
   "result_card",
@@ -175,7 +182,9 @@
   "trophy_yarn_worn1",
   "trophy_yarn_worn2",
   "trophy_yarn_worn3",
-  "trophy_yarn_worn4"
+  "trophy_yarn_worn4",
+  "wave",
+  "yarn"
  ],
  "pictures": [
   "room_1_sky",

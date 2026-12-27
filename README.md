@@ -53,7 +53,7 @@ White corners show what the keys would press. The keys also save a trophy one pl
 | --- | --- |
 | Esc | Pauses a round, or goes back one step in a menu, Credits, help or the name page. In full screen, press it twice to leave |
 | F | Full screen on. Press it twice to leave |
-| M | Sound off, or back to the volume it had |
+| M | Sound off, or back to the volume it had. The volumes are in Settings |
 | Shift + C | Clears Today's Shelf, or gives one player a made-up name again. It asks first, and works only between rounds |
 
 M and F are ordinary letters while a player types a name.

@@ -1,6 +1,6 @@
 import type { RoundEvent, RoundState } from '../game/round';
 import { Crowd, type Cheer } from './crowd';
-import { Director, type KindOf } from './director';
+import { Director, type Cue, type KindOf } from './director';
 import { Speaker } from './Speaker';
 import { musicLevel } from './song';
 import { Volumes, type Store } from './volume';
@@ -65,12 +65,24 @@ export const gameSound = {
   },
   /** Calls `watch` with how many seconds to cheer or gasp for, or 0 to settle at once. */
   onCheer: (watch: Watch) => void watchers.add(watch),
-  /** The booth's bar is full: up the scale, and a cheer in the arena. */
+  /** The booth's bar is full: a fanfare, and a cheer in the arena. */
   goal() {
-    speaker.play([{ sound: 'rise' }, ...[0, 4, 7, 12].map((keys, i) => ({ sound: 'blip' as const, rate: 2 ** (keys / 12), delay: 0.1 + i * 0.1, volume: 1.3 })), { sound: 'ding', delay: 0.5 }]);
+    speaker.play([{ sound: 'rise' }, { sound: 'fanfare', delay: 0.1 }, { sound: 'glitter', delay: 0.5 }]);
     cheer(crowd.end());
   },
   click: () => speaker.play([{ sound: 'click' }]),
+  play: (cues: readonly Cue[]) => speaker.play(cues),
+  /** A page or a popup comes and goes. */
+  open: () => speaker.play([{ sound: 'open', delay: 0.02 }]),
+  close: () => speaker.play([{ sound: 'close', delay: 0.02 }]),
+  /** The chosen controls: two keys, or one click of a mouse. */
+  choose: (what: 'mouse' | 'keys') => speaker.play(what === 'keys' ? [{ sound: 'key', delay: 0.06 }, { sound: 'key', rate: 1.25, delay: 0.15 }] : [{ sound: 'click', rate: 1.35, delay: 0.09 }]),
+  /** One letter in, or one out. */
+  type: (erased = false) => speaker.play([{ sound: 'key', rate: erased ? 0.75 : 1.1 }]),
+  /** That does not work. */
+  no: () => speaker.play([{ sound: 'no' }]),
+  /** A name is accepted, or a paused round goes on. */
+  go: () => speaker.play([{ sound: 'combo' }]),
   /** The landing page's clouds move, and one that bursts. */
   clouds: () => speaker.play([{ sound: 'swipe', rate: 0.55, volume: 0.9 }, { sound: 'swipe', rate: 0.45, delay: 0.32, volume: 0.7 }]),
   pop: () => speaker.play([{ sound: 'tap', rate: 1.6 }, { sound: 'squeak', delay: 0.03, volume: 0.4 }]),

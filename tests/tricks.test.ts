@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SLOTS } from '../src/game/screen';
 import { LEAVES, LENGTH, makeRandom, nextTrick, planTrick, type Shelf, type Trick } from '../src/game/tricks';
 
-const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'glass', 'clock', 'golden', 'leap', 'zoomies'];
+const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'decoy', 'clock', 'golden', 'leap', 'zoomies'];
 const full: Shelf = { catX: SLOTS[3]!, standing: Array(7).fill(true), mood: 2, first: false };
 const falls = (beats: ReturnType<typeof planTrick>) => beats.flatMap((b) => b.cues ?? []).flatMap((c) => (c.kind === 'fall' ? [c.slot] : []));
 const art = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/${sheet}.json`, 'utf8'));
@@ -98,9 +98,9 @@ describe('planTrick', () => {
     expect(falls(beats)).toEqual([0]);
   });
 
-  it('keeps the leap and the glass out of the first two moods', () => {
+  it('keeps the leap out of the first two moods, and falling distractions out of the first', () => {
     const random = makeRandom(6);
-    for (const mood of [0, 1]) for (let i = 0; i < 300; i++) expect(['leap', 'glass']).not.toContain(nextTrick(mood, null, random));
+    for (const mood of [0, 1]) for (let i = 0; i < 300; i++) expect(mood ? ['leap'] : ['leap', 'decoy']).not.toContain(nextTrick(mood, null, random));
   });
 
   it('holds the first push longer', () => {

@@ -36,6 +36,13 @@ An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood st
 - Trophies sound like metal, gold, stone, wood or yarn when they wobble, are caught, are put back or hit the floor. `TROPHY_SOUND` in `director.ts` says which. A new trophy name sounds like metal until it is listed.
 - A pushed trophy scrapes. One knocked by the tail swishes. Both rush through the air.
 - A wobble sounds the same before a real push and before a bluff, so sound never gives the trick away.
+- Every distraction has its own sound when it leaves the shelf, when it is clicked and when it lands. `DECOY_SOUND` in `director.ts` lists them. The cat hisses after the cactus and huffs after the rest.
+- Points lost always play the same three falling notes, lower the more they cost. That goes for early clicks too.
+- The combo has a short run of notes when its cloud changes colour, three keys higher each time, and a small slide down when it ends.
+- A leap whooshes and lands on four paws. A clock that is caught winds up once for every second won, then rings.
+- The golden trophy glitters when it appears and gets a fanfare when it is saved.
+- The result ticks while the points count, then the ribbon, the trophies going into the booth goal, the card turning over, the lines of the skill report and the stamp of the title are heard as they are seen. First place gets a fanfare. The times are in `result.ts`, which the picture uses as well.
+- Pages open and close with two notes. Letters of a nickname click like keys, and a name that is refused, or a press with the wrong controls, gives a low double note. The two choices of controls sound like keys and like a mouse.
 - Boss Cat lands with a stomp, and its heart beats faster until the finale. The beat keeps its own time, so it gives nothing away.
 - The save sound climbs with the streak. The clock ticks for the last ten seconds.
 - The cat has a voice for each mood, and also yawns, chirps, huffs, purrs, snores and patters.
@@ -54,7 +61,7 @@ The arena has a crowd that cheers as a new game starts, then at random moments 7
 
 ## Volume
 
-The button in the bottom right corner opens master, music and effects, each from 0 to 10. A round waits while the panel is open. The panel closes by itself after 12 seconds. The settings are kept on the booth computer for every player.
+Settings has master, music and effects, each from 0 to 10. It is on the first page, and behind the gear at the top left everywhere else. M turns all sound off and on, and shows a speaker below the gear for a moment. A round waits while the panel is open. The panel closes by itself after 12 seconds. The settings are kept on the booth computer for every player.
 
 ## When something goes wrong
 

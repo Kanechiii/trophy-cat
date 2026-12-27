@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROUND, Round, type RoundEvent } from '../src/game/round';
 import { FINALE_AT, LONGEST, PACE, moodBy } from '../src/game/pace';
 import { SLOTS, TROPHY_Y } from '../src/game/screen';
-import { EARLY_COST, GLASS_COST, MOODS } from '../src/game/score';
+import { EARLY_COST, MOODS } from '../src/game/score';
 import { OPENING } from '../src/game/tricks';
 
 const FRAME = 1 / 60;
@@ -250,50 +250,6 @@ describe('time from the clock', () => {
       expect(count(round.grab(slot), 'time')).toBe(1);
       expect(round.state.added).toBe(3);
     }
-  });
-});
-
-describe('the drinking glass', () => {
-  const withGlass = (seed = 1) => {
-    const round = new Round(seed);
-    until(round, () => !!round.state.glass && round.state.glass.time > 0.4 && round.state.clock.phase === 'ticking' && !falling(round));
-    return round;
-  };
-
-  it('costs points for a click right on it, once', () => {
-    const round = withGlass();
-    const { score, mood, glass, streak } = round.state;
-    const { x, y } = glass!;
-    expect(round.click(x, y)).toEqual([{ kind: 'glassHit', cost: GLASS_COST * MOODS[mood]!.points, x, y }]);
-    expect(round.state).toMatchObject({ glass: null, score: score - GLASS_COST * MOODS[mood]!.points, streak });
-    expect(round.click(x, y)).toEqual([]);
-  });
-
-  it('costs nothing when it is left alone or a click is just beside it', () => {
-    const round = withGlass();
-    const { score } = round.state;
-    expect(count(round.click(round.state.glass!.x, round.state.glass!.y + 21), 'glassHit')).toBe(0);
-    let landed = 0;
-    until(round, () => landed > 0 || !round.state.glass, () => { landed += count(round.step(FRAME), 'glassLanded'); });
-    expect(round.state.score).toBe(score);
-  });
-
-  it('never gets in the way of a falling trophy', () => {
-    const round = new Round(1);
-    until(round, () => !!falling(round));
-    const { x, y } = falling(round)!;
-    round.state.glass = { x, y, time: 0.1 };
-    const events = round.click(x, y);
-    expect(count(events, 'save')).toBe(1);
-    expect(count(events, 'glassHit')).toBe(0);
-  });
-
-  it('costs the arrow keys the same, but only right in front of it', () => {
-    const round = withGlass();
-    const near = SLOTS.findIndex((x) => Math.abs(x - round.state.glass!.x) <= 29);
-    const far = near < 3 ? 6 : 0;
-    expect(count(round.grab(far), 'glassHit')).toBe(0);
-    expect(count(round.grab(near), 'glassHit')).toBe(1);
   });
 });
 

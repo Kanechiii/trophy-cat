@@ -1,6 +1,7 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
+import { DECOYS, decoyPath, nextDecoy, type DecoyKind } from './decoys';
 import { CLOCKS, FINALE_AT, GOLDEN_BETWEEN, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
-import { EARLY_COST, EARLY_REST, GLASS_COST, GOLDEN, MOODS, savePoints } from './score';
+import { EARLY_COST, EARLY_REST, GOLDEN, MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
 import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
@@ -15,9 +16,6 @@ export const ROUND = {
   mousePoints: 150,
   clockSeconds: 1.5,
   clockRadius: 36,
-  glassSeconds: 1.5,
-  /** Smaller than a trophy's, so only a click right on the glass counts. */
-  glassRadius: 20,
   clockHiddenSeconds: 5,
 } as const;
 
@@ -71,7 +69,7 @@ export type RoundState = {
   trophies: Trophy[];
   mouse: { x: number; y: number; time: number } | null;
   /** Breaks by itself if nobody touches it. A click on it costs points. */
-  glass: { x: number; y: number; time: number } | null;
+  decoy: { kind: DecoyKind; x: number; y: number; time: number; /** Where it left the shelf. */ from: number } | null;
   /** `seconds` is what a catch adds. */
   clock: { phase: 'ticking' | 'falling' | 'gone'; x: number; y: number; time: number; seconds: number };
 };
@@ -91,9 +89,9 @@ export type RoundEvent =
   | { kind: 'clockLanded' }
   | { kind: 'bonus'; points: number; x: number; y: number }
   | { kind: 'time'; seconds: number; x: number; y: number }
-  | { kind: 'glass' }
-  | { kind: 'glassHit'; cost: number; x: number; y: number }
-  | { kind: 'glassLanded'; x: number }
+  | { kind: 'decoy'; what: DecoyKind; x: number }
+  | { kind: 'decoyHit'; what: DecoyKind; cost: number; x: number; y: number }
+  | { kind: 'decoyLanded'; what: DecoyKind; x: number }
   | { kind: 'end' };
 
 const ON_THE_WALL = (): RoundState['clock'] => ({ phase: 'ticking', ...CLOCK_AT, time: 0, seconds: 0 });
@@ -126,6 +124,8 @@ export class Round {
   private length: number = ROUND.seconds;
   /** How many clocks have come down. */
   private clocks = 0;
+  /** Every decoy so far, the last one at the end. */
+  private decoys: DecoyKind[] = [];
   /** When the golden trophy is due, or null once it has come. */
   private goldenAt: number | null;
 
@@ -143,7 +143,7 @@ export class Round {
       cat: { x, hop: 0, clip: 'wake', time: 0, beat: 0 },
       trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
       mouse: null,
-      glass: null,
+      decoy: null,
       clock: ON_THE_WALL(),
     };
   }
@@ -192,12 +192,12 @@ export class Round {
       this.length += won;
       s.left += won;
       events.push({ kind: 'time', seconds: won, x: atX, y: atY });
-    } else if (s.glass && Math.hypot(x - s.glass.x, y - s.glass.y) <= ROUND.glassRadius) {
-      const { x: atX, y: atY } = s.glass;
-      s.glass = null;
-      const cost = GLASS_COST * MOODS[s.mood]!.points;
+    } else if (s.decoy && Math.hypot(x - s.decoy.x, y - s.decoy.y) <= DECOYS[s.decoy.kind].radius) {
+      const { kind: what, x: atX, y: atY } = s.decoy;
+      s.decoy = null;
+      const cost = DECOYS[what].cost * MOODS[s.mood]!.points;
       s.score -= cost;
-      events.push({ kind: 'glassHit', cost, x: atX, y: atY });
+      events.push({ kind: 'decoyHit', what, cost, x: atX, y: atY });
     } else if (result.kind === 'maybeFalse' && !this.held.some((h) => h.id === result.id)) {
       this.held.push({ id: result.id, seconds: 0 });
     }
@@ -221,7 +221,7 @@ export class Round {
     if (s.mouse && inFront(s.mouse.x)) return this.click(s.mouse.x, s.mouse.y);
     // It hangs in the middle, so it gets the same reach as a trophy.
     if (s.clock.phase === 'falling' && Math.abs(s.clock.x - here.x) <= PUSH_REACH + 1) return this.click(s.clock.x, s.clock.y);
-    if (s.glass && inFront(s.glass.x)) return this.click(s.glass.x, s.glass.y);
+    if (s.decoy && inFront(s.decoy.x)) return this.click(s.decoy.x, s.decoy.y);
     // Nothing is there to catch, which still is a try.
     return this.click(here.x, here.phase === 'standing' ? here.y : NOWHERE);
   }
@@ -320,13 +320,16 @@ export class Round {
       s.mouse.y = SHELF_Y - 10 + dropCurve(Math.min(share, 1)) * (FLOOR_Y - SHELF_Y + 10);
       if (share >= 1) s.mouse = null;
     }
-    if (s.glass) {
-      s.glass.time += dt;
-      const share = s.glass.time / ROUND.glassSeconds;
-      s.glass.y = SHELF_Y - 10 + dropCurve(Math.min(share, 1)) * (FLOOR_Y - SHELF_Y + 10);
+    if (s.decoy) {
+      s.decoy.time += dt;
+      const { kind: what, from } = s.decoy;
+      const share = s.decoy.time / DECOYS[what].seconds;
+      const { x, up, down } = decoyPath(what, share);
+      s.decoy.x = from + x;
+      s.decoy.y = SHELF_Y - 10 - up + down * (FLOOR_Y - SHELF_Y + 10);
       if (share >= 1) {
-        events.push({ kind: 'glassLanded', x: s.glass.x });
-        s.glass = null;
+        events.push({ kind: 'decoyLanded', what, x: s.decoy.x });
+        s.decoy = null;
       }
     }
     const { clock } = s;
@@ -405,10 +408,13 @@ export class Round {
       if (s.mouse) return;
       s.mouse = { x: s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20), y: SHELF_Y - 10, time: 0 };
       events.push({ kind: 'mouse' });
-    } else if (cue.kind === 'glass') {
-      if (s.glass) return;
-      s.glass = { x: s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20), y: SHELF_Y - 10, time: 0 };
-      events.push({ kind: 'glass' });
+    } else if (cue.kind === 'decoy') {
+      const what = nextDecoy(s.mood, this.decoys, this.random);
+      if (s.decoy || !what) return;
+      this.decoys.push(what);
+      const x = s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20);
+      s.decoy = { kind: what, x, y: SHELF_Y - 10, time: 0, from: x };
+      events.push({ kind: 'decoy', what, x });
     } else if (s.clock.phase === 'ticking' && !s.finale && CLOCKS[this.clocks]) {
       s.clock = { ...ON_THE_WALL(), phase: 'falling', seconds: CLOCKS[this.clocks++]!.seconds };
       events.push({ kind: 'clockFell' });
