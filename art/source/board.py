@@ -228,6 +228,50 @@ def result_row():
     return cv
 
 
+# ---------- the second screen, read from the queue: a longer list, and the newest player ----------
+CROWD_BOARD, CROWD_CARD = (312, 232), (150, 90)
+CROWD_ROWS, CROWD_ROW = 8, 25
+
+
+def crowd_board(open_to=1.0):
+    w, h = CROWD_BOARD
+    cv = Canvas(w, h)
+    tall = max(40, round(h * open_to))
+    y = (h - tall) // 2
+    box(cv, 0, y, w, tall, "white", "shade")
+    header(cv, y, w)
+    for x in (84, 215):
+        cup(cv, x, y + 9)
+    bold.words(cv, "TODAY'S BEST", w // 2 - bold.width("TODAY'S BEST") // 2, y + 6, "ink")
+    if open_to == 1:
+        for k in range(CROWD_ROWS):
+            rect(cv, 2, 27 + k * CROWD_ROW, w - 4, CROWD_ROW, "white" if k % 2 else "frost")
+        rect(cv, 2, h - 5, w - 4, 3, "shade")
+    return cv
+
+
+def crowd_row():
+    """Lies over the newest player's row."""
+    w = CROWD_BOARD[0] - 4
+    cv = Canvas(w, CROWD_ROW)
+    rect(cv, 0, 0, w, CROWD_ROW, "ink"), rect(cv, 0, 1, w, CROWD_ROW - 2, "blue_lt"), rect(cv, 0, 1, w, 2, "sky"), rect(cv, 0, CROWD_ROW - 4, w, 3, "blue")
+    return cv
+
+
+def crowd_card(rank):
+    face, light, dark = RANKS[rank]
+    w, h = CROWD_CARD
+    cv = Canvas(w, h)
+    box(cv, 0, 0, w, h, "white", "shade")
+    m = (cv.x > 2) & (cv.x < 58) & (cv.y > 2) & (cv.y < h - 2)           # rays behind the trophy
+    a = np.arctan2(cv.y - 44, cv.x - 30)
+    cv.px[m] = C[face]
+    cv.px[m & ((a / TAU * 16) % 1 < .5)] = C[light]
+    cv.px[m & (cv.y > h - 7)] = C[dark]
+    rect(cv, 58, 2, 1, h - 4, "ink"), rect(cv, 59, 2, w - 61, 16, "blue"), rect(cv, 59, 2, w - 61, 1, "sky"), rect(cv, 59, 18, w - 61, 1, "ink")
+    return cv
+
+
 def sheets():
     """Name, width, height, columns, clips and the clips that loop."""
     w, h = BOARD
@@ -246,6 +290,9 @@ def sheets():
     w, h = RESULT_BOARD
     yield "result_board", w, h, 4, {"open": [result_board(q) for q in (.2, .6, .92)], "still": [result_board()]}, []
     yield "result_row", w - 4, RESULT_ROW, 1, {"still": [result_row()]}, []
+    yield "crowd_board", *CROWD_BOARD, 4, {"open": [crowd_board(q) for q in (.2, .6, .92)], "still": [crowd_board()]}, []
+    yield "crowd_row", CROWD_BOARD[0] - 4, CROWD_ROW, 1, {"still": [crowd_row()]}, []
+    yield "crowd_card", *CROWD_CARD, 2, {rank: [crowd_card(rank)] for rank in RANKS}, []
     yield "card_tail", 15, 10, 1, {"still": [tail()]}, []
     yield "medals", 26, 36, 24, {rank: [medal(rank, i) for i in range(24)] for rank in RANKS}, list(RANKS)
     yield "medals_small", 15, 13, 4, {rank: [small(rank)] for rank in RANKS}, []

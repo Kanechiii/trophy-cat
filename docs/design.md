@@ -70,7 +70,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - Sample trophies fill an empty shelf and are labelled as samples.
 - The four grand trophies are only for players who reach 22,000* points. Everyone else wins one of the plain four.
 - Damage stays on a trophy all day, for every player who plays after it.
-- A second window shows the cat and Today's Shelf to the crowd.
+- A second window, opened from Settings, shows the crowd today's eight best, the last player with their trophy, and the cat. It reads what the game saves, so it needs no Wi-Fi, and it never plays a round or a sound. The place changes every 90 seconds*. The arena is left out, because the list would cover the Cloud9 logo there.
 
 ## Look
 

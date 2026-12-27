@@ -1,0 +1,52 @@
+{
+ "image": "crowd_board.png",
+ "cell": [
+  312,
+  232
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  156.0,
+  116.0
+ ],
+ "clips": {
+  "open": {
+   "first": 0,
+   "frames": 3,
+   "loop": false
+  },
+  "still": {
+   "first": 3,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "crowd_board.png",
+  "size": {
+   "w": 320,
+   "h": 633
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "still",
+    "from": 3,
+    "to": 3,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"open_0","frame":{"x":0,"y":587,"w":312,"h":46},"rotated":false,"trimmed":true,"sourceSize":{"w":312,"h":232},"spriteSourceSize":{"x":0,"y":93,"w":312,"h":46},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_1","frame":{"x":0,"y":447,"w":312,"h":139},"rotated":false,"trimmed":true,"sourceSize":{"w":312,"h":232},"spriteSourceSize":{"x":0,"y":46,"w":312,"h":139},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_2","frame":{"x":0,"y":233,"w":312,"h":213},"rotated":false,"trimmed":true,"sourceSize":{"w":312,"h":232},"spriteSourceSize":{"x":0,"y":9,"w":312,"h":213},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":312,"h":232},"rotated":false,"trimmed":false,"sourceSize":{"w":312,"h":232},"spriteSourceSize":{"x":0,"y":0,"w":312,"h":232},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

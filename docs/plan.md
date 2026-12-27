@@ -103,11 +103,11 @@ Each of these has a test in the task named beside it.
 - [x] Attract mode: while nobody plays, the cat causes trouble by itself. A click starts a real round.
 - [x] Music that builds with the score, trophy, cat and click sounds, and separate volumes for everything, music and effects. See [sound.md](sound.md).
 - [x] Add dust, catch ring, sparkles and hearts, plus the dimmed room with bright eyes.
-- [ ] Run for 30 minutes unattended and record frame rate and memory at the start and end.
+- [x] Run for 30 minutes unattended and record frame rate and memory at the start and end. Dec 27: 60 frames a second and 17 to 18 MB of script memory from start to end, in Chromium in the cloud. To be repeated on the booth computer.
 
 ### 8. The booth
 
-- [ ] Add a second window with the cat and Today's Shelf, opened from the first one.
+- [x] Add a second window with the cat and Today's Shelf, opened from the first one.
 - [x] Add `npm run build:offline`: one HTML file with the art inside, opened by double-click with Wi-Fi off.
 - [ ] Put the official Cloud9 logo, unchanged, on the start and result screens, in its own folder with a note that the MIT licence does not cover it.
 

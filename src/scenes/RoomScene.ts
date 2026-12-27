@@ -3,6 +3,7 @@ import { cloud9Logo, showsLogo } from '../art/cloud9';
 import { layersAt, placeInAddress, type PlaceId } from '../art/places';
 import type { SharpPicture } from '../art/sharp';
 import { BOSS_MOOD, aftershock, sparks } from '../art/stages';
+import { isCrowdScreen } from '../game/crowd';
 import { HEIGHT, SHELF_Y, WIDTH, type View } from '../game/screen';
 import { gameSound } from '../sound';
 import type { Cheer } from '../sound/crowd';
@@ -75,6 +76,7 @@ export class RoomScene extends Phaser.Scene {
       this.looks = [];
       this.logo!.show(false);
     });
+    if (isCrowdScreen(window.location.search)) return void this.scene.launch('crowd');
     this.scene.launch('play');
     this.scene.launch('menu');
   }
@@ -244,6 +246,6 @@ export class RoomScene extends Phaser.Scene {
     if (this.cheering > 0 && (this.cheering -= seconds) <= 0) this.moveCrowd();
     this.drift();
     this.blend(seconds);
-    this.showLogo();
+    if (!isCrowdScreen(window.location.search)) this.showLogo();
   }
 }

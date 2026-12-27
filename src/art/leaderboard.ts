@@ -64,3 +64,10 @@ export const RESULT_CARD = {
 };
 /** Today's best beside it, with more room than on the waiting screen. */
 export const RESULT_BOARD = { x: 354, y: 114, width: 232, height: 204, rows: 6, firstRow: -62, rowHeight: 29, medal: -100, name: -86, points: 108 };
+
+/** The second screen. `x` and `y` are the middles of the pictures on the screen, and all other numbers count from there. */
+export const CROWD_BOARD = { x: 318, y: 124, width: 312, height: 232, rows: 8, firstRow: -76.5, rowHeight: 25, medal: -140, name: -126, paws: 34, pawStep: 10, points: 146 };
+export const CROWD_CARD = { x: 82, y: 219, width: 150, height: 90, trophy: { x: -45, y: 0 }, head: { x: 30, y: -34 }, name: { x: 30, y: -15 }, points: 8, rank: 31 };
+/** The cat sits on the shelf between what it says and the newest player. */
+export const CROWD_CAT = { x: 82, title: 42 };
+export const CROWD_LINE = 255;

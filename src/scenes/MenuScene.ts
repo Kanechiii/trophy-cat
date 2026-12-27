@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { crowdAddress } from '../game/crowd';
 import { enterFull, isFull, leaveFull } from '../fullscreen';
 import { controls, type Controls } from '../game/controls';
 import { moveFocus, type Direction } from '../game/focus';
@@ -18,10 +19,11 @@ const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
 const CELL = { width: 12, height: 14, gap: 13 };
 const CELLS_X = -38;
-const rowY = (row: number) => -60 + row * 22;
+const rowY = (row: number) => -76 + row * 22;
 /** The rows below the volumes. */
-const CONTROLS_Y = 12;
-const SCREEN_Y = 44;
+const CONTROLS_Y = -5;
+const SCREEN_Y = 27;
+const SECOND_Y = 59;
 /** The two drawn choices in the controls popup, counted from its middle. */
 const CARD = { y: -9, width: 132, height: 126, picture: -10, label: 50 };
 const CHOICES: [value: Controls, label: string, x: number][] = [['mouse', 'MOUSE', -71], ['keys', 'ARROW KEYS', 71]];
@@ -73,6 +75,9 @@ export class MenuScene extends Phaser.Scene {
   private count: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
   private pressed: { face: Phaser.GameObjects.GameObject; page: Page | null } | null = null;
   private dragging: VolumeName | null = null;
+  private crowd: Window | null = null;
+  /** The browser did not let the second window open. */
+  private blocked = false;
   private idle = 0;
   /** When full screen last ended. */
   private leftAt = -Infinity;
@@ -252,6 +257,7 @@ export class MenuScene extends Phaser.Scene {
   // ---- pages ----
 
   private open(page: Page) {
+    this.blocked = false;
     const from = this.page;
     this.hidePage(page === 'controls');
     this.page = page;
@@ -323,6 +329,15 @@ export class MenuScene extends Phaser.Scene {
     this.scene.pause('play');
     gameSound.pause();
     this.open('settings');
+  }
+
+  /** Today's best in a window of its own, for a second screen. Opening it again brings it to the front. */
+  private openCrowd() {
+    this.idle = 0;
+    if (this.crowd && !this.crowd.closed) return this.crowd.focus();
+    this.crowd = window.open(crowdAddress(window.location.href), 'trophy-cat-crowd', 'popup,width=960,height=540');
+    this.blocked = !this.crowd;
+    this.draw();
   }
 
   /** Always the settings. A round pauses first. */
@@ -415,19 +430,21 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private settingsPage() {
-    this.note = this.letters(0, -84, 'SETTINGS', 'ink');
+    this.note = this.letters(0, -100, 'SETTINGS', 'ink');
     this.controlsButton = this.button(39, CONTROLS_Y, 158, '', 'white', () => this.open('controls'));
     this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
-    this.doneButton = this.button(0, 78, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
+    const second = this.button(39, SECOND_Y, 158, 'LEADERBOARD', 'white', () => this.openCrowd());
+    this.doneButton = this.button(0, 95, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
-      this.panel(0, 0, 264, 206, 'white').setInteractive(), this.note,
+      this.panel(0, 0, 264, 240, 'white').setInteractive(), this.note,
       this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), this.controlsButton.box,
-      this.letters(-116, SCREEN_Y - 1, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
+      this.letters(-116, SCREEN_Y - 1, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box,
+      this.letters(-116, SECOND_Y - 1, 'SCREEN 2', 'ink').setOrigin(0, 0.5), second.box, this.doneButton.box,
     ]);
     ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
     this.stops.settings = [
       ...ROWS.map(([name], row): Stop => ({ x: MIDDLE.x, y: MIDDLE.y + 4 + rowY(row), width: 244, height: 18, turn: (by) => this.setLevel(name, speaker.volumes.now[name] + by) })),
-      this.controlsButton.stop, this.fullButton.stop, this.doneButton.stop,
+      this.controlsButton.stop, this.fullButton.stop, second.stop, this.doneButton.stop,
     ];
     return page.setVisible(false);
   }
@@ -534,7 +551,7 @@ export class MenuScene extends Phaser.Scene {
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     // A round goes on as it began.
     const later = this.paused && controls.wanted !== controls.now;
-    this.note.setText(later ? 'CONTROLS CHANGE NEXT ROUND' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    this.note.setText(this.blocked ? 'ALLOW POP-UPS FIRST' : later ? 'CONTROLS CHANGE NEXT ROUND' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
     this.controlsNote.setText(later ? 'FROM THE NEXT ROUND' : 'CONTROLS');
     for (const [value, label] of CHOICES) {
       const chosen = value === controls.wanted;
