@@ -1,0 +1,38 @@
+{
+ "image": "result_goal.png",
+ "cell": [
+  228,
+  23
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  114.0,
+  11.5
+ ],
+ "clips": {
+  "still": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "result_goal.png",
+  "size": {
+   "w": 240,
+   "h": 23
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "still",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":228,"h":23},"rotated":false,"trimmed":false,"sourceSize":{"w":228,"h":23},"spriteSourceSize":{"x":0,"y":0,"w":228,"h":23},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

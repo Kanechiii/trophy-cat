@@ -221,6 +221,14 @@ export class Shelf {
     return 1 + this.players.filter((p) => p.score > entry.score).length;
   }
 
+  /** The closest player above, and the points that reach their place. Null at the top. Samples are nobody to beat. */
+  next(entry: Entry): { points: number; rank: number } | null {
+    const above = this.players.filter((p) => p.score > entry.score);
+    if (!above.length) return null;
+    const score = Math.min(...above.map((p) => p.score));
+    return { points: score - entry.score, rank: 1 + above.filter((p) => p.score > score).length };
+  }
+
   get count(): number {
     return this.players.length;
   }

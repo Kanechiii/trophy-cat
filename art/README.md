@@ -30,6 +30,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `controls_mouse`, `controls_keys` | the two choices in the Controls popup, one loop each at 15 frames a second |
 | `board`, `board_new` | the leaderboard for the waiting screen (open, still, close), and the strip behind the newest player. `src/art/leaderboard.ts` has every position |
 | `crowd_board`, `crowd_row`, `crowd_card` | the second screen: today's eight best, the strip behind the newest player's row, and the last player's card in the colour of the rank |
+| `result_goal` | the gold ribbon over the heading of today's best, for the points to the next place |
 | `result_report` | the other side of the result card, with room for four numbers, their bars and the skill title |
 | `result_card`, `result_board`, `result_row` | after a round: the player's card in the colour of the rank, today's best, and the strip behind the player's row |
 | `combo`, `combo_digits` | the cloud for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
