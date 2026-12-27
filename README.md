@@ -78,6 +78,20 @@ Everybody fills one bar together: 1,000 saved trophies. Confetti falls when a pl
 
 A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up or flashing, then leave full screen and enter it again. If it stays, restart Windows Explorer from Task Manager.
 
+### When something fails
+
+The game looks after itself where it can, so staff rarely have to do anything.
+
+| What happens | What the game does |
+| --- | --- |
+| It cannot start, or a file is missing | Says so and tries again after 15 seconds |
+| Something breaks during a round | Goes back to the sleeping cat, or starts again if it keeps happening |
+| The graphics drop out, for example after the computer slept | Pauses the round, and starts again if the picture is not back in 5 seconds |
+| The sound fails | Goes on without it, and tries again at a click 10 seconds later |
+| The browser refuses to save scores | Goes on from memory. Settings says *Scores are not being saved*, and closing the page would lose them |
+
+Starting again ends full screen, because browsers only allow that after a click or a key. Press F to go back.
+
 ## Names
 
 Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. With `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.

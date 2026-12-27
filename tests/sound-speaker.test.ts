@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Speaker } from '../src/sound/Speaker';
 import { Volumes } from '../src/sound/volume';
 
@@ -17,4 +17,20 @@ describe('a browser with no sound', () => {
     expect(speaker.volumes.now.master).toBe(2);
     speaker.close();
   });
+});
+
+it('tries a failed sound again at a later click, but not at every one', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  const open = vi.fn(() => { throw new Error('no audio device'); });
+  const speaker = new Speaker(new Volumes(null), open);
+  speaker.unlock();
+  speaker.unlock();
+  expect(open).toHaveBeenCalledTimes(1);
+  clock.mockReturnValue(1000 + 9900);
+  speaker.unlock();
+  expect(open).toHaveBeenCalledTimes(1);
+  clock.mockReturnValue(1000 + 10000);
+  speaker.unlock();
+  expect(open).toHaveBeenCalledTimes(2);
+  clock.mockRestore();
 });
