@@ -9,14 +9,18 @@ function Wait-Until($what, [scriptblock]$test) {
 }
 function Test-Booth { try { (Invoke-WebRequest 'http://localhost:4180' -UseBasicParsing -TimeoutSec 2).Content.Contains('trophy-cat-booth') } catch { $false } }
 function Get-Window { Get-Process | Where-Object { $_.MainWindowTitle -like '*Trophy Cat*' -and $_.ProcessName -in 'msedge', 'chrome' } }
+function Get-Console { Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'conhost', 'OpenConsole', 'WindowsTerminal' } }
 
+# The computer that runs this check may have a console of its own.
+$before = @(Get-Console)
+$before | ForEach-Object { Write-Output "already open: $($_.ProcessName) '$($_.MainWindowTitle)'" }
 Invoke-Item $icon
 Wait-Until 'the game answers' { Test-Booth }
 Wait-Until 'its window is open' { Get-Window }
 Wait-Until 'the database is there' { Test-Path $database }
 Start-Sleep 8
-$consoles = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'conhost', 'OpenConsole', 'WindowsTerminal' }
-if ($consoles) { throw "A console is on the screen: $($consoles.ProcessName)" }
+$consoles = Get-Console | Where-Object { $_.Id -notin $before.Id }
+if ($consoles) { throw "A console is on the screen: $($consoles | ForEach-Object { "$($_.ProcessName) '$($_.MainWindowTitle)'" })" }
 Write-Output 'ok: no console window'
 
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 4180 -State Listen).OwningProcess -Force
