@@ -574,7 +574,7 @@ export class MenuScene extends Phaser.Scene {
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     // A round goes on as it began.
     const later = this.paused && controls.wanted !== controls.now;
-    this.note.setText(this.blocked ? 'ALLOW POP-UPS FIRST' : later ? 'CONTROLS CHANGE NEXT ROUND' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    this.note.setText(this.blocked ? 'ALLOW POP-UPS FIRST' : later ? 'CONTROLS CHANGE NEXT ROUND' : !this.play.saving ? 'SCORES ARE NOT BEING SAVED' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
     this.controlsNote.setText(later ? 'FROM THE NEXT ROUND' : 'CONTROLS');
     for (const [value, label] of CHOICES) {
       const chosen = value === controls.wanted;

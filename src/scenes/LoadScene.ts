@@ -19,6 +19,8 @@ export class LoadScene extends Phaser.Scene {
   }
 
   preload() {
+    // Tells the script in index.html that the game runs and can speak for itself.
+    document.documentElement.dataset.started = '';
     this.waitForMore();
     this.load.on(Phaser.Loader.Events.PROGRESS, () => this.waitForMore());
     this.events.once('shutdown', () => clearTimeout(this.stuck));

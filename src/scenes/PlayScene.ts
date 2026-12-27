@@ -293,6 +293,11 @@ export class PlayScene extends Phaser.Scene {
     return this.mode === 'round';
   }
 
+  /** False after the browser refused to keep the players. */
+  get saving() {
+    return this.shelf.saving;
+  }
+
   get showsResult() {
     return this.mode === 'result' || this.mode === 'name';
   }
