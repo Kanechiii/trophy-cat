@@ -1,4 +1,4 @@
-<p align="center"><img src="public/icon.png" width="160" alt="The Trophy Cat icon"></p>
+<p align="center"><img src="docs/media/icon.gif" width="240" alt="The Trophy Cat icon: the cat holds a golden trophy, pushes it away, looks innocent and gets it back"></p>
 
 <h1 align="center">TROPHY CAT</h1>
 
@@ -7,15 +7,12 @@
 <p align="center">A two-minute pixel art reaction game for event booths.<br>One click to start, nothing to explain, and no Wi-Fi needed.</p>
 
 <p align="center">
-  <img src="docs/media/badges/category.svg" alt="Cloud9 x JetBrains: Category 3">
-  <img src="docs/media/badges/junie.svg" alt="JetBrains: Junie CLI">
-  <img src="docs/media/badges/datagrip.svg" alt="Scores open in DataGrip"><br>
-  <img src="docs/media/badges/windows.svg" alt="Windows 10 and 11">
-  <img src="docs/media/badges/offline.svg" alt="Wi-Fi not needed">
-  <img src="docs/media/badges/round.svg" alt="Round: 2 minutes"><br>
-  <img src="docs/media/badges/phaser.svg" alt="Phaser 4">
-  <img src="docs/media/badges/typescript.svg" alt="TypeScript 7">
-  <img src="docs/media/badges/licence.svg" alt="Licence: MIT">
+  <a href="https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594"><img src="docs/media/badges/category.svg" alt="Cloud9 x JetBrains: Category 3"></a>
+  <a href="AI_SHOWCASE.md"><img src="docs/media/badges/junie.svg" alt="JetBrains: Junie CLI"></a>
+  <a href="docs/database.md"><img src="docs/media/badges/datagrip.svg" alt="JetBrains: DataGrip"></a><br>
+  <a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/badges/windows.svg" alt="Windows 10 and 11"></a>
+  <a href="src"><img src="docs/media/badges/typescript.svg" alt="TypeScript 7"></a>
+  <a href="LICENSE"><img src="docs/media/badges/licence.svg" alt="Licence: MIT"></a>
 </p>
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>

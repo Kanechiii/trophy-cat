@@ -77,6 +77,8 @@ Section
     MessageBox MB_ICONSTOP "Trophy Cat could not be installed completely. Check that the disk is not full, and try again." /SD IDOK
     SetErrorLevel 1
     Quit
+  ; Windows keeps old icons, so it is told that they changed.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   IfSilent +2
     ExecShell "open" "$DESKTOP\Trophy Cat.lnk"
 SectionEnd
