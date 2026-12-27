@@ -69,9 +69,12 @@ async function post(change: Change): Promise<Answer> {
 
 let records: Records | null = null;
 
-/** Only the booth program puts this mark in the page. Everywhere else the game sends and keeps nothing extra. */
+/** Only the booth program puts this mark in the page. */
+export const hasDatabase = () => !!document.querySelector('meta[name="trophy-cat-booth"]');
+
+/** Without the database the game sends and keeps nothing extra. */
 export function startRecords() {
-  if (!document.querySelector('meta[name="trophy-cat-booth"]')) return;
+  if (!hasDatabase()) return;
   records = new Records(() => window.localStorage, post);
   void records.flush();
   setInterval(() => void records!.flush(), TRY_AGAIN_SECONDS * 1000);

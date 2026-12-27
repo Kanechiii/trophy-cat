@@ -123,6 +123,7 @@ Staff keys, the second screen and troubleshooting are explained in `docs/booth.m
 - **The sound** is calculated by code while the game runs. There are no audio files to load.
 - **The booth program** runs on Node.js and answers only its own computer. It writes each finished round to one SQLite file.
 - **DataGrip** can open that file. It holds leaderboards, daily totals, busy hours and reaction times, with ready-made queries.
+- **The report** turns those rounds into a PDF for organisers, with the leaderboard, accuracy and busy hours. Press Open report in Settings.
 
 ## OUR APPROACH
 

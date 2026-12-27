@@ -53,8 +53,8 @@ export class Database {
     } else throw new Refused('unknown change');
   }
 
-  all(sql: string) {
-    return this.db.prepare(sql).all().map((row) => ({ ...row }));
+  all(sql: string, ...values: SQLInputValue[]) {
+    return this.db.prepare(sql).all(...values).map((row) => ({ ...row }));
   }
 
   close() {

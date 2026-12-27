@@ -19,7 +19,7 @@ You need 64-bit Windows 10 or 11, and Edge, Chrome or Brave. Node.js is inside.
 2. Press F for full screen, and play.
 3. Close the game's window to stop. The database closes with it.
 
-Every finished round is saved in `trophy-cat.db` by itself. DataGrip does not have to be open. **Trophy Cat scores** in the Start menu opens the folder with the file, which is `%LOCALAPPDATA%\Trophy Cat`. To look at the scores, see [the booth database](database.md).
+Every finished round is saved in `trophy-cat.db` by itself. DataGrip does not have to be open. **Trophy Cat scores** in the Start menu opens the folder with the file, which is `%LOCALAPPDATA%\Trophy Cat`. For a report to share, press **Open report** in Settings. To look at every score, see [the booth database](database.md).
 
 ## Good to know
 

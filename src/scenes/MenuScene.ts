@@ -5,6 +5,7 @@ import { controls, type Controls } from '../game/controls';
 import { moveFocus, type Direction } from '../game/focus';
 import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
+import { hasDatabase } from '../records';
 import { gameSound, speaker } from '../sound';
 import { DEFAULT_VOLUMES, type VolumeName } from '../sound/volume';
 import type { LandingScene } from './LandingScene';
@@ -21,11 +22,12 @@ const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
 const CELL = { width: 12, height: 14, gap: 13 };
 const CELLS_X = -38;
-const rowY = (row: number) => -76 + row * 22;
+const rowY = (row: number) => -86 + row * 20;
 /** The rows below the volumes. */
-const CONTROLS_Y = -5;
-const SCREEN_Y = 27;
-const SECOND_Y = 59;
+const CONTROLS_Y = -19;
+const SCREEN_Y = 11;
+const SECOND_Y = 41;
+const REPORT_Y = 71;
 /** The two drawn choices in the controls popup, counted from its middle. */
 const CARD = { y: -9, width: 132, height: 126, picture: -10, label: 50 };
 const CHOICES: [value: Controls, label: string, x: number][] = [['mouse', 'MOUSE', -71], ['keys', 'ARROW KEYS', 71]];
@@ -80,8 +82,8 @@ export class MenuScene extends Phaser.Scene {
   private pressed: { face: Phaser.GameObjects.GameObject; page: Page | null } | null = null;
   private dragging: VolumeName | null = null;
   private crowd: Window | null = null;
-  /** The browser did not let the second window open. */
-  private blocked = false;
+  /** Why a window did not open. */
+  private refused = '';
   private idle = 0;
   /** When full screen last ended. */
   private leftAt = -Infinity;
@@ -269,7 +271,7 @@ export class MenuScene extends Phaser.Scene {
   // ---- pages ----
 
   private open(page: Page) {
-    this.blocked = false;
+    this.refused = '';
     const from = this.page;
     if (from === 'controls') gameSound.close();
     else gameSound.open();
@@ -351,7 +353,16 @@ export class MenuScene extends Phaser.Scene {
     this.idle = 0;
     if (this.crowd && !this.crowd.closed) return this.crowd.focus();
     this.crowd = window.open(crowdAddress(window.location.href), 'trophy-cat-crowd', 'popup,width=960,height=540');
-    this.blocked = !this.crowd;
+    this.refused = this.crowd ? '' : 'ALLOW POP-UPS FIRST';
+    this.draw();
+  }
+
+  /** The numbers of all rounds as a document, made by the booth program. Pressing it again brings the newest numbers. */
+  private openReport() {
+    this.idle = 0;
+    const report = hasDatabase() ? window.open('/report', 'trophy-cat-report', 'popup,width=1040,height=900') : null;
+    report?.focus();
+    this.refused = report ? '' : hasDatabase() ? 'ALLOW POP-UPS FIRST' : 'REPORTS NEED THE APP';
     this.draw();
   }
 
@@ -449,25 +460,27 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private settingsPage() {
-    this.note = this.letters(0, -100, 'SETTINGS', 'ink');
+    this.note = this.letters(0, -106, 'SETTINGS', 'ink');
     this.controlsButton = this.button(39, CONTROLS_Y, 158, '', 'white', () => this.open('controls'));
     this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
     const second = this.button(39, SECOND_Y, 158, 'LEADERBOARD', 'white', () => this.openCrowd());
-    this.doneButton = this.button(0, 95, 100, 'DONE', 'blue', () => {
+    const report = this.button(39, REPORT_Y, 158, 'OPEN REPORT', 'white', () => this.openReport());
+    this.doneButton = this.button(0, 103, 100, 'DONE', 'blue', () => {
       if (this.paused) return this.open('pause');
       gameSound.close();
       this.release();
     });
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
-      this.panel(0, 0, 264, 240, 'white').setInteractive(), this.note,
+      this.panel(0, 0, 264, 246, 'white').setInteractive(), this.note,
       this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), this.controlsButton.box,
       this.letters(-116, SCREEN_Y - 1, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box,
-      this.letters(-116, SECOND_Y - 1, 'SCREEN 2', 'ink').setOrigin(0, 0.5), second.box, this.doneButton.box,
+      this.letters(-116, SECOND_Y - 1, 'SCREEN 2', 'ink').setOrigin(0, 0.5), second.box,
+      this.letters(-116, REPORT_Y - 1, 'REPORT', 'ink').setOrigin(0, 0.5), report.box, this.doneButton.box,
     ]);
     ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
     this.stops.settings = [
       ...ROWS.map(([name], row): Stop => ({ x: MIDDLE.x, y: MIDDLE.y + 4 + rowY(row), width: 244, height: 18, turn: (by) => this.setLevel(name, speaker.volumes.now[name] + by) })),
-      this.controlsButton.stop, this.fullButton.stop, second.stop, this.doneButton.stop,
+      this.controlsButton.stop, this.fullButton.stop, second.stop, report.stop, this.doneButton.stop,
     ];
     return page.setVisible(false);
   }
@@ -500,7 +513,7 @@ export class MenuScene extends Phaser.Scene {
     this.cells[name] = Array.from({ length: 10 }, (_, i) => cell(i, 1, EMPTY));
     this.numbers[name] = this.letters(112, y, '0', 'ink');
     // Wider than the cells, so 0 and 10 are easy to reach.
-    const area = this.add.zone(CELLS_X - 12, y - 11, 10 * CELL.gap + 20, 22).setOrigin(0).setInteractive({ useHandCursor: true });
+    const area = this.add.zone(CELLS_X - 12, y - 10, 10 * CELL.gap + 20, 20).setOrigin(0).setInteractive({ useHandCursor: true });
     area.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       this.dragging = name;
       this.slide(name, p.worldX);
@@ -574,7 +587,7 @@ export class MenuScene extends Phaser.Scene {
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     // A round goes on as it began.
     const later = this.paused && controls.wanted !== controls.now;
-    this.note.setText(this.blocked ? 'ALLOW POP-UPS FIRST' : later ? 'CONTROLS CHANGE NEXT ROUND' : !this.play.saving ? 'SCORES ARE NOT BEING SAVED' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
+    this.note.setText(this.refused || (later ? 'CONTROLS CHANGE NEXT ROUND' : !this.play.saving ? 'SCORES ARE NOT BEING SAVED' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS'));
     this.controlsNote.setText(later ? 'FROM THE NEXT ROUND' : 'CONTROLS');
     for (const [value, label] of CHOICES) {
       const chosen = value === controls.wanted;
