@@ -139,7 +139,7 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 
 One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 23 colours, all in `source/pixelkit.py`; red is for the exit button and the last ten seconds; gold is reserved for points and the Boss Cat trophy.
 
-`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big.
+`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big. `python source/report.py` then makes the picture above the event report, `booth/report.png`.
 
 ## Source and licence
 
