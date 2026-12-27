@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { findBrowser, windowArguments } from '../booth/browser';
+import { findBrowser, isOpen, windowArguments } from '../booth/browser';
 import { openBooth, PortTaken, type Booth } from '../booth/booth';
 import { runApp } from '../booth/window';
 
@@ -32,6 +32,20 @@ describe('the browser for the app window', () => {
   });
 });
 
+it('knows from the browser\'s own lock whether its window is open', () => {
+  const profile = mkdtempSync(join(tmpdir(), 'trophy-cat-window-'));
+  expect(isOpen(profile)).toBe(false);
+  writeFileSync(join(profile, 'lockfile'), '');
+  expect(isOpen(profile)).toBe(true);
+  rmSync(join(profile, 'lockfile'));
+  if (process.platform !== 'win32') {
+    // There it is a link that points at nothing.
+    symlinkSync('nowhere', join(profile, 'SingletonLock'));
+    expect(isOpen(profile)).toBe(true);
+  }
+  rmSync(profile, { recursive: true });
+});
+
 describe('the app', () => {
   let place = '';
   let port = 0;
@@ -57,21 +71,14 @@ describe('the app', () => {
     let ready = false;
     const how = await runApp(settings(), async (url) => {
       ready = existsSync(settings().file) && (await (await fetch(url)).text()).includes('trophy-cat-booth');
-      return 'closed';
     });
     expect([how, ready, await answers()]).toEqual(['stopped', true, false]);
-  });
-
-  it('keeps saving when the window was handed to a browser that already ran', async () => {
-    const how = await runApp(settings(), async () => 'handed over');
-    if (typeof how !== 'string') booth = how;
-    expect(await answers()).toBe(true);
   });
 
   it('only opens another window when it is running already', async () => {
     booth = await openBooth(settings());
     const opened: string[] = [];
-    expect(await runApp(settings(), async (url) => (opened.push(url), 'closed'))).toBe('was running');
+    expect(await runApp(settings(), async (url) => void opened.push(url))).toBe('was running');
     expect(opened).toEqual([booth.url]);
     expect(await answers()).toBe(true);
   });
@@ -80,7 +87,7 @@ describe('the app', () => {
     const other = createServer((_, response) => response.end('something else'));
     await new Promise<void>((done) => other.listen(port, '127.0.0.1', done));
     const opened: string[] = [];
-    await expect(runApp(settings(), async (url) => (opened.push(url), 'closed'))).rejects.toThrow(PortTaken);
+    await expect(runApp(settings(), async (url) => void opened.push(url))).rejects.toThrow(PortTaken);
     expect(opened).toEqual([]);
     other.closeAllConnections();
     await new Promise((done) => other.close(done));
