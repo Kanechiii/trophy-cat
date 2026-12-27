@@ -37,15 +37,13 @@ The project's lasting rules went into a file that Junie reads before it starts. 
 
 This is the real prompt, word for word:
 
-```
-Read AGENTS.md, docs/design.md and docs/plan.md. Do only task 1, "Score and moods".
-
-First write tests/score.test.ts with the tests the plan lists. Run "npm.cmd test" and show me that they fail. Then write src/game/score.ts with the exact names and types from the plan and the values from the Moods and Scoring sections of docs/design.md. fallShare is how much of the fall has already happened, from 0 to 1. The streak bonus is 4 points per streak, never more than 40.
-
-Do not import Phaser, use Math.random or read the clock. Do not change any other game file. Finish by running "npm.cmd test" and "npm.cmd run build". Tick task 1 in docs/plan.md and add a truthful line to docs/ai-log.md: Junie CLI, the model used, what it did, and anything you had to fix.
-
-Do not commit or push.
-```
+> Read AGENTS.md, docs/design.md and docs/plan.md. Do only task 1, "Score and moods".
+>
+> First write tests/score.test.ts with the tests the plan lists. Run "npm.cmd test" and show me that they fail. Then write src/game/score.ts with the exact names and types from the plan and the values from the Moods and Scoring sections of docs/design.md. fallShare is how much of the fall has already happened, from 0 to 1. The streak bonus is 4 points per streak, never more than 40.
+>
+> Do not import Phaser, use Math.random or read the clock. Do not change any other game file. Finish by running "npm.cmd test" and "npm.cmd run build". Tick task 1 in docs/plan.md and add a truthful line to docs/ai-log.md: Junie CLI, the model used, what it did, and anything you had to fix.
+>
+> Do not commit or push.
 
 Each part has a job:
 
