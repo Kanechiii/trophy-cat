@@ -143,4 +143,4 @@ One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and ob
 
 ## Source and licence
 
-Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Neil's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. The licence is [MIT](../LICENSE), like the rest of the game.
+Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Kanechiii's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. The licence is [MIT](../LICENSE), like the rest of the game.

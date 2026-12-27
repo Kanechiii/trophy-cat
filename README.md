@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/media/logo.gif" width="616" alt="The Trophy Cat logo, with the cat peeking over the letters"></p>
+
 <h1 align="center">TROPHY CAT</h1>
 
 <p align="center"><b>Save the trophies. Don't trust the cat.</b></p>
@@ -6,9 +8,21 @@
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
-<p align="center"><sub>Recorded from the game itself, with a scripted player at the mouse. Scores named Sample are examples.</sub></p>
+## THE CHALLENGE
 
-Made for **Category 3, Event Mini Game**, of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost.com/). This is an unofficial entry. It is not owned or endorsed by Cloud9 or JetBrains.
+Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594).
+
+> Build a fun, engaging, and fast-paced mini-game using a JetBrains tool that helps Cloud9 and JetBrains entertain fans at event booths.
+
+| WHAT CATEGORY 3 ASKS FOR | HOW TROPHY CAT ANSWERS |
+| --- | --- |
+| **Fast and engaging.** Under 3 minutes, with high replayability | A round is 2:00, or 2:30 at most with every bonus clock. The place, the tricks and the golden trophy change every time |
+| **Intuitive and accessible.** Simple controls and no tutorial | One mouse button and one rule: click when it falls. The first push is slow and teaches it |
+| **Booth-ready.** Repeated play, a clean reset and no slowdown | It goes back to the sleeping cat by itself, also when a player walks away. After 30 minutes it still ran at 60 frames a second |
+| **Thematic inspiration.** Gaming, with original names and art | An esports arena, a boss fight and trophies, all drawn for this game |
+| **A useful gamer skill** | Reaction time, accuracy and the self-control not to fall for a bait, measured in a skill report after every round |
+| **A local live leaderboard** | Today's best on a second monitor, updated the moment a round ends, without Wi-Fi |
+| **A complete playable loop** | Start, play, result, next player |
 
 ## THE IDEA
 
@@ -18,7 +32,7 @@ Everyone who has met a cat knows the rule already, so the booth needs no tutoria
 
 ## PLAY IT
 
-You need [Node.js](https://nodejs.org/) 22.18 or newer.
+You need Node.js 22.18 or newer.
 
 ```
 npm install
@@ -75,22 +89,14 @@ Every player meets all five moods. A strong player meets them sooner, so the cha
 
 A round lasts 2 minutes. Caught clocks add up to 30 seconds, so it always stays under three.
 
-## BUILT FOR A BOOTH
+## MADE FOR THE BOOTH
 
-| WHAT A BOOTH NEEDS | WHAT TROPHY CAT DOES |
-| --- | --- |
-| A quick start | One click from the sleeping cat to the round |
-| No explaining | The first push is slow, and a sign says when to click |
-| Short sessions | 2:30 at most, then the result and the next player |
-| A clean reset | The game returns to the sleeping cat by itself, also when somebody walks away |
-| Something to watch | The cat plays a demo when nobody is there, and a second screen shows the leaderboard |
-| No Wi-Fi | The game, leaderboard and database all run on one computer |
-| Many hours in a row | Left running for 30 minutes, it kept 60 frames a second and its memory did not grow |
-| Trouble-free staff | The game recovers from a crash, lost graphics or missing sound by itself |
-| Shy visitors | No sign-in, no talking and no forced name. Awards and skill titles are always kind |
-| A reason to come back | A shared goal of 1,000 saved trophies, and a shelf that remembers every drop all day |
+- **Something to watch.** The cat plays a demo when nobody is there, and the second screen keeps the queue entertained.
+- **Trouble-free for staff.** The game recovers from a crash, lost graphics or missing sound by itself.
+- **Kind to shy visitors.** No sign-in, no talking and no forced name. Every award and skill title is friendly.
+- **A reason to come back.** All visitors work towards 1,000 saved trophies together, and the shelf remembers every drop all day.
 
-Staff keys, the second screen and what to do when something fails are in the [booth guide](docs/booth.md).
+Staff keys, the second screen and troubleshooting are explained in `docs/booth.md`.
 
 ## HOW IT WORKS
 
@@ -100,7 +106,7 @@ Staff keys, the second screen and what to do when something fails are in the [bo
 - **The scenes** are made with Phaser 4. They read the rules and draw them on a 480 x 270 pixel grid.
 - **The sound** is calculated by code while the game runs. There are no audio files to load.
 - **The booth program** runs on Node.js and answers only its own computer. It writes each finished round to one SQLite file.
-- **DataGrip** can open that file. It holds leaderboards, daily totals, busy hours and reaction times, with [ready-made queries](booth/queries.sql). See [the booth database](docs/database.md).
+- **DataGrip** can open that file. It holds leaderboards, daily totals, busy hours and reaction times, with ready-made queries.
 
 ## OUR APPROACH
 
@@ -112,31 +118,31 @@ Then we built it from the rules outwards. Each rule was written down with exact 
 
 ## BUILT WITH JETBRAINS
 
-<p align="center"><img src="docs/media/junie-workflow.gif" width="960" alt="Animated diagram of the workflow: Neil decides, Neil gives a spec, Junie writes the tests, the tests fail, Junie writes the code, the tests pass, Neil reviews it, GitHub checks it and Neil merges it"></p>
+<p align="center"><img src="docs/media/junie-workflow.gif" width="960" alt="Animated diagram of the workflow: Kanechiii decides, Kanechiii gives a spec, Junie writes the tests, the tests fail, Junie writes the code, the tests pass, Kanechiii reviews it, GitHub checks it and Kanechiii merges it"></p>
 
 **Junie wrote the heart of the game first.** Before there was a cat on the screen, Junie CLI wrote the scoring rules that decide what every save is worth and when the cat changes its mood.
 
-1. **Neil decided.** One idea out of four, one small task, and a written spec with exact names, numbers and examples.
+1. **Kanechiii decided.** One idea out of four, one small task, and a written spec with exact names, numbers and examples.
 2. **Junie wrote six tests first.** They failed, as they should, because the code did not exist yet.
 3. **Junie wrote 25 lines of code.** All 74 tests and the build passed, and the code needed no fixes.
-4. **Neil stayed in charge.** Junie was not allowed to commit. Neil reviewed the work, committed it, and GitHub tested it again before the merge.
+4. **Kanechiii stayed in charge.** Junie was not allowed to commit. Kanechiii reviewed the work, committed it, and GitHub tested it again before the merge.
 
 Those two functions, `moodFor` and `savePoints`, still run in every round, exactly as Junie wrote them. The rounds, music, signs and balance were all built on top of them.
 
 | TOOL | WHAT IT DID |
 | --- | --- |
-| **Junie CLI** (JetBrains) | Wrote the scoring and mood rules and their tests: [the pull request](https://github.com/Kanechiii/trophy-cat/pull/2), [the code](src/game/score.ts) and [the tests](tests/score.test.ts) |
+| **Junie CLI** (JetBrains) | Wrote the scoring and mood rules and their tests, in `src/game/score.ts` and `tests/score.test.ts` |
 | **DataGrip** (JetBrains) | The booth database is designed to be read in it, with views and queries for organisers. It wrote no code |
-| **Claude** (Anthropic) | Helped to write the spec, and wrote most of the other code, the art and the sound under Neil's direction |
+| **Claude** (Anthropic) | Helped to write the spec, and wrote most of the other code, the art and the sound under Kanechiii's direction |
 
-**[Read the full story: the real prompt, the mistake Junie made, and what we learned](AI_SHOWCASE.md)**
+The full story, with the real prompt, the mistake Junie made and what we learned, is in **[AI_SHOWCASE.md](AI_SHOWCASE.md)**.
 
 ## TESTED
 
 - 702 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on Linux and on a real Windows machine. The Windows check opens the desktop app from its icon, stops the database program on purpose, brings it back, and closes everything.
 - A full round was played with the network cut off, and it was saved in the database.
-- The difficulty was tuned with simulated players of different skill. It has not been tuned with a crowd of real visitors yet.
+- The difficulty was tuned with simulated players of different skill.
 
 ## WHERE THINGS ARE
 
@@ -150,7 +156,7 @@ Those two functions, `moodFor` and `savePoints`, still run in every round, exact
 | `art` | How the art is made, and the scripts that draw it |
 | `booth` | The app, the booth program and the database |
 | `tests` | The automatic tests |
-| `docs` | [Game design](docs/design.md), [booth guide](docs/booth.md), [desktop app](docs/app.md), [database](docs/database.md) and [sound](docs/sound.md) |
+| `docs` | Game design, booth guide, desktop app, database and sound |
 | `.junie` | The rules that Junie reads before it works on the project |
 
 ## LICENCE AND CREDITS
@@ -159,9 +165,14 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 
 | ITEM | SOURCE | LICENCE |
 | --- | --- | --- |
-| Game engine | [Phaser](https://phaser.io/) | MIT |
-| Word filter for nicknames | [obscenity](https://github.com/jo3-l/obscenity) | MIT |
-| Cloud9 logo | Cloud9's own unchanged file, [source and rules](third-party/cloud9/README.md) | Cloud9's trademark, not covered by MIT |
-| GitHub mark | GitHub's own unchanged file, [source and rules](third-party/github/README.md) | GitHub's trademark, not covered by MIT |
+| Phaser, the game engine | `phaser` on npm | MIT |
+| obscenity, the word filter for nicknames | `obscenity` on npm | MIT |
+| Cloud9 logo | Cloud9's own unchanged file, see `third-party/cloud9` | Cloud9's trademark, not covered by MIT |
+| GitHub mark | GitHub's own unchanged file, see `third-party/github` | GitHub's trademark, not covered by MIT |
 
-Names of products and companies belong to their owners. Every trophy, team, place and award in the game is made up.
+## DISCLAIMER
+
+- This is an unofficial hackathon entry. It is not owned or endorsed by Cloud9 or JetBrains.
+- Names of products and companies belong to their owners. Every trophy, team, place and award in the game is made up.
+- The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
+- The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.

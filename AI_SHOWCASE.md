@@ -1,6 +1,6 @@
 # HOW JUNIE BUILT THE HEART OF TROPHY CAT
 
-<p align="center"><img src="docs/media/junie-workflow.gif" width="960" alt="Animated diagram of the workflow: Neil decides, Neil gives a spec, Junie writes the tests, the tests fail, Junie writes the code, the tests pass, Neil reviews it, GitHub checks it and Neil merges it"></p>
+<p align="center"><img src="docs/media/junie-workflow.gif" width="960" alt="Animated diagram of the workflow: Kanechiii decides, Kanechiii gives a spec, Junie writes the tests, the tests fail, Junie writes the code, the tests pass, Kanechiii reviews it, GitHub checks it and Kanechiii merges it"></p>
 
 [Trophy Cat](README.md) is a two-minute booth game. A cat pushes trophies off a shelf, and you click them only when they fall. This is the story of its first working part, which **Junie CLI by JetBrains** wrote: the rules that decide what every save is worth, and when the cat gets tougher.
 
@@ -14,7 +14,7 @@
 | **Fixes the game code needed** | None |
 | **Time** | Committed 14 minutes after the project setup was merged |
 | **Still in the game** | Yes. Both functions are unchanged and run in every round |
-| **Proof** | [Pull request 2](https://github.com/Kanechiii/trophy-cat/pull/2), [the code](src/game/score.ts), [the tests](tests/score.test.ts) |
+| **Proof** | [Pull request 2](https://github.com/Kanechiii/trophy-cat/pull/2), with `src/game/score.ts` and `tests/score.test.ts` |
 
 ## WHY WE STARTED WITH THE SCORE
 
@@ -24,14 +24,14 @@ It was also the right size to hand to an AI agent: small, exact, and easy to pro
 
 ## STEP 1. DECIDE BEFORE ASKING
 
-Neil picked Trophy Cat out of four ideas and settled the design first. The task was then written down with the exact names and types, and with examples that have only one right answer:
+Kanechiii picked Trophy Cat out of four ideas and settled the design first. The task was then written down with the exact names and types, and with examples that have only one right answer:
 
 - 499 points is still the first mood, and 500 points is the second.
 - A save halfway through the fall is worth 100 points.
 - A streak of 10 and a streak of 50 give the same bonus.
 - A golden trophy pays double.
 
-The project's lasting rules went into a file that Junie reads before it starts. Today that file is [.junie/AGENTS.md](.junie/AGENTS.md).
+The project's lasting rules went into a file that Junie reads before it starts. Today that file is `.junie/AGENTS.md`.
 
 ## STEP 2. ONE SMALL TASK, ONE CLEAR PROMPT
 
@@ -78,7 +78,7 @@ It turned the unclear input into a clearly named value, `fallRemaining`, before 
 
 ## STEP 4. A PERSON HAS THE LAST WORD
 
-Junie stopped there, as it was told. Neil reviewed the change, committed it and opened the pull request. GitHub ran the type check, the tests and the build once more on a clean computer, and then Neil merged it.
+Junie stopped there, as it was told. Kanechiii reviewed the change, committed it and opened the pull request. GitHub ran the type check, the tests and the build once more on a clean computer, and then Kanechiii merged it.
 
 ## WHAT GREW ON TOP OF IT
 
@@ -93,8 +93,8 @@ Only the work of JetBrains tools counts for this story, so here is the whole pic
 | TOOL | WHAT IT DID |
 | --- | --- |
 | **Junie CLI** (JetBrains) | Wrote the scoring and mood rules and their first tests |
-| **DataGrip** (JetBrains) | The program the [booth database](docs/database.md) is designed for. Its leaderboards, daily totals and [queries](booth/queries.sql) are made for organisers to open there. It was not used to write code |
-| **Claude** (Anthropic) | Helped to write the design and the spec, and wrote most of the other code, the art and the sound under Neil's direction |
+| **DataGrip** (JetBrains) | The program the booth database is designed for. Its leaderboards, daily totals and queries are made for organisers to open there. It was not used to write code |
+| **Claude** (Anthropic) | Helped to write the design and the spec, and wrote most of the other code, the art and the sound under Kanechiii's direction |
 
 ## WHAT WE LEARNED
 
