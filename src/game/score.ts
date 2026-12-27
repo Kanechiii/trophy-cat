@@ -23,9 +23,6 @@ export const GOLDEN = { bonus: 1500, early: 4 } as const;
 /** Within this many seconds of paying, another early click costs nothing more, so one nervous moment is not a disaster. */
 export const EARLY_REST = 0.5;
 
-/** What a click on the falling glass costs, times what a save is worth now. */
-export const GLASS_COST = 100;
-
 export function savePoints(o: { fallShare: number; streak: number; mood: number; gold: boolean }): number {
   const fallRemaining = 1 - o.fallShare;
   const streakBonus = Math.min(4 * o.streak, 40);

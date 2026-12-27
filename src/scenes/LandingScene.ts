@@ -193,6 +193,7 @@ export class LandingScene extends Phaser.Scene {
   closePage() {
     if (!this.page) return;
     gameSound.click();
+    gameSound.close();
     const { name, box, words, sprite } = this.page;
     this.page = null;
     words.setVisible(false);
@@ -389,6 +390,7 @@ export class LandingScene extends Phaser.Scene {
       { x: PAGE.x, y: PAGE.y + PAGE.bottom + 34, width: name === 'help' ? 244 : 124, height: 18, press: () => this.closePage() },
       ...(name === 'credits' ? [{ x: PAGE.x + CREDITS.github.x, y: PAGE.y + CREDITS.github.y, width: 122, height: 24, press: () => this.visit(note) }] : []),
     ];
+    gameSound.open();
     this.page = { name, box, words, sprite };
     sprite.play(`page_${name}/open`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       sprite.play(`page_${name}/still`);

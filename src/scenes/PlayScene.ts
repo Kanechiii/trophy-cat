@@ -19,6 +19,7 @@ import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
 import { Combo } from './Combo';
+import { Distractions } from './Distractions';
 import { NamePage } from './NamePage';
 import { RESULT_BUTTONS, Result } from './Result';
 import { Ring, type Box } from './Ring';
@@ -54,7 +55,7 @@ const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
-const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -98,7 +99,7 @@ export class PlayScene extends Phaser.Scene {
   private lastBeat = -1;
   private lastCatX = 0;
   private mouse!: Phaser.GameObjects.Sprite;
-  private glass!: Phaser.GameObjects.Sprite;
+  private distractions!: Distractions;
   private clock!: Phaser.GameObjects.Sprite;
   /** What the falling clock is worth, written above it. */
   private clockWorth!: Points;
@@ -142,7 +143,7 @@ export class PlayScene extends Phaser.Scene {
     this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, PLAIN_TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
     this.marks = SLOTS.map((x) => this.add.sprite(x, FLOOR_Y + 22, 'effects', 'landing_mark_0').setDepth(DEPTH.mark).setVisible(false));
     this.mouse = this.add.sprite(0, 0, 'toy_mouse', 'still_0').setDepth(DEPTH.extras).setVisible(false);
-    this.glass = this.add.sprite(0, 0, 'glass', 'still_0').setDepth(DEPTH.extras).setVisible(false);
+    this.distractions = new Distractions(this, { thing: DEPTH.extras, over: DEPTH.loose, floor: DEPTH.floor }, this.cat);
     this.clockWorth = new Points(this, 0, 0, '', 'blue', 0.5).setDepth(DEPTH.effects).setVisible(false);
     this.clock = this.add.sprite(CLOCK_AT.x, CLOCK_AT.y, 'clock').setDepth(DEPTH.extras);
 
@@ -250,6 +251,7 @@ export class PlayScene extends Phaser.Scene {
   private wrongControls(hint: string) {
     if (this.modeTime < this.nextHint) return;
     this.nextHint = this.modeTime + HINT_SECONDS;
+    gameSound.no();
     this.float(WIDTH / 2, HINT_Y, hint, true);
   }
 
@@ -361,7 +363,7 @@ export class PlayScene extends Phaser.Scene {
     this.room.show(place);
     this.room.cameras.main.fadeIn(300, 4, 18, 28);
     // The cat and everything it can push share the light of the place.
-    for (const thing of [this.cat, this.mouse, this.glass, ...this.trophies]) thing.setTint(lightOf(place));
+    for (const thing of [this.cat, this.mouse, this.distractions, ...this.trophies]) thing.setTint(lightOf(place));
   }
 
   private begin() {
@@ -425,7 +427,7 @@ export class PlayScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setVisible(false));
     this.warnings.forEach(({ box }) => box.setVisible(false));
     this.mouse.setVisible(false);
-    this.glass.setVisible(false);
+    this.distractions.clear();
     this.clockWorth.setVisible(false);
     this.clockJump = 0;
     this.clock.setVisible(false).setScale(1);
@@ -466,7 +468,7 @@ export class PlayScene extends Phaser.Scene {
 
   private drawResult() {
     this.result?.destroy();
-    this.result = new Result(this, DEPTH.result, { player: this.player!, shelf: this.shelf, round: this.round.state, named: this.named, readyAt: this.readyAt, fresh: this.modeTime === 0 });
+    this.result = new Result(this, DEPTH.result, { player: this.player!, shelf: this.shelf, round: this.round.state, named: this.named, readyAt: this.readyAt, now: this.modeTime, fresh: this.modeTime === 0 });
     this.result.update(this.modeTime);
   }
 
@@ -510,11 +512,10 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'round') gameSound.frame(state, this.kindOf);
     state.trophies.forEach((t) => this.drawTrophy(t));
 
-    const { mouse, glass } = state;
+    const { mouse, decoy } = state;
     this.mouse.setVisible(!!mouse);
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
-    this.glass.setVisible(!!glass);
-    if (glass) this.glass.setPosition(glass.x, Math.round(glass.y)).setFrame(tumbleFrame(glass.time * 3));
+    this.distractions.draw(decoy, seconds);
 
     this.drawClock(seconds);
 
@@ -568,7 +569,8 @@ export class PlayScene extends Phaser.Scene {
     this.aura.setVisible(this.boss).setPosition(this.cat.x, this.cat.y);
     const burning = `${AURA}/${bossAura(cat.clip, this.round.state.finale)}`;
     if (this.boss && this.aura.anims.getName() !== burning) this.aura.play(burning);
-    this.eyes.setPosition(this.cat.x, this.cat.y);
+    this.aura.setScale(this.cat.scale);
+    this.eyes.setPosition(this.cat.x, this.cat.y).setScale(this.cat.scale);
     this.eyes.setTexture(`${this.cat.texture.key}_eyes`, this.cat.frame.name);
   }
 
@@ -681,12 +683,11 @@ export class PlayScene extends Phaser.Scene {
         this.effect('catch_ring', e.x, e.y);
         this.clockJump = 1;
         this.float(e.x, e.y - 24, `+${e.seconds} SECONDS!`, true);
-      } else if (e.kind === 'glassHit') {
-        this.effect('splash', e.x, e.y - 8);
-        this.float(e.x, e.y - 34, 'NOT THE GLASS!');
+      } else if (e.kind === 'decoyHit') {
+        this.float(e.x, e.y - 34, this.distractions.hit(e.what, e.x, e.y));
         this.floatPoints(e.x, e.y - 20, -e.cost);
-      } else if (e.kind === 'glassLanded') {
-        this.effect('splash', e.x, FLOOR_Y);
+      } else if (e.kind === 'decoyLanded') {
+        this.distractions.landed(e.what, e.x);
       } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
         this.announce(signFor(e.mood));

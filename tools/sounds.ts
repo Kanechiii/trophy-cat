@@ -1,14 +1,17 @@
 import { MOODS } from '../src/game/score';
 import { SOUNDS, type SoundName } from '../src/sound/effects';
+import { DECOY_KINDS } from '../src/game/decoys';
 import { speaker, startSound } from '../src/sound';
+import { DECOY_SOUND } from '../src/sound/director';
 import { LEVELS, type Level } from '../src/sound/song';
 
 const names = Object.keys(SOUNDS) as SoundName[];
 const starting = (...words: string[]) => names.filter((name) => words.some((word) => name.startsWith(`${word}_`)));
-const cat: SoundName[] = ['yawn', 'mew', 'sly', 'yowl', 'boss', 'chirp', 'huff', 'purr', 'snore', 'paw'];
+const cat: SoundName[] = ['yawn', 'mew', 'sly', 'yowl', 'boss', 'chirp', 'huff', 'purr', 'snore', 'paw', 'hiss', 'leap', 'land'];
 const trophies = [...starting('drop', 'catch', 'set', 'wobble'), 'slide', 'swipe', 'fall'] as SoundName[];
 const crowd: SoundName[] = ['crowd_cheer', 'crowd_woo', 'applause'];
-const rest = names.filter((name) => ![...cat, ...trophies, ...crowd].includes(name));
+const decoys = [...new Set(DECOY_KINDS.flatMap((kind) => [DECOY_SOUND[kind].leaves, ...DECOY_SOUND[kind].hit]))];
+const rest = names.filter((name) => ![...cat, ...trophies, ...crowd, ...decoys].includes(name));
 
 const main = document.querySelector('main')!;
 function group(title: string, buttons: HTMLButtonElement[]) {
@@ -31,7 +34,7 @@ const music = levels.map(([level, label]) => button(label, (self) => {
   music.forEach((b) => b.setAttribute('aria-pressed', String(b === self)));
 }));
 group('Music (changes at the next bar)', music);
-for (const [title, list] of [['Trophies', trophies], ['Cat', cat], ['Arena audience', crowd], ['Clock, toy mouse, clicks and tunes', rest]] as const) {
+for (const [title, list] of [['Trophies', trophies], ['Cat', cat], ['Distractions', decoys], ['Arena audience', crowd], ['Clock, toy mouse, result, menus and tunes', rest]] as const) {
   group(title, list.map((name) => button(name.replaceAll('_', ' '), () => speaker.play([{ sound: name }]))));
 }
 startSound();

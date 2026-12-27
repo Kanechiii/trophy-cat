@@ -16,6 +16,14 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
 | `toy_mouse` | still, wiggle, tumble |
 | `glass` | still, tumble. The drink that costs points |
+| `yarn`, `cactus`, `fishbowl`, `papers`, `alarm`, `cardboard` | still, tumble. The other things that cost points, drawn in `distractions.py`. The yarn also has squash and stretch, the papers swing in their tumble, and the alarm clock rings in its own |
+| `pops` | what is left of the yarn, cactus, fishbowl, alarm clock and cardboard |
+| `boom` | out. The cactus goes off |
+| `splat` | small, large. Water on the floor, the puddle, and how it dries. The pivot is on the floor |
+| `drops` | fall. Three sizes of water |
+| `toy_fish` | flop. The wind-up fish out of its bowl |
+| `wave` | out. The fishbowl's water runs along the desk |
+| `paper` | sail, turn, flat. One loose sheet that swings, turns over, or lies on the floor |
 | `clock` | tick, ring, tumble. The timer the cat can push off. The game writes the time on its face |
 | `digits` | ink, red. Numbers 0 to 9 for the clock's face |
 | `digits_small` | ink. Numbers 0 to 9 and a colon, for minutes and seconds on the clock |
@@ -124,7 +132,7 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 - Test falling trophies first. If two overlap, take the nearest middle.
 - A miss within 60 pixels of a falling trophy is never a false click, even on top of its neighbour.
 - Hold a false click for 0.10 seconds before judging it. If that same trophy starts to fall in that time, ignore the click: no points and no penalty.
-- Clicks on empty space do nothing. The toy mouse uses radius 28, the clock radius 36 and the drinking glass radius 20, where a click costs points.
+- Clicks on empty space do nothing. The toy mouse uses radius 28, the clock radius 36, and the seven distractions radius 20, where a click costs points.
 - Do not use the sprite's outline or `pixelPerfect` input for clicks.
 
 `python source/click_check.py` compares these areas using pretend players. Those players are assumptions, so real playtests should confirm the numbers.

@@ -15,6 +15,8 @@ import { followView } from './view';
 /** How far the buttons sit from the corner of the window, and from each other. */
 const CORNER = 18;
 const BESIDE = 28;
+/** During a game the speaker shows up below the gear for a moment when somebody presses M. */
+const HEARD_SECONDS = 1.2;
 const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
 const CELL = { width: 12, height: 14, gap: 13 };
@@ -56,6 +58,8 @@ export class MenuScene extends Phaser.Scene {
   private volume!: Phaser.GameObjects.Image;
   private screen!: Phaser.GameObjects.Image;
   private gear!: Phaser.GameObjects.Image;
+  private heard!: Phaser.GameObjects.Image;
+  private heardLeft = 0;
   private ripple!: Phaser.GameObjects.Sprite;
   private controlsButton!: Button;
   private controlsNote!: Phaser.GameObjects.BitmapText;
@@ -100,6 +104,7 @@ export class MenuScene extends Phaser.Scene {
     this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
 
     this.gear = this.cornerButton('gear', 'still_0', () => this.pressGear());
+    this.heard = this.add.image(0, 0, 'sound', 'on_0').setVisible(false);
 
     // The same ring as in the help, wherever somebody clicks.
     this.ripple = this.add.sprite(0, 0, 'click_ring').setDepth(2).setVisible(false);
@@ -131,6 +136,7 @@ export class MenuScene extends Phaser.Scene {
       this.volume.setPosition(view.right - CORNER, view.bottom - CORNER);
       this.screen.setPosition(view.right - CORNER - BESIDE, view.bottom - CORNER);
       this.gear.setPosition(view.left + CORNER, view.top + CORNER + 4);
+      this.heard.setPosition(this.gear.x, this.gear.y + BESIDE);
       this.cover.setPosition(view.left, view.top).setSize(view.width, view.height);
       this.question?.box.setPosition(MIDDLE.x, view.top + 26);
     });
@@ -139,8 +145,13 @@ export class MenuScene extends Phaser.Scene {
 
   override update(time: number, delta: number) {
     this.ring.show(this.page && this.stops[this.page][this.focus]!, time / 1000);
-    // The landing page has a Settings button of its own.
-    this.gear.setVisible(!this.scene.get<LandingScene>('landing').isUp);
+    // The landing page has a Settings button of its own, and room for the other two. The game only has the gear, with everything behind it.
+    const landing = this.scene.get<LandingScene>('landing').isUp;
+    this.gear.setVisible(!landing);
+    this.volume.setVisible(landing);
+    this.screen.setVisible(landing);
+    this.heardLeft -= delta / 1000;
+    this.heard.setVisible(!landing && this.heardLeft > 0);
     if (!this.page) return;
     this.idle += Math.min(delta / 1000, 0.1);
     if (this.paused && this.idle >= LEFT_ALONE_SECONDS) {
@@ -214,6 +225,7 @@ export class MenuScene extends Phaser.Scene {
       callback: () => {
         if (--left > 0) return beat(left);
         this.stopCount();
+        gameSound.go();
         this.release();
       },
     });
@@ -259,6 +271,8 @@ export class MenuScene extends Phaser.Scene {
   private open(page: Page) {
     this.blocked = false;
     const from = this.page;
+    if (from === 'controls') gameSound.close();
+    else gameSound.open();
     this.hidePage(page === 'controls');
     this.page = page;
     // Back from the popup, the arrow keys are where they were.
@@ -291,6 +305,7 @@ export class MenuScene extends Phaser.Scene {
   /** Closes settings that were opened between rounds. */
   private close() {
     this.click();
+    gameSound.close();
     this.release();
   }
 
@@ -350,6 +365,7 @@ export class MenuScene extends Phaser.Scene {
   private choose(wanted: Controls) {
     this.idle = 0;
     controls.wanted = wanted;
+    gameSound.choose(wanted);
     this.draw();
   }
 
@@ -359,7 +375,9 @@ export class MenuScene extends Phaser.Scene {
     if (master) this.loud = master;
     speaker.setVolume('master', master ? 0 : this.loud);
     this.idle = 0;
+    this.heardLeft = HEARD_SECONDS;
     this.pop(this.volume);
+    this.pop(this.heard);
     this.draw();
   }
 
@@ -376,6 +394,7 @@ export class MenuScene extends Phaser.Scene {
   askToLeave(again: string) {
     this.pause();
     this.forgetQuestion();
+    gameSound.open();
     const text = `${again} TO LEAVE FULL SCREEN`;
     const width = text.length * 8 + 28;
     const bar = this.add.rectangle(-width / 2 + 8, 11, width - 16, 2, BLUE).setOrigin(0, 0.5);
@@ -434,7 +453,11 @@ export class MenuScene extends Phaser.Scene {
     this.controlsButton = this.button(39, CONTROLS_Y, 158, '', 'white', () => this.open('controls'));
     this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
     const second = this.button(39, SECOND_Y, 158, 'LEADERBOARD', 'white', () => this.openCrowd());
-    this.doneButton = this.button(0, 95, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
+    this.doneButton = this.button(0, 95, 100, 'DONE', 'blue', () => {
+      if (this.paused) return this.open('pause');
+      gameSound.close();
+      this.release();
+    });
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
       this.panel(0, 0, 264, 240, 'white').setInteractive(), this.note,
       this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), this.controlsButton.box,
@@ -545,7 +568,7 @@ export class MenuScene extends Phaser.Scene {
 
   private draw() {
     const { now } = speaker.volumes;
-    this.volume.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
+    for (const image of [this.volume, this.heard]) image.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
     this.screen.setFrame(isFull() ? 'leave_0' : 'enter_0');
     this.fullButton.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');

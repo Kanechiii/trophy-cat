@@ -1,0 +1,45 @@
+{
+ "image": "toy_fish.png",
+ "cell": [
+  40,
+  36
+ ],
+ "fps": 16,
+ "pivot_pixels_from_top_left": [
+  20,
+  20
+ ],
+ "clips": {
+  "flop": {
+   "first": 0,
+   "frames": 8,
+   "loop": true
+  }
+ },
+ "meta": {
+  "image": "toy_fish.png",
+  "size": {
+   "w": 144,
+   "h": 26
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "flop",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"flop_0","frame":{"x":54,"y":0,"w":26,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":21},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_1","frame":{"x":81,"y":0,"w":26,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":21},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_2","frame":{"x":108,"y":0,"w":26,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":21},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_3","frame":{"x":81,"y":0,"w":26,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":21},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_4","frame":{"x":54,"y":0,"w":26,"h":21},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":21},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_5","frame":{"x":0,"y":0,"w":26,"h":26},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":26},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_6","frame":{"x":27,"y":0,"w":26,"h":25},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":7,"w":26,"h":25},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}},
+  {"filename":"flop_7","frame":{"x":0,"y":0,"w":26,"h":26},"rotated":false,"trimmed":true,"sourceSize":{"w":40,"h":36},"spriteSourceSize":{"x":5,"y":6,"w":26,"h":26},"duration":62,"pivot":{"x":0.5,"y":0.5555555555555556}}
+ ]
+}

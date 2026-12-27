@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Round, type RoundEvent, type RoundState } from '../src/game/round';
 import { SLOTS } from '../src/game/screen';
 import type { CatClip } from '../src/game/tricks';
-import { Director, TROPHY_SOUND, heartSeconds } from '../src/sound/director';
+import { DECOYS, DECOY_KINDS } from '../src/game/decoys';
+import { DECOY_SOUND, Director, TROPHY_SOUND, heartSeconds } from '../src/sound/director';
 
 const kinds = ['trophy_silver_cup', 'trophy_yarn', 'trophy_statue', 'trophy_cat_tree', 'trophy_star', 'trophy_fish', 'trophy_grand_cup'];
 const kind = (id: number) => kinds[id]!;
@@ -174,5 +175,58 @@ describe('the boss', () => {
     expect(heard({ kind: 'mood', mood: 4 })).toContain('stomp');
     expect(heard({ kind: 'mood', mood: 3 })).not.toContain('stomp');
     expect(heard({ kind: 'finale' })).toContain('rumble');
+  });
+});
+
+describe('distractions', () => {
+  it.each(DECOY_KINDS)('%s has sounds of its own', (what) => {
+    const at = { what, x: 200, y: 180 } as const;
+    expect(heard({ kind: 'decoy', what, x: 200 })).toEqual([DECOY_SOUND[what].leaves]);
+    expect(heard({ kind: 'decoyHit', cost: DECOYS[what].cost, ...at })).toEqual(expect.arrayContaining([...DECOY_SOUND[what].hit, 'lose']));
+    expect(heard({ kind: 'decoyLanded', what, x: 200 })).toContain(DECOY_SOUND[what].lands);
+  });
+
+  it('never leave the shelf or break with the sound of another one', () => {
+    for (const key of ['leaves', 'hit'] as const) expect(new Set(DECOY_KINDS.map((kind) => String(DECOY_SOUND[kind][key]))).size).toBe(DECOY_KINDS.length);
+  });
+
+  it('let water reach the floor whether the glass and the bowl were clicked or not', () => {
+    for (const what of ['glass', 'fishbowl'] as const) {
+      const cues = (event: RoundEvent) => new Director().events([event], fresh(), kind).filter((c) => c.sound === 'splash').map((c) => c.delay);
+      expect(cues({ kind: 'decoyLanded', what, x: 200 })).toEqual([0]);
+      const clicked = cues({ kind: 'decoyHit', what, cost: 100, x: 200, y: 180 }).at(-1)!;
+      expect(clicked).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('make one cat hiss at the cactus and huff at the rest', () => {
+    const hit = (what: 'cactus' | 'yarn') => heard({ kind: 'decoyHit', what, cost: 50, x: 200, y: 180 });
+    expect(hit('cactus')).toContain('hiss');
+    expect(hit('yarn')).toContain('huff');
+  });
+});
+
+describe('the combo and the clock', () => {
+  const at = (streak: number) => Object.assign(fresh(), { streak });
+
+  it('sound once when the cloud changes its colour, higher each time, and once when it is over', () => {
+    const director = new Director();
+    const steps: number[] = [];
+    for (let streak = 1; streak <= 30; streak++) {
+      const cue = director.events([save(0)], at(streak), kind).find((c) => c.sound === 'combo');
+      if (cue) steps.push(streak, cue.rate!);
+    }
+    expect(steps.filter((_, i) => i % 2 === 0)).toEqual([3, 8, 15, 25]);
+    const rates = steps.filter((_, i) => i % 2 === 1);
+    expect(rates).toEqual([...rates].sort((a, b) => a - b));
+    const over = () => director.events([{ kind: 'drop', id: 0 }], at(0), kind).map((c) => c.sound);
+    expect(over()).toContain('combo_over');
+    expect(over()).not.toContain('combo_over');
+  });
+
+  it('winds up once for every second won', () => {
+    const heardFor = (seconds: number) => heard({ kind: 'time', seconds, x: 200, y: 180 } as RoundEvent).filter((sound) => sound === 'wind').length;
+    expect(heardFor(2)).toBe(2);
+    expect(heardFor(6)).toBe(6);
   });
 });

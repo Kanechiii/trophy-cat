@@ -101,7 +101,26 @@ const scene = (seconds: number, draw: (out: Sound, random: Random) => void) => (
 const BELL: readonly Ring[] = [[1865, 1, 0.5], [2793, 0.6, 0.42], [4480, 0.5, 0.28], [6020, 0.3, 0.16]];
 /** Thin glass: high, and not in tune with itself. */
 const GLASS: readonly Ring[] = [[2480, 1, 0.16], [4310, 0.7, 0.11], [6870, 0.45, 0.07], [9150, 0.25, 0.04]];
+/** A clay pot: dull, and gone at once. */
+const POT: readonly Ring[] = [[520, 1, 0.07], [890, 0.7, 0.05], [1430, 0.45, 0.035], [2210, 0.25, 0.02]];
+/** The tin gong of a cheap alarm clock, next to the round clock's clean bell. */
+const TIN: readonly Ring[] = [[1410, 1, 0.12], [2230, 0.9, 0.1], [3370, 0.7, 0.07], [5210, 0.4, 0.05]];
+const SPRING: readonly Ring[] = [[330, 1, 0.12], [670, 0.6, 0.09], [1360, 0.35, 0.05]];
 const semitones = (n: number) => 2 ** (n / 12);
+/** Notes of the console sounds, one after the other. */
+const notes = (out: Sound, list: readonly number[], every: number, long: number, base = 440, duty = 0.25) =>
+  list.forEach((n, i) => pulse(out, i * every, i === list.length - 1 ? long : every * 1.05, base * semitones(n), duty, 1));
+/** A sheet that bends: many tiny cracks. */
+function crackle(out: Sound, random: Random, { at = 0, seconds, cracks, loud, low, high }: { at?: number; seconds: number; cracks: number; loud: number; low: number; high: number }) {
+  for (let i = 0; i < cracks; i++) noise(out, random, { at: at + random() * seconds, seconds: 0.006 + random() * 0.02, loud: loud * (0.2 + random() * 0.8), rise: 0.0006, low, high });
+}
+/** Drops that fall back one by one after a splash. */
+function drips(out: Sound, random: Random, from: number, seconds: number, many: number) {
+  for (let i = 0; i < many; i++) {
+    const pitch = 700 + random() * 1500;
+    strike(out, from + random() ** 1.4 * seconds, [[pitch, 1, 0.03], [pitch * 1.5, 0.5, 0.018]], 0.12 + random() * 0.3);
+  }
+}
 /** Everyday mouth shapes for "me-ow". */
 const MEOW = [[0, 420, 1500, 2900], [0.14, 520, 2300, 3300], [0.4, 1050, 1900, 3200], [0.72, 860, 1350, 2900], [1, 430, 900, 2600]] as const;
 
@@ -204,6 +223,110 @@ export const SOUNDS = {
     for (let i = 0; i < 16; i++) strike(out, 0.02 + random() ** 1.6 * 0.55, spot(GLASS, random, 1 + random() * 1.4), 0.55 * random());
   }) },
 
+  /** The yarn ball hops up. */
+  boing: { peak: 0.34, takes: 2, make: scene(0.36, (out, random) => {
+    voice(out, random, { seconds: 0.32, loud: 1, pitch: [[0, 210], [0.25, 330], [0.5, 270], [1, 520]], mouth: [[0, 500, 1100, 2400], [1, 800, 1700, 2800]], shape: [[0, 0], [0.05, 1], [0.6, 0.5], [1, 0]] });
+    strike(out, 0, RINGS.soft, 0.8);
+  }) },
+  /** It comes undone: a thread whips round and round. */
+  unravel: { peak: 0.5, takes: 2, make: scene(0.6, (out, random) => {
+    for (let i = 0; i < 9; i++) noise(out, random, { at: i * 0.052, seconds: 0.05, loud: 1.4 * 0.9 ** i, low: 300 + i * 130, high: 1500 + i * 420, shape: [[0, 0], [0.5, 1], [1, 0]] });
+    strike(out, 0, RINGS.soft, 1.6);
+  }) },
+  /** A clay pot scrapes over the wood. */
+  pot: { peak: 0.36, takes: 2, make: scene(0.32, (out, random) => {
+    strike(out, 0, spot(POT, random), 1);
+    noise(out, random, { at: 0.02, seconds: 0.18, loud: 0.9, low: 300, high: 1600, shape: [[0, 0], [0.2, 1], [1, 0]] });
+    strike(out, 0.13, spot(POT, random, 1.2), 0.5);
+  }) },
+  pot_break: { peak: 0.6, takes: 2, make: scene(0.7, (out, random) => {
+    noise(out, random, { seconds: 0.06, loud: 1.8, rise: 0.0005, low: 200, high: 4000 });
+    strike(out, 0, spot(POT, random, 0.8), 1.4);
+    for (let i = 0; i < 11; i++) strike(out, 0.02 + random() ** 1.5 * 0.4, spot(POT, random, 1.1 + random()), 0.5 * random());
+    // Loose soil.
+    noise(out, random, { at: 0.04, seconds: 0.4, loud: 0.5, low: 500, high: 3800, shape: [[0, 0], [0.1, 1], [1, 0]] });
+  }) },
+  /** The cactus goes off: a round pop, and prickles that patter everywhere. */
+  burst: { peak: 0.62, takes: 2, make: scene(0.75, (out, random) => {
+    noise(out, random, { seconds: 0.13, loud: 2.6, rise: 0.0006, low: 60, high: [[0, 5000], [1, 500]], shape: [[0, 1], [0.3, 0.6], [1, 0]] });
+    strike(out, 0, [[74, 1, 0.2], [121, 0.6, 0.12]], 1.6);
+    for (let i = 0; i < 20; i++) {
+      const at = 0.05 + random() ** 1.6 * 0.55;
+      strike(out, at, [[2900 + random() * 3200, 1, 0.014]], 0.5 * (1 - at));
+      noise(out, random, { at, seconds: 0.005, loud: 0.7 * (1 - at), rise: 0.0002, low: 2200, high: 9500 });
+    }
+  }) },
+  /** Four spines. */
+  prick: { peak: 0.5, takes: 2, make: scene(0.3, (out, random) => {
+    for (let i = 0; i < 4; i++) {
+      strike(out, i * 0.045, [[3300 + i * 420, 1, 0.02], [5200 + random() * 900, 0.6, 0.014]], 1 - i * 0.15);
+      noise(out, random, { at: i * 0.045, seconds: 0.006, loud: 1, rise: 0.0002, low: 2500, high: 10000 });
+    }
+  }) },
+  /** The cat puffs up. */
+  hiss: { peak: 0.48, takes: 2, make: scene(0.62, (out, random) => {
+    noise(out, random, { seconds: 0.6, loud: 2, low: 1700, high: [[0, 5200], [0.3, 8200], [1, 4200]], shape: [[0, 0], [0.06, 1], [0.5, 0.75], [1, 0]] });
+    noise(out, random, { seconds: 0.09, loud: 0.8, rise: 0.001, low: 250, high: 1200 });
+  }) },
+  /** Water rocks in the bowl. */
+  slosh: { peak: 0.36, takes: 2, make: scene(0.55, (out, random) => {
+    for (const [at, loud] of [[0, 1], [0.22, 0.7]] as const) noise(out, random, { at, seconds: 0.26, loud: 1.8 * loud, low: [[0, 180], [0.5, 420], [1, 220]], high: [[0, 600], [0.5, 1500], [1, 700]], shape: [[0, 0], [0.4, 1], [1, 0]] });
+    drips(out, random, 0.1, 0.3, 5);
+  }) },
+  splash: { peak: 0.62, takes: 2, make: scene(0.95, (out, random) => {
+    noise(out, random, { seconds: 0.1, loud: 2.4, rise: 0.001, low: 120, high: 1600 });
+    noise(out, random, { at: 0.02, seconds: 0.55, loud: 1.9, low: 500, high: [[0, 6500], [1, 2200]], shape: [[0, 0], [0.12, 1], [0.4, 0.5], [1, 0]] });
+    drips(out, random, 0.15, 0.6, 16);
+  }) },
+  /** The red clock rattles away in tin. */
+  alarm: { peak: 0.42, takes: 1, make: scene(1.05, (out, random) => {
+    for (let i = 0; i < 24; i++) strike(out, i * 0.04, spot(TIN, random, i % 2 ? 1.12 : 1), 0.8 - i * 0.015);
+  }) },
+  /** Its spring jumps out. */
+  sproing: { peak: 0.58, takes: 2, make: scene(0.85, (out, random) => {
+    strike(out, 0, spot(TIN, random, 0.8), 1);
+    for (let i = 0; i < 15; i++) strike(out, 0.02 + i * 0.045, spot(SPRING, random, 1 + 0.5 * Math.sin(i * 1.35) * 0.9 ** i), 0.9 * 0.85 ** i);
+    for (let i = 0; i < 5; i++) strike(out, 0.2 + random() * 0.4, [[2600 + random() * 2600, 1, 0.03]], 0.25);
+  }) },
+  /** Thin cardboard knocks on the shelf. Nothing in it rings. */
+  flap: { peak: 0.36, takes: 2, make: scene(0.26, (out, random) => {
+    for (const [at, loud] of [[0, 1], [0.09, 0.55]] as const) {
+      noise(out, random, { at, seconds: 0.05, loud: 2 * loud, rise: 0.001, low: 140, high: 1500 });
+      strike(out, at, [[190, 1, 0.03], [330, 0.6, 0.02]], loud);
+    }
+  }) },
+  crumple: { peak: 0.55, takes: 2, make: scene(0.55, (out, random) => {
+    noise(out, random, { seconds: 0.08, loud: 2, rise: 0.001, low: 150, high: 1800 });
+    crackle(out, random, { seconds: 0.42, cracks: 46, loud: 2, low: 400, high: 5200 });
+    // Tape comes off.
+    noise(out, random, { at: 0.2, seconds: 0.22, loud: 0.8, low: [[0, 900], [1, 2600]], high: [[0, 3000], [1, 8000]], shape: [[0, 0], [0.7, 1], [1, 0]] });
+  }) },
+  rustle: { peak: 0.32, takes: 2, make: scene(0.42, (out, random) => {
+    noise(out, random, { seconds: 0.36, loud: 1.1, low: 900, high: 6500, shape: [[0, 0], [0.2, 1], [0.45, 0.35], [0.7, 0.8], [1, 0]] });
+    crackle(out, random, { seconds: 0.34, cracks: 14, loud: 1, low: 1500, high: 8000 });
+  }) },
+  /** Sheets go everywhere. */
+  flutter: { peak: 0.5, takes: 2, make: scene(0.95, (out, random) => {
+    for (let i = 0; i < 13; i++) noise(out, random, { at: i * 0.055 + random() * 0.02, seconds: 0.075, loud: 1.7 * 0.9 ** i, low: 500, high: 5200 - i * 180, shape: [[0, 0], [0.3, 1], [1, 0]] });
+    crackle(out, random, { seconds: 0.6, cracks: 22, loud: 1, low: 1200, high: 7000 });
+  }) },
+
+  /** The cat takes off, and comes down on all four paws. */
+  leap: { peak: 0.46, takes: 2, make: scene(0.42, (out, random) => {
+    noise(out, random, { seconds: 0.4, loud: 2, low: [[0, 200], [0.6, 1100], [1, 500]], high: [[0, 700], [0.6, 4200], [1, 1500]], shape: [[0, 0], [0.45, 1], [1, 0]] });
+    for (let i = 0; i < 3; i++) noise(out, random, { at: i * 0.02, seconds: 0.02, loud: 0.9, rise: 0.0006, low: 400, high: 3000 });
+  }) },
+  land: { peak: 0.5, takes: 2, make: scene(0.34, (out, random) => {
+    for (const [at, loud] of [[0, 1], [0.028, 0.8], [0.075, 0.6], [0.1, 0.45]] as const) {
+      strike(out, at, spot(BLOCK, random, 0.75), loud * 1.2);
+      noise(out, random, { at, seconds: 0.035, loud: loud * 1.6, rise: 0.0015, low: 70, high: 900 });
+    }
+  }) },
+  /** Winding the clock up: one of these for every second won. */
+  wind: { peak: 0.36, takes: 2, make: scene(0.07, (out, random) => {
+    strike(out, 0, [[1650, 1, 0.014], [2900, 0.8, 0.01], [640, 0.6, 0.02]], 1);
+    noise(out, random, { seconds: 0.012, loud: 1.1, rise: 0.0003, low: 900, high: 6000 });
+  }) },
   /** Soft toe beans on wood. */
   paw: { peak: 0.17, takes: 4, make: scene(0.09, (out, random) => {
     strike(out, 0, spot(BLOCK, random, 0.9), 0.6);
@@ -300,6 +423,41 @@ export const SOUNDS = {
   /** Console sounds that belong to the music: a save, a new mood, the end of a round. */
   blip: { peak: 0.24, takes: 1, make: scene(0.17, (out) => { pulse(out, 0, 0.06, 880, 0.25, 1); pulse(out, 0.055, 0.11, 1318.5, 0.25, 1); }) },
   rise: { peak: 0.34, takes: 1, make: scene(0.55, (out) => [0, 4, 7, 12, 16, 19].forEach((n, i) => pulse(out, i * 0.06, i === 5 ? 0.24 : 0.07, 440 * semitones(n), 0.25, 1))) },
+  /** Points gone. */
+  lose: { peak: 0.3, takes: 1, make: scene(0.34, (out) => notes(out, [0, -3, -8], 0.08, 0.16, 392, 0.5)) },
+  /** The combo cloud changes its colour, and blows away. */
+  combo: { peak: 0.3, takes: 1, make: scene(0.36, (out) => notes(out, [0, 7, 12, 19], 0.045, 0.18, 523.25, 0.125)) },
+  combo_over: { peak: 0.22, takes: 1, make: scene(0.3, (out) => notes(out, [7, 4, 0, -5], 0.05, 0.12, 392, 0.5)) },
+  /** The golden trophy appears, and is saved. */
+  glitter: { peak: 0.36, takes: 1, make: scene(1.1, (out, random) => {
+    [0, 4, 7, 11, 12, 16, 19, 24].forEach((n, i) => strike(out, i * 0.06, [[1046.5 * semitones(n), 1, 0.3], [2093 * semitones(n) * 1.003, 0.4, 0.16]], 0.55 + random() * 0.3));
+  }) },
+  fanfare: { peak: 0.42, takes: 1, make: scene(1.05, (out) => {
+    for (const [at, seconds, n] of [[0, 0.09, 0], [0.1, 0.09, 0], [0.2, 0.09, 0], [0.3, 0.6, 5]] as const) for (const [up, loud] of [[0, 1], [4, 0.6], [7, 0.6]] as const) pulse(out, at, seconds, 523.25 * semitones(n + up), 0.25, loud);
+  }) },
+
+  /** The result: a card turns, a line is written, and a stamp comes down on the title. */
+  flip: { peak: 0.36, takes: 1, make: scene(0.34, (out, random) => {
+    noise(out, random, { seconds: 0.3, loud: 1.6, low: [[0, 400], [0.5, 1400], [1, 600]], high: [[0, 1800], [0.5, 6000], [1, 2400]], shape: [[0, 0], [0.45, 1], [1, 0]] });
+    noise(out, random, { at: 0.27, seconds: 0.03, loud: 1.2, rise: 0.0006, low: 200, high: 2500 });
+  }) },
+  count: { peak: 0.16, takes: 1, make: scene(0.06, (out) => pulse(out, 0, 0.045, 1046.5, 0.25, 1)) },
+  stamp: { peak: 0.55, takes: 1, make: scene(0.4, (out, random) => {
+    strike(out, 0, FLOOR, 1.6);
+    strike(out, 0, spot(BLOCK, random), 1);
+    noise(out, random, { seconds: 0.05, loud: 1.8, rise: 0.0008, low: 90, high: 1600 });
+  }) },
+  ribbon: { peak: 0.3, takes: 1, make: scene(0.36, (out, random) => noise(out, random, { seconds: 0.34, loud: 1.4, low: [[0, 700], [1, 2600]], high: [[0, 2200], [1, 9000]], shape: [[0, 0], [0.7, 1], [1, 0]] })) },
+
+  /** Pages of the menu, and a letter of a name. */
+  open: { peak: 0.24, takes: 1, make: scene(0.17, (out) => notes(out, [0, 7], 0.06, 0.09, 587.33, 0.5)) },
+  close: { peak: 0.22, takes: 1, make: scene(0.17, (out) => notes(out, [7, 0], 0.06, 0.09, 587.33, 0.5)) },
+  key: { peak: 0.26, takes: 3, make: scene(0.08, (out, random) => {
+    strike(out, 0, [[980 + random() * 160, 1, 0.012], [2300, 0.5, 0.008], [310, 0.8, 0.018]], 1);
+    noise(out, random, { seconds: 0.007, loud: 0.9, rise: 0.0003, low: 900, high: 7000 });
+  }) },
+  no: { peak: 0.28, takes: 1, make: scene(0.3, (out) => notes(out, [0, 0], 0.13, 0.13, 196, 0.5)) },
+
   finish: { peak: 0.42, takes: 1, make: scene(1.6, (out) => {
     for (const [at, seconds, n] of [[0, 0.11, 0], [0.13, 0.11, 0], [0.26, 0.11, 5], [0.4, 0.2, 4], [0.64, 0.12, 7], [0.8, 0.75, 12]] as const) {
       pulse(out, at, seconds, 523.25 * semitones(n), 0.25, 1);

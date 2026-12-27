@@ -86,16 +86,24 @@ export class NamePage {
   }
 
   private press(what: NameKey['press']) {
-    gameSound.click();
-    if (what === 'skip') return this.onDone(null);
     if (what === 'done') return this.finish();
+    if (what === 'skip') {
+      gameSound.click();
+      return this.onDone(null);
+    }
+    gameSound.type(what === 'erase');
     this.write(what === 'erase' ? this.name.slice(0, -1) : typeInto(this.name, what.type));
     if (this.name.length === MOST_LETTERS) this.focus = DONE;
   }
 
   private finish() {
-    if (!this.name) return this.onDone(null);
-    if (isKind(this.name)) return this.onDone(this.name);
+    const fine = !this.name || isKind(this.name);
+    if (fine) {
+      if (this.name) gameSound.go();
+      else gameSound.click();
+      return this.onDone(this.name || null);
+    }
+    gameSound.no();
     this.write('');
     this.focus = 0;
     this.hint.setText('PLEASE TRY ANOTHER NAME');

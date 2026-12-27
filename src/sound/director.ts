@@ -1,6 +1,9 @@
+import { comboLook } from '../game/combo';
+import { flight, landings } from '../game/aftermath';
+import type { DecoyKind } from '../game/decoys';
 import type { RoundEvent, RoundState, Trophy } from '../game/round';
 import { MOODS } from '../game/score';
-import { PUSH_REACH, SLOTS, WIDTH } from '../game/screen';
+import { PUSH_REACH, FLOOR_Y, SLOTS, WIDTH } from '../game/screen';
 import type { Material, SoundName } from './effects';
 
 /** One sound to play now. `rate` 2 is an octave higher, and `pan` runs from -1, left, to 1, right. `delay` is in seconds. */
@@ -23,6 +26,30 @@ export const TROPHY_SOUND: Record<string, Body> = {
 };
 const UNLISTED: Body = { material: 'metal', rate: 1 };
 
+/** What each thing sounds like when it leaves the shelf, when somebody clicks it, and when it lands by itself. */
+export const DECOY_SOUND: Record<DecoyKind, { leaves: SoundName; hit: readonly SoundName[]; lands: SoundName }> = {
+  yarn: { leaves: 'boing', hit: ['boing'], lands: 'drop_soft' },
+  glass: { leaves: 'clink', hit: ['shatter'], lands: 'shatter' },
+  cactus: { leaves: 'pot', hit: ['burst', 'pot_break'], lands: 'pot_break' },
+  fishbowl: { leaves: 'slosh', hit: ['splash', 'shatter'], lands: 'shatter' },
+  papers: { leaves: 'rustle', hit: ['flutter'], lands: 'rustle' },
+  alarm: { leaves: 'alarm', hit: ['sproing'], lands: 'clock_crash' },
+  cardboard: { leaves: 'flap', hit: ['crumple'], lands: 'flap' },
+};
+/** What is heard after a click or a landing at `y`: water that reaches the floor, a ball and a toy that jump on. */
+export function afterwards(what: DecoyKind, y: number, pan: number): Cue[] {
+  const hits = landings(what, y);
+  const water: Cue = { sound: 'splash', delay: flight(y), volume: what === 'glass' ? 0.6 : 0.9, rate: what === 'glass' ? 1.25 : 0.9, pan };
+  switch (what) {
+    case 'glass': return [water];
+    case 'fishbowl': return [water, ...hits.map((delay, i): Cue => ({ sound: 'squeak', delay, rate: 1 + i * 0.08, volume: 0.5 - i * 0.1, pan }))];
+    case 'yarn': return [...hits.slice(0, -1).map((delay, i): Cue => ({ sound: 'drop_soft', delay, rate: 1 + i * 0.12, volume: 0.7 - i * 0.18, pan })), { sound: 'unravel', delay: hits.at(-1)!, pan }];
+    default: return [];
+  }
+}
+/** One cat hisses at the cactus, and huffs at everything else. */
+const REPLY: Partial<Record<DecoyKind, SoundName>> = { cactus: 'hiss' };
+
 const MOOD_VOICES: readonly SoundName[] = ['mew', 'mew', 'sly', 'yowl', 'boss'];
 /** Save sounds climb these keys as the streak grows, so they always fit the tune. */
 const CLIMB = [0, 3, 5, 7, 10, 12, 15, 17, 19];
@@ -35,6 +62,10 @@ export const heartSeconds = ({ heat, finale }: Pick<RoundState, 'heat' | 'finale
 
 const panAt = (x: number) => Math.max(-1, Math.min(1, (x - WIDTH / 2) / (WIDTH / 2))) * 0.6;
 
+/** The more it costs for this mood, the lower it sounds. */
+const lost = (cost: number, { mood }: Pick<RoundState, 'mood'>): Cue[] =>
+  cost ? [{ sound: 'lose', delay: 0.05, rate: Math.max(0.65, 1.1 - cost / MOODS[mood]!.points / 500) }] : [];
+
 /** Decides which sounds the round makes. It plays nothing itself, so tests can read its answers. */
 export class Director {
   private phases: Trophy['phase'][] = [];
@@ -44,6 +75,8 @@ export class Director {
   private rattles = 0;
   private second = Infinity;
   private heart = 0;
+  /** Saves in a row, as heard last. */
+  private combo = 0;
 
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf): Cue[] {
     return events.flatMap((e): Cue[] => {
@@ -52,14 +85,14 @@ export class Director {
           const pan = panAt(SLOTS[e.id]!);
           return [{ sound: state.cat.clip.startsWith('tail_') ? 'swipe' : 'slide', pan }, { sound: 'fall', pan }];
         }
-        case 'drop': return [this.trophy('drop', e.id, state, kindOf)];
+        case 'drop': return [this.trophy('drop', e.id, state, kindOf), ...this.comboStep(0)];
         case 'save': {
           const keys = CLIMB[Math.max(0, Math.min(CLIMB.length, state.streak) - 1)]!;
-          const fanfare = e.gold ? [0, 4, 7, 12].map((up, i): Cue => ({ sound: 'blip', rate: 2 ** (up / 12), delay: 0.12 + i * 0.08 })) : [];
-          return [this.trophy('catch', e.id, state, kindOf), ...fanfare, { sound: 'blip', rate: 2 ** (keys / 12), pan: panAt(e.x) }];
+          const step = this.comboStep(state.streak);
+          return [this.trophy('catch', e.id, state, kindOf), ...(e.gold ? [{ sound: 'fanfare', delay: 0.08 } as const] : step), { sound: 'blip', rate: 2 ** (keys / 12), pan: panAt(e.x) }];
         }
-        case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }];
-        case 'golden': return [{ sound: 'ding', rate: 1.3, pan: panAt(SLOTS[e.id]!) }, { sound: 'rise', rate: 1.5, volume: 0.7 }];
+        case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }, ...lost(e.cost, state), ...this.comboStep(0)];
+        case 'golden': return [{ sound: 'glitter', pan: panAt(SLOTS[e.id]!) }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
         case 'mood': return [{ sound: 'rise' }, ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: 0.25 } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
         case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'rumble' }, { sound: 'boss', delay: 0.5, pan: panAt(state.cat.x) }];
@@ -67,11 +100,11 @@ export class Director {
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];
         case 'bonus': return [{ sound: 'squeak', rate: 1.2, pan: panAt(e.x) }, { sound: 'blip', rate: 1.5 }];
-        case 'time': return [{ sound: 'ding', pan: panAt(e.x) }, { sound: 'rise', rate: 1.35, volume: 0.8 }];
-        case 'glass': return [{ sound: 'clink', pan: panAt(state.cat.x) }];
+        case 'time': return [...Array.from({ length: e.seconds }, (_, i): Cue => ({ sound: 'wind', rate: 1 + i * 0.07, delay: i * 0.055, pan: panAt(e.x) })), { sound: 'ding', delay: e.seconds * 0.055, pan: panAt(e.x) }];
+        case 'decoy': return [{ sound: DECOY_SOUND[e.what].leaves, pan: panAt(e.x) }];
         // Its own sound for a click, sharper than when it only lands.
-        case 'glassHit': return [{ sound: 'shatter', pan: panAt(e.x) }, { sound: 'huff', delay: 0.05, pan: panAt(state.cat.x) }];
-        case 'glassLanded': return [{ sound: 'shatter', volume: 0.55, rate: 0.85, pan: panAt(e.x) }];
+        case 'decoyHit': return [...DECOY_SOUND[e.what].hit.map((sound): Cue => ({ sound, pan: panAt(e.x) })), { sound: REPLY[e.what] ?? 'huff', delay: 0.05, pan: panAt(state.cat.x) }, ...lost(e.cost, state), ...afterwards(e.what, e.y, panAt(e.x))];
+        case 'decoyLanded': return [{ sound: DECOY_SOUND[e.what].lands, volume: 0.55, rate: 0.85, pan: panAt(e.x) }, ...afterwards(e.what, FLOOR_Y, panAt(e.x)).map((cue) => ({ ...cue, volume: (cue.volume ?? 1) * 0.7 }))];
         case 'end': return [{ sound: 'finish' }, { sound: 'ding' }];
         default: return [];
       }
@@ -94,7 +127,7 @@ export class Director {
       this.rattles = 0;
       if (cat.clip === 'purr') cues.push({ sound: 'purr', pan: panAt(cat.x) });
       else if (cat.clip === 'doze') cues.push({ sound: 'snore', pan: panAt(cat.x) });
-      else if (cat.clip.startsWith('leap_')) cues.push({ sound: 'swipe', rate: 0.85, pan: panAt(cat.x) }, { sound: 'paw', volume: 1.8, rate: 0.8, delay: 0.48, pan: panAt(cat.x) });
+      else if (cat.clip.startsWith('leap_')) cues.push({ sound: 'leap', pan: panAt(cat.x) }, { sound: 'land', delay: 0.48, pan: panAt(cat.x) });
       else if (cat.clip === 'arrive') cues.push({ sound: 'paw', volume: 1.6, rate: 0.8, pan: panAt(cat.x) });
     }
     // A trophy under the paw rattles. A real push and a bluff must sound the same here.
@@ -125,6 +158,15 @@ export class Director {
     if (second < this.second && second >= 1 && second <= 10 && state.clock.phase === 'ticking') cues.push({ sound: 'tick', volume: second <= 3 ? 1.4 : 1 });
     this.second = second;
     return cues;
+  }
+
+  /** The combo cloud gets a new colour, or there was one and it is over. */
+  private comboStep(streak: number): Cue[] {
+    const [before, now] = [comboLook(this.combo), comboLook(streak)];
+    this.combo = streak;
+    if (before === now) return [];
+    if (!now) return [{ sound: 'combo_over', delay: 0.12 }];
+    return [{ sound: 'combo', rate: 2 ** ((['blue', 'pink', 'red', 'gold'].indexOf(now) * 3) / 12), delay: 0.06 }];
   }
 
   private trophy(action: 'drop' | 'catch' | 'set' | 'wobble', id: number, state: RoundState, kindOf: KindOf): Cue {
