@@ -23,6 +23,7 @@ import { NamePage } from './NamePage';
 import { RESULT_BUTTONS, Result } from './Result';
 import { Ring, type Box } from './Ring';
 import type { RoomScene } from './RoomScene';
+import { today } from '../today';
 import { Points } from './Points';
 import { Score } from './Score';
 import { followView } from './view';
@@ -62,12 +63,6 @@ function sheetWith(clip: string): CatSheet {
 
 type Panel = Phaser.GameObjects.NineSlice;
 type Letters = Phaser.GameObjects.BitmapText;
-
-/** The date on the booth computer, such as 2026-12-27. */
-function today(): string {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-}
 
 /** Nap, round and result. The rules live in `Round`; this only passes in time and clicks and draws the answer. */
 export class PlayScene extends Phaser.Scene {

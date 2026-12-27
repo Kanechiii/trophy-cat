@@ -29,6 +29,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `click_ring` | out. The ring that runs outwards from a click |
 | `controls_mouse`, `controls_keys` | the two choices in the Controls popup, one loop each at 15 frames a second |
 | `board`, `board_new` | the leaderboard for the waiting screen (open, still, close), and the strip behind the newest player. `src/art/leaderboard.ts` has every position |
+| `crowd_board`, `crowd_row`, `crowd_card` | the second screen: today's eight best, the strip behind the newest player's row, and the last player's card in the colour of the rank |
 | `result_card`, `result_board`, `result_row` | after a round: the player's card in the colour of the rank, today's best, and the strip behind the player's row |
 | `combo`, `combo_digits` | the cloud for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
 | `points_edge`, `points_gold`, `points_red`, `points_blue` | chunky numbers, 9 pixels apart, with `, - + X` and a star (`*`). The edge lies behind the coloured one |

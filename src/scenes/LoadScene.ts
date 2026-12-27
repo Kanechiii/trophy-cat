@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { createClips, createLetters, loadSprites, type SheetIndex } from '../art/sprites';
 import { addPackedArt, packedArt } from '../art/packed';
 import { LANDING_ART } from '../art/landing';
+import { isCrowdScreen } from '../game/crowd';
 import { showProblem } from '../problem';
 import type { LandingScene } from './LandingScene';
 
@@ -30,7 +31,7 @@ export class LoadScene extends Phaser.Scene {
       addPackedArt(this, pack)
         .then(() => {
           this.prepare(pack.index);
-          this.scene.launch('landing');
+          if (!isCrowdScreen(window.location.search)) this.scene.launch('landing');
           this.scene.start('room');
         })
         .catch((error) => this.fail([String(error)]));
@@ -42,6 +43,7 @@ export class LoadScene extends Phaser.Scene {
       sheets: index.sheets.filter((name) => !LANDING_ART.sheets.includes(name)),
       pictures: index.pictures.filter((name) => !LANDING_ART.pictures.includes(name)),
     };
+    if (isCrowdScreen(window.location.search)) return this.fetch(index, () => this.scene.start('room'));
     this.fetch(LANDING_ART, () => {
       this.scene.launch('landing');
       const landing = this.scene.get<LandingScene>('landing');

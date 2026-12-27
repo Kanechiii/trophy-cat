@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
+import { isCrowdScreen } from './game/crowd';
 import { fitView } from './game/screen';
+import { CrowdScene } from './scenes/CrowdScene';
 import { LoadScene } from './scenes/LoadScene';
 import { PlayScene } from './scenes/PlayScene';
 import { RoomScene } from './scenes/RoomScene';
@@ -12,6 +14,8 @@ import { watchForFreeze } from './watch';
 
 const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 const first = fit();
+/** The second screen, for the people in the queue. It has no round, no keys and no sound. */
+const crowd = isCrowdScreen(window.location.search);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -27,13 +31,16 @@ const game = new Phaser.Game({
   // The game makes its own sound in src/sound.
   audio: { noAudio: true },
   callbacks: { preBoot: (g) => g.registry.set('view', first) },
-  scene: [LoadScene, RoomScene, PlayScene, LandingScene, MenuScene],
+  scene: crowd ? [LoadScene, RoomScene, CrowdScene] : [LoadScene, RoomScene, PlayScene, LandingScene, MenuScene],
 });
 
 window.addEventListener('resize', () => setView(game, fit()));
 watchForFreeze(() => game.loop);
-listenForKeys(game);
-startSound();
+if (crowd) document.title = "Trophy Cat - Today's Best";
+else {
+  listenForKeys(game);
+  startSound();
+}
 
 // Lets a test in the browser read the round. Left out of the real build.
 if (import.meta.env.DEV) Object.assign(window, { trophyCat: game, trophySound: speaker, trophyGameSound: gameSound });

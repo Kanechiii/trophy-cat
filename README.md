@@ -60,6 +60,14 @@ M and F are ordinary letters while a player types a name.
 
 The first Esc or F in full screen shows a question for three seconds, and a second press leaves. This works in Chrome and Edge, and should work in Firefox 151 and Safari 26.4 or newer. Brave blocks it while its fingerprinting protection is on. There, and in any other browser, the first Esc leaves at once and the round pauses by itself. Holding Esc always leaves, in every browser.
 
+### A second screen for the queue
+
+Open Settings between two rounds and press **Leaderboard** beside *Screen 2*. A second window opens with today's eight best, the last player and the cat. Drag it to the other monitor and click it once for full screen.
+
+- It shows a new score the moment a round ends, without Wi-Fi, and it works from the offline file too. Both windows must be in the same browser on the same computer.
+- It makes no sound, and nothing in it can start or change a round. If it is closed by accident, press Leaderboard again.
+- If nothing opens, the browser is blocking pop-ups. Allow them for this page and press the button again.
+
 ### If the Windows taskbar stays on top
 
 A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up or flashing, then leave full screen and enter it again. If it stays, restart Windows Explorer from Task Manager.
