@@ -130,13 +130,13 @@ Every asset was drawn for this game, on one pixel grid and with one palette of 2
 | ASSET | WHO GETS IT | WHAT IT IS FOR |
 | --- | --- | --- |
 | <img src="docs/media/assets/trophy-silver-cup.png" width="144" alt="A silver cup with a blue paw"><br>**Silver cup** | Below 22,000 points | One of four plain trophies. The player wins it, and it joins the shelf for the next players to save |
-| <img src="docs/media/assets/trophy-star.png" width="144" alt="A silver star with a blue gem"><br>**Star** | Below 22,000 points | The same, with the bright ring of light metal |
-| <img src="docs/media/assets/trophy-yarn.png" width="144" alt="A blue ball of yarn on a trophy stand"><br>**Yarn trophy** | Below 22,000 points | The same, and easy to mix up with the yarn ball that costs points |
-| <img src="docs/media/assets/trophy-fish.png" width="144" alt="A blue fish on a trophy stand"><br>**Fish** | Below 22,000 points | The same, with the sound of stone |
-| <img src="docs/media/assets/trophy-winged-paw.png" width="144" alt="A paw medal with two white wings"><br>**Winged paw** | From 22,000 points | One of four grand trophies, which show everybody that a strong player was here |
-| <img src="docs/media/assets/trophy-statue.png" width="144" alt="A white statue of a sitting cat"><br>**Cat statue** | From 22,000 points | A grand trophy |
-| <img src="docs/media/assets/trophy-grand-cup.png" width="144" alt="A tall cup with a cat on its lid"><br>**Grand cup** | From 22,000 points | A grand trophy |
-| <img src="docs/media/assets/trophy-cat-tree.png" width="144" alt="A small cat tree on a trophy stand"><br>**Cat tree** | From 22,000 points | A grand trophy |
+| <img src="docs/media/assets/trophy-star.png" width="144" alt="A silver star with a blue gem"><br>**Star** | Below 22,000 points | A plain trophy to win and to save. It rings brighter than the cup |
+| <img src="docs/media/assets/trophy-yarn.png" width="144" alt="A blue ball of yarn on a trophy stand"><br>**Yarn trophy** | Below 22,000 points | A plain trophy to win and to save. Easy to mix up with the yarn ball that costs points |
+| <img src="docs/media/assets/trophy-fish.png" width="144" alt="A blue fish on a trophy stand"><br>**Fish** | Below 22,000 points | A plain trophy to win and to save. It sounds like stone |
+| <img src="docs/media/assets/trophy-winged-paw.png" width="144" alt="A paw medal with two white wings"><br>**Winged paw** | From 22,000 points | One of four grand trophies. They are taller, so the queue sees that a strong player was here |
+| <img src="docs/media/assets/trophy-statue.png" width="144" alt="A white statue of a sitting cat"><br>**Cat statue** | From 22,000 points | A grand trophy to win and to save. It sounds like heavy stone |
+| <img src="docs/media/assets/trophy-grand-cup.png" width="144" alt="A tall cup with a cat on its lid"><br>**Grand cup** | From 22,000 points | A grand trophy to win and to save. It has the deepest ring of all |
+| <img src="docs/media/assets/trophy-cat-tree.png" width="144" alt="A small cat tree on a trophy stand"><br>**Cat tree** | From 22,000 points | A grand trophy to win and to save. It sounds like wood |
 | <img src="docs/media/assets/trophy-golden.png" width="144" alt="A sparkling golden cup"><br>**Golden trophy** | Nobody keeps it | Appears once in every round. A save pays double and 1,500 points on top, and an early click costs four times as much |
 | <img src="docs/media/assets/trophy-plasters.png" width="144" alt="The silver cup with plasters on it"><br>**Plasters** | Trophies that were dropped | Show how often a trophy hit the floor today. More drops, more plasters |
 | <img src="docs/media/assets/trophy-gauze.png" width="144" alt="The star wrapped in white gauze"><br>**Gauze** | Trophies that were dropped | The other kind of bandage. Each trophy keeps its own kind all day |
