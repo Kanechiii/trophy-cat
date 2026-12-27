@@ -89,7 +89,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 
 ## Look
 
-The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. There are six places: the first room, an aquarium, a sunset rooftop, a space ship, a snow train and an esports arena with two teams of five and a crowd. The place for the next game is picked at random when the waiting screen opens, never the same one more than twice in a row. It stays through the demo, the click, the round, Restart and the result. The game uses 23 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
+The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. There are six places: the first room, an aquarium, a sunset rooftop, a space ship, a snow train and an esports arena with two teams of five and a crowd. The place for the next game is picked at random when the waiting screen opens, never the same one more than twice in a row. It stays through the demo, the click, the round, Restart and the result. The game uses 26 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
 
 ## Not included
 

@@ -10,7 +10,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `cat_moods` | nap, wake, doze_off, doze, offended (false click), purr (gift), boss_rise, boss, arrive (landing after a run) |
 | `cat_tricks` | tail_right, tail_left, nap_push_right, nap_push_left, run_right, run_left, leap_right, leap_left |
 | `cat_..._eyes` | only the eyes, on exactly the same frames as the matching cat sheet, for lights off |
-| `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. Gold is only for Boss Cat |
+| `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. The gold cup is the golden trophy that appears once in a round |
 | `trophy_winged_paw`, `trophy_statue`, `trophy_grand_cup`, `trophy_cat_tree` | the same clips, taller and grander. Original cat ideas, not real event trophies |
 | `trophy_..._worn1` to `_worn4` | the same nine trophies with plasters after being dropped. See Dropped trophies |
 | `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
@@ -101,10 +101,10 @@ A trophy that has never been dropped always uses its plain sheet. Count the drop
 ![Every trophy clean, then with plasters at each level, then with gauze at each level](bandages.png)
 
 - Every bandage is placed for its own trophy in `PLASTERS` and `GAUZE` in `source/trophy.py`: across a star's arm, round the fish's tail, over the statue's forehead. It bends with the surface and goes out of sight behind the edge. `build.py` fails if one changes the trophy's outline.
-- `bandageFor(name)` in `src/game/shelf.ts` picks plasters or gauze from the player's made-up name. It looks random but never changes during the day. Boss Cat's gold cup always gets plasters.
+- `bandageFor(name)` in `src/game/shelf.ts` picks plasters or gauze from the player's made-up name. It looks random but never changes during the day. The golden trophy is always clean in the game.
 - `wornSheet(scene, 'trophy_star', drops, 'gauze')` in `src/art/sprites.js` gives the right sheet name. The limits are in `worn_from_drops` in the JSON.
 - Only a trophy that hits the floor counts. A saved trophy keeps the look it had.
-- Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: they stay for the day, and only the gold cup starts clean every round.
+- The counts stay for the day. The golden trophy has none: it only takes the place of a player's trophy for a moment, and dropping it damages neither.
 - The clips, pivots and click areas are the same at every stage.
 
 ## Places
@@ -137,9 +137,9 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 
 ## Style lock
 
-One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 23 colours, all in `source/pixelkit.py`; red is for the exit button and the last ten seconds; gold is reserved for points and the Boss Cat trophy.
+One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 26 colours, all in `source/pixelkit.py`. The three greens are only for the cactus. Gold is for whatever is worth the most, such as points, first place and the golden trophy.
 
-`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big. `python source/report.py` then makes the picture above the event report, `booth/report.png`.
+`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big. `python source/report.py` then makes the picture above the event report, `booth/report.png`, and `python source/readme.py` cuts the pictures for the asset tables in the [main README](../README.md#game-assets) and makes `places.png`.
 
 ## Source and licence
 
