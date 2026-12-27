@@ -1,10 +1,18 @@
-<p align="center"><img src="docs/media/logo.gif" width="616" alt="The Trophy Cat logo, with the cat peeking over the letters"></p>
+<p align="center"><img src="public/icon.png" width="160" alt="The Trophy Cat icon"></p>
 
 <h1 align="center">TROPHY CAT</h1>
 
 <p align="center"><b>Save the trophies. Don't trust the cat.</b></p>
 
+<p align="center">
+  <img src="docs/media/badge-category.svg" alt="Cloud9 x JetBrains: Category 3">
+  <img src="https://img.shields.io/github/actions/workflow/status/Kanechiii/trophy-cat/check.yml?branch=main&style=for-the-badge&label=CHECKS" alt="Checks on the main branch">
+  <img src="docs/media/badge-licence.svg" alt="Licence: MIT">
+</p>
+
 <p align="center">A two-minute pixel art reaction game for event booths.<br>One click to start, nothing to explain, and no Wi-Fi needed.</p>
+
+<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.png" width="504" alt="Download for Windows"></a></p>
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
@@ -32,20 +40,25 @@ Everyone who has met a cat knows the rule already, so the booth needs no tutoria
 
 ## PLAY IT
 
-You need Node.js 22.18 or newer.
+1. Press **Download for Windows** at the top, and get `Trophy-Cat-Setup.exe` from the latest release.
+2. Open it. The game installs in a few seconds and starts by itself. Next time, use the icon on the desktop.
+
+It runs on 64-bit Windows 10 and 11, and nothing else has to be installed. If Windows says that it protected your PC, press **More info** and **Run anyway**. The file is new and has no paid signature.
+
+**Scores save themselves.** The app starts its own database, and every finished round goes into it without internet. **Trophy Cat scores** in the Start menu opens the folder with the file, which DataGrip can read. An update keeps it.
+
+**From the source code**, on any system with Node.js 22.18 or newer:
 
 ```
 npm install
 npm run dev
 ```
 
-The game opens in your browser. Click **Play**, then click once more to start a round.
-
 | COMMAND | WHAT IT DOES |
 | --- | --- |
 | `npm run dev` | Opens the game in the browser |
-| `npm run app:install` | Puts Trophy Cat on the Windows desktop as an app, with its own window and score database |
-| `npm run booth` | Runs the same game and database for any browser on any system |
+| `npm run booth` | Runs the game with its database, for any browser |
+| `npm run app:setup` | Makes the setup file for Windows |
 | `npm run build:offline` | Makes one HTML file that plays without a server or internet |
 | `npm test` | Runs all tests |
 
@@ -139,8 +152,8 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 702 automatic tests cover the rules, the booth program and the database.
-- Every change is checked on Linux and on a real Windows machine. The Windows check opens the desktop app from its icon, stops the database program on purpose, brings it back, and closes everything.
+- 704 automatic tests cover the rules, the booth program and the database.
+- Every change is checked on Linux and on a real Windows machine. There the setup file is installed, opened from its icon, updated and removed again, and a saved round has to survive all of it.
 - A full round was played with the network cut off, and it was saved in the database.
 - The difficulty was tuned with simulated players of different skill.
 
@@ -166,6 +179,8 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 | ITEM | SOURCE | LICENCE |
 | --- | --- | --- |
 | Phaser, the game engine | `phaser` on npm | MIT |
+| Node.js, inside the Windows app | nodejs.org | MIT, with the licences of its parts in the app |
+| NSIS, which makes the setup file | nsis.sourceforge.io | zlib/libpng |
 | obscenity, the word filter for nicknames | `obscenity` on npm | MIT |
 | Cloud9 logo | Cloud9's own unchanged file, see `third-party/cloud9` | Cloud9's trademark, not covered by MIT |
 | GitHub mark | GitHub's own unchanged file, see `third-party/github` | GitHub's trademark, not covered by MIT |

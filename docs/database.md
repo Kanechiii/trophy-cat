@@ -1,10 +1,15 @@
 # The booth database
 
-Every finished round becomes one row in a small database file on the booth computer, `data/trophy-cat.db`. Organisers and judges can open it in [DataGrip](https://www.jetbrains.com/datagrip/), or in any program that reads SQLite. It needs no Wi-Fi, no account and no server on the internet.
+Every finished round becomes one row in a small database file on the booth computer, `trophy-cat.db`. Organisers and judges can open it in [DataGrip](https://www.jetbrains.com/datagrip/), or in any program that reads SQLite. It needs no Wi-Fi, no account and no server on the internet.
 
 ## Start it
 
 Open the [Trophy Cat app](app.md). It starts the game and the database together, and nothing else has to be open, not even DataGrip.
+
+| Started with | Where the file is |
+| --- | --- |
+| The downloaded app | `%LOCALAPPDATA%\Trophy Cat`. **Trophy Cat scores** in the Start menu opens it |
+| `npm run booth`, or an app made from this folder | `data` in this folder |
 
 To play in another browser instead:
 
@@ -20,7 +25,7 @@ The one-file offline game and `npm run dev` do not write to the database. They k
 
 1. Play one round, so there is something to see.
 2. In the Database Explorer, press **+**, then **Data Source**, then **SQLite**.
-3. Beside **File**, choose `data/trophy-cat.db` from this folder.
+3. Beside **File**, choose `trophy-cat.db` from that folder.
 4. If DataGrip shows *Download missing driver files*, click it. This needs the internet once.
 5. Press **Test Connection**, then **OK**.
 6. Open **main**. Double-click `rounds` under *tables*, or a list under *views*. Press the refresh button to see new rounds.
@@ -60,6 +65,6 @@ DataGrip can also change the data, so anybody who only looks should tick **Read-
 
 ## Privacy
 
-The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or close the game and delete the `data` folder. Git ignores that folder, so real players never end up in the repository.
+The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or close the game and delete the file. Git ignores `data`, so real players never end up in the repository.
 
 The program answers only this computer, and refuses other websites.

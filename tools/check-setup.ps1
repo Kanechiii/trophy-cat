@@ -23,6 +23,8 @@ Assert 'Node.js is the signed file of its makers' ((Get-AuthenticodeSignature $n
 & (Join-Path $PSScriptRoot 'check-app.ps1') -App $app -Database $database
 Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Trophy Cat' } | Stop-Process -Force
 Wait-Until 'the program has stopped' { -not (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $node }) }
+# That check hid the game on purpose. Setup removes only what it installed, so this folder would stay behind.
+Remove-Item (Join-Path $app 'dist-away') -Recurse
 
 Assert 'installing again repairs it' ((Install) -eq 0)
 Invoke-Item $icon
