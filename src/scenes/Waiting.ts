@@ -3,6 +3,7 @@ import { BOARD, CARD, PAWS, cardX, rankLook, rowY } from '../art/leaderboard';
 import { SLOTS } from '../game/screen';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
 import { showingAt, waitingSeconds } from '../game/waiting';
+import { RED_INK, pointsText } from './Points';
 
 /** The rows come in one after the other. */
 const ROW_EVERY = 0.07;
@@ -69,7 +70,7 @@ export class Waiting {
         this.letters(BOARD.name, 0, entry.name.toUpperCase(), 0),
         ...this.paws(entry, BOARD.paws, 0, BOARD.pawStep),
         this.letters(BOARD.saved, 0, savedText(entry), 1),
-        this.letters(BOARD.points, 0, entry.score.toLocaleString('en-US'), 1),
+        this.points(BOARD.points, 0, entry, '', 1),
       ]);
     });
     this.open(BOARD.x, BOARD.y, 'board', '', rows);
@@ -84,7 +85,7 @@ export class Waiting {
       this.letters(rank.x, rank.y, this.rank(entry), 0.5),
       this.letters(name.x, name.y, entry.name.toUpperCase(), 0),
       this.image(CARD.icon, CARD.points, 'icons', 'points_0'),
-      this.letters(CARD.text, CARD.points, `${entry.score.toLocaleString('en-US')} POINTS`, 0),
+      this.points(CARD.text, CARD.points, entry, ' POINTS', 0),
       this.image(CARD.icon, CARD.saved, 'icons', 'saved_0'),
       this.letters(CARD.text, CARD.saved, `${savedText(entry)} SAVED`, 0),
       ...this.paws(entry, CARD.paws, CARD.saved, CARD.pawStep),
@@ -124,6 +125,11 @@ export class Waiting {
 
   private image(x: number, y: number, sheet: string, frame: string) {
     return this.scene.add.image(x, y, sheet, frame);
+  }
+
+  private points(x: number, y: number, { score }: Entry, after: string, origin: number) {
+    const text = this.letters(x, y, pointsText(score) + after, origin);
+    return score < 0 ? text.setTint(RED_INK).setTintMode(Phaser.TintModes.FILL) : text;
   }
 
   private letters(x: number, y: number, text: string, origin: number) {

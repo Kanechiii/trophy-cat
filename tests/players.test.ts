@@ -50,6 +50,19 @@ function playWithKeys(player: Player, seed: number) {
   });
 }
 
+/** Clicks the trophies one after the other as fast as a hand can, without looking at the cat. */
+function spam(seed: number, perSecond: number, pick: (round: Round, n: number) => number) {
+  const round = new Round(seed);
+  let n = 0;
+  while (!round.state.over) {
+    round.step(FRAME);
+    if (round.state.time * perSecond <= n) continue;
+    const t = round.state.trophies[pick(round, n++)]!;
+    round.click(t.x, t.y);
+  }
+  return round.state;
+}
+
 describe('a full round', () => {
   const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
   const results = Object.values(PLAYERS).map((player) => Array.from({ length: 25 }, (_, seed) => playAs(player, seed + 1)));
@@ -65,6 +78,17 @@ describe('a full round', () => {
   it('pays clearly more for playing better', () => {
     expect(scores[1]!).toBeGreaterThan(scores[0]! * 1.25);
     expect(scores[2]!).toBeGreaterThan(scores[1]! * 1.1);
+  });
+
+  it('never pays to click without looking', () => {
+    const all = Array.from({ length: 25 }, (_, seed) => spam(seed + 1, 7, (_round, n) => n % 7).score);
+    // Even somebody who only ever clicks beside the cat, where the next push must come.
+    const beside = Array.from({ length: 25 }, (_, seed) => spam(seed + 1, 7, ({ state }, n) => {
+      const near = state.trophies.map((t) => ({ id: t.id, far: Math.abs(t.x - state.cat.x) })).sort((a, b) => a.far - b.far);
+      return near[n % 3]!.id;
+    }).score);
+    expect(average(all)).toBeLessThan(0);
+    expect(average(beside)).toBeLessThan(scores[0]! * 0.5);
   });
 
   it('is about as hard with the arrow keys as with the mouse', () => {

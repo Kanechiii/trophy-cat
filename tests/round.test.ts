@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROUND, Round, type RoundEvent } from '../src/game/round';
 import { FINALE_AT, PACE, moodBy } from '../src/game/pace';
 import { SLOTS, TROPHY_Y } from '../src/game/screen';
-import { MOODS } from '../src/game/score';
+import { EARLY_COST, MOODS } from '../src/game/score';
 import { OPENING } from '../src/game/tricks';
 
 const FRAME = 1 / 60;
@@ -152,7 +152,7 @@ describe('trophies', () => {
 });
 
 describe('false clicks', () => {
-  it('keep the score and end the streak after 0.10 seconds', () => {
+  it('cost points and end the streak after 0.10 seconds', () => {
     const round = new Round(2);
     until(round, () => round.state.saved === 1, saver(0.2));
     until(round, () => !falling(round) && round.state.cat.clip === 'idle');
@@ -162,8 +162,18 @@ describe('false clicks', () => {
     round.click(t.x, t.y);
     expect(round.state.streak).toBe(1);
     const events = [0, 1, 2].flatMap(() => round.step(0.05));
-    expect(events.filter((e) => e.kind === 'false')).toEqual([{ kind: 'false', id: t.id }]);
-    expect(round.state).toMatchObject({ score, streak: 0, falseClicks: 1 });
+    expect(events.filter((e) => e.kind === 'false')).toEqual([{ kind: 'false', id: t.id, cost: EARLY_COST }]);
+    expect(round.state).toMatchObject({ score: score - EARLY_COST, streak: 0, falseClicks: 1 });
+  });
+
+  it('can bring the score below zero, but cost only once in half a second', () => {
+    const round = new Round(1);
+    for (let i = 0; i < 5; i++) {
+      round.click(standing(round).x, TROPHY_Y);
+      for (let k = 0; k < 3; k++) round.step(0.05);
+    }
+    // Five early clicks in 0.75 seconds. The first and the last one cost points.
+    expect(round.state).toMatchObject({ falseClicks: 5, score: -2 * EARLY_COST, mood: 0 });
   });
 
   it('forgive a click just before the fall', () => {

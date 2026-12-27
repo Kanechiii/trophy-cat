@@ -16,6 +16,11 @@ export function moodFor(score: number): number {
   return mood;
 }
 
+/** What a click on a trophy that is not falling costs, times what a save is worth now. The score may go below zero. */
+export const EARLY_COST = 50;
+/** Within this many seconds of paying, another early click costs nothing more, so one nervous moment is not a disaster. */
+export const EARLY_REST = 0.5;
+
 export function savePoints(o: { fallShare: number; streak: number; mood: number; gold: boolean }): number {
   const fallRemaining = 1 - o.fallShare;
   const streakBonus = Math.min(4 * o.streak, 40);

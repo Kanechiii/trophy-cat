@@ -1,6 +1,6 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
 import { FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
-import { MOODS, savePoints } from './score';
+import { EARLY_COST, EARLY_REST, MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
 import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
@@ -67,7 +67,7 @@ export type RoundEvent =
   | { kind: 'fall'; id: number }
   | { kind: 'save'; id: number; points: number; x: number; y: number; close: boolean }
   | { kind: 'drop'; id: number }
-  | { kind: 'false'; id: number }
+  | { kind: 'false'; id: number; cost: number }
   | { kind: 'bluff' }
   | { kind: 'mood'; mood: number }
   | { kind: 'finale' }
@@ -93,6 +93,7 @@ export class Round {
   private cuesDone = 0;
   private lastTrick: Trick | null = null;
   private falseInTrick = false;
+  private paidAt = -Infinity;
   private tricks = 0;
   private bossMustRise = false;
   private moodSince = 0;
@@ -356,7 +357,11 @@ export class Round {
         s.streak = 0;
         s.falseClicks++;
         this.falseInTrick = true;
-        events.push({ kind: 'false', id: held.id });
+        const cost = s.time - this.paidAt < EARLY_REST ? 0 : EARLY_COST * MOODS[s.mood]!.points;
+        if (cost) this.paidAt = s.time;
+        // The cat never calms down again, whatever the score.
+        s.score -= cost;
+        events.push({ kind: 'false', id: held.id, cost });
       }
       return verdict === 'wait';
     });

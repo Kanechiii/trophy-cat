@@ -4,6 +4,7 @@ Names and numbers are written by the game, so these pictures leave room for them
 import math
 import numpy as np
 from extras import LETTERS, rect
+import bold
 from pixelkit import Canvas, C, polygon, tidy
 
 TAU = math.tau
@@ -153,11 +154,78 @@ def icons():
     cv = Canvas(15, 13)
     cup(cv, 1, 1)
     out["saved"] = [cv]
+    cv = Canvas(15, 13)                                                  # two trophies' worth of stars, one after the other
+    for cx, cy, r in ((4.6, 8.2, 3.6), (9.6, 5.4, 4.6)):
+        d = star(cv.x, cv.y, cx, cy, r)
+        cv.px[tidy(d < 1.1)] = C["ink"]
+        cv.px[d < 0] = C["red" if r < 4 else "gold"]
+    out["combo"] = [cv]
+    cv = Canvas(15, 13)                                                  # a stopwatch
+    d = np.hypot(cv.x - 7.5, cv.y - 7.5)
+    rect(cv, 6, 0, 3, 3, "ink"), rect(cv, 11, 2, 2, 2, "ink")
+    cv.px[d < 5.4] = C["ink"]
+    cv.px[d < 4.2] = C["white"]
+    rect(cv, 7, 5, 1, 3, "red"), rect(cv, 8, 7, 2, 1, "red")
+    out["reaction"] = [cv]
     for name, colour in (("paw_on", "blue"), ("paw_off", "shade")):
         cv = Canvas(15, 13)
         cv.stamp(PAW, 4, 3, {"#": colour})
         out[name] = [cv]
     return out
+
+
+# ---------- after a round: the player's own card, and today's best beside it ----------
+RESULT_CARD, RESULT_BOARD = (196, 204), (232, 204)
+RESULT_ROWS, RESULT_ROW, RESULT_TOP = 6, 29, 27
+
+
+def header(cv, y, w):
+    rect(cv, 2, y + 2, w - 4, 23, "blue"), rect(cv, 2, y + 2, w - 4, 2, "sky"), rect(cv, 2, y + 23, w - 4, 2, "blue_dk"), rect(cv, 2, y + 25, w - 4, 1, "ink")
+
+
+def result_card(rank, open_to=1.0):
+    face, light, dark = RANKS[rank]
+    w, h = RESULT_CARD
+    cv = Canvas(w, h)
+    tall = max(40, round(h * open_to))
+    y = (h - tall) // 2
+    box(cv, 0, y, w, tall, "white", "shade")
+    header(cv, y, w)
+    if open_to < 1:
+        return cv
+    m = (cv.x > 2) & (cv.x < w - 2) & (cv.y > 26) & (cv.y < 94)          # the stage for the trophy, in the colour of the rank
+    a = np.arctan2(cv.y - 66, cv.x - w / 2)
+    cv.px[m] = C[face]
+    cv.px[m & ((a / TAU * 16) % 1 < .5)] = C[light]
+    rect(cv, 2, 87, w - 4, 7, "ink"), rect(cv, 2, 88, w - 4, 5, "white"), rect(cv, 2, 91, w - 4, 2, "shade")
+    for k in range(3):                                                   # three numbers, each in its own field
+        rect(cv, 5 + k * 63, 168, 60, 29, "shade"), rect(cv, 6 + k * 63, 169, 58, 27, "frost")
+    return cv
+
+
+def result_board(open_to=1.0):
+    w, h = RESULT_BOARD
+    cv = Canvas(w, h)
+    tall = max(40, round(h * open_to))
+    y = (h - tall) // 2
+    box(cv, 0, y, w, tall, "white", "shade")
+    header(cv, y, w)
+    for x in (44, 175):
+        cup(cv, x, y + 9)
+    bold.words(cv, "TODAY'S BEST", w // 2 - bold.width("TODAY'S BEST") // 2, y + 6, "ink")
+    if open_to == 1:
+        for k in range(RESULT_ROWS):
+            rect(cv, 2, RESULT_TOP - 1 + k * RESULT_ROW, w - 4, RESULT_ROW, "white" if k % 2 else "frost")
+        rect(cv, 2, h - 3, w - 4, 1, "shade")
+    return cv
+
+
+def result_row():
+    """Lies over the player's own row."""
+    w = RESULT_BOARD[0] - 4
+    cv = Canvas(w, RESULT_ROW)
+    rect(cv, 0, 0, w, RESULT_ROW, "ink"), rect(cv, 0, 1, w, RESULT_ROW - 2, "blue_lt"), rect(cv, 0, 1, w, 2, "sky"), rect(cv, 0, RESULT_ROW - 4, w, 3, "blue")
+    return cv
 
 
 def sheets():
@@ -170,6 +238,14 @@ def sheets():
     for rank in RANKS:
         clips |= {f"open_{rank}": [card(rank, q) for q in (.3, .7, .94)], f"still_{rank}": [card(rank)], f"close_{rank}": [card(rank, q) for q in (.75, .35)]}
     yield "card", w, h, 6, clips, []
+    w, h = RESULT_CARD
+    clips = {}
+    for rank in RANKS:
+        clips |= {f"open_{rank}": [result_card(rank, q) for q in (.2, .6, .92)], f"still_{rank}": [result_card(rank)]}
+    yield "result_card", w, h, 6, clips, []
+    w, h = RESULT_BOARD
+    yield "result_board", w, h, 4, {"open": [result_board(q) for q in (.2, .6, .92)], "still": [result_board()]}, []
+    yield "result_row", w - 4, RESULT_ROW, 1, {"still": [result_row()]}, []
     yield "card_tail", 15, 10, 1, {"still": [tail()]}, []
     yield "medals", 26, 36, 24, {rank: [medal(rank, i) for i in range(24)] for rank in RANKS}, list(RANKS)
     yield "medals_small", 15, 13, 4, {rank: [small(rank)] for rank in RANKS}, []

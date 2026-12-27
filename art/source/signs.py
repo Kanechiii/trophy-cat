@@ -46,6 +46,12 @@ GLYPHS = {
     "3": [[(0, 1), (1, 1), (.45, .58), (.8, .55), (1, .3), (.72, 0), (.26, 0), (0, .16)]],
     "4": [[(.76, 0), (.76, 1), (0, .3), (1, .3)]],
     "5": [[(1, 1), (.06, 1), (0, .56), (.66, .6), (1, .3), (.7, 0), (.24, 0), (0, .14)]],
+    "0": [[(.3, 0), (0, .3), (0, .7), (.3, 1), (.7, 1), (1, .7), (1, .3), (.7, 0), (.3, 0)]],
+    "1": [[(.12, .74), (.56, 1), (.56, 0)], [(.12, 0), (1, 0)]],
+    "6": [[(.88, 1), (.36, .96), (0, .5), (0, .26), (.28, 0), (.72, 0), (1, .28), (.72, .56), (.1, .5)]],
+    "7": [[(0, 1), (1, 1), (.36, 0)]],
+    "8": [[(.5, .54), (.1, .74), (.3, 1), (.7, 1), (.9, .74), (.5, .54), (0, .28), (.28, 0), (.72, 0), (1, .28), (.5, .54)]],
+    "9": [[(.12, 0), (.64, .04), (1, .5), (1, .74), (.72, 1), (.28, 1), (0, .72), (.28, .44), (.9, .5)]],
 }
 SLIM = {"I": .34, "!": .34, " ": .5, "M": 1.25}
 # The cloud's puffs: across, down and radius. No two are alike, so it reads as a burst and not as a badge.
@@ -78,7 +84,7 @@ def small(cv, text, x, y, colour):
                     cv.dot(x + k * 6 + i, y + j, colour)
 
 
-def comic(cv, t, colour, dark, size=1.0):
+def comic(cv, t, colour, dark, size=1.0, core=1.2):
     """Thick letters with a dark edge, from the distance to their strokes."""
     deep = t
     for k in range(1, 5):                                                # the letters are thick, down and to the left
@@ -86,7 +92,7 @@ def comic(cv, t, colour, dark, size=1.0):
     cv.px[deep < 1.7] = C["ink"]
     cv.px[np.minimum(t, np.roll(np.roll(t, 2, 0), -1, 1)) < 0] = C[dark]
     cv.px[t < 0] = C[colour]
-    shine = (t < -1.2 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -1.2 * size)
+    shine = (t < -core * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -core * size)
     cv.px[shine] = C["white"]
 
 
@@ -134,3 +140,54 @@ def clips(name):
     hold = [draw(name, 1, 2 + TAU * i / 20) for i in range(20)]
     gone = [draw(name, .86, 3, 1.1), draw(name, .5, 3.4, 1.5, False), draw(name, .2, 3.8, 2.2, False)]
     return {"pop": pop, "hold": hold, "gone": gone}
+
+
+# ---------- the combo: a small cloud at the top left, with room for the number ----------
+COMBO = (156, 66)
+COMBO_LOOKS = {   # letters, their shade, and the light and dark underside of the cloud
+    "blue": ("blue", "navy", "blue_lt", "sky"),
+    "pink": ("pink", "rose", "rose", "pink"),
+    "red": ("red", "red_dk", "red", "pink"),
+    "gold": ("gold", "gold_dk", "gold_dk", "gold"),
+}
+COMBO_PUFFS = [(-52, 3, 9), (-42, -8, 10), (-24, -12, 11), (-4, -13, 9), (16, -13, 12), (36, -10, 11), (52, -2, 10), (47, 8, 9), (30, 12, 10), (10, 13, 9), (-10, 12, 11), (-30, 11, 9), (-45, 9, 8)]
+COMBO_BITS = [(-66, -12, 3.4), (-62, 17, 3), (66, 15, 3.6), (62, -19, 3)]
+
+
+def combo(look, size=1.0, puff=0.0, spread=1.0, words=True):
+    colour, dark, under, lit = COMBO_LOOKS[look]
+    w, h = COMBO
+    cv = Canvas(w, h)
+    x, y = (cv.x - w / 2) / size, (cv.y - h / 2) / size
+    d = ellipse(x, y, 0, 0, 52, 14)
+    for k, (a, b, r) in enumerate(COMBO_PUFFS):
+        d = np.minimum(d, np.hypot(x - a, y - b) - r - .9 * math.sin(puff + k * 2.4))
+    for k, (a, b, r) in enumerate(COMBO_BITS):
+        d = np.minimum(d, np.hypot(x - a * spread, y - b * spread) - r - .6 * math.sin(puff + k * 1.7))
+    d = d * size
+    cv.px[tidy(np.minimum(d, np.roll(np.roll(d, 2, 0), -1, 1)) < 1.9)] = C["ink"]
+    body = tidy(d < 0)
+    cv.px[body] = C["white"]
+    cv.px[body & (np.roll(np.roll(d, -4, 0), 1, 1) > 0)] = C[lit]
+    cv.px[body & (np.roll(np.roll(d, -1, 0), 1, 1) > 0)] = C[under]
+    if words:
+        comic(cv, word(x + 16, y, "COMBO", 13, 8.6, 6, 2, .08) * size, colour, dark, size, 1.6)
+    return cv
+
+
+def combo_digit(n, look):
+    colour, dark, *_ = COMBO_LOOKS[look]
+    cv = Canvas(30, 36)
+    comic(cv, word(cv.x - 15.5, cv.y - 17, str(n), 16, 8.6, 6, 2.2, 0), colour, dark, core=1.7)
+    return cv
+
+
+def combo_sheets():
+    w, h = COMBO
+    clips = {}
+    for look in COMBO_LOOKS:
+        clips |= {f"pop_{look}": [combo(look, .4, 0, .5, False), combo(look, .8, .5, .8), combo(look, 1.04, 1)],
+                  f"hold_{look}": [combo(look, 1, TAU * i / 12) for i in range(12)],
+                  f"gone_{look}": [combo(look, .8, 3, 1.15, False), combo(look, .4, 3.4, 1.6, False)]}
+    yield "combo", w, h, 8, clips, [f"hold_{look}" for look in COMBO_LOOKS]
+    yield "combo_digits", 30, 36, 10, {look: [combo_digit(n, look) for n in range(10)] for look in COMBO_LOOKS}, []

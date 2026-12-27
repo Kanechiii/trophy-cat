@@ -1,0 +1,114 @@
+import * as Phaser from 'phaser';
+import { PAWS, RESULT_BOARD, RESULT_CARD, rankLook } from '../art/leaderboard';
+import { typicalReaction } from '../game/award';
+import type { RoundState } from '../game/round';
+import { pawsFor, type Entry, type Shelf } from '../game/shelf';
+import { Points, RED_INK, pointsText } from './Points';
+import type { Box } from './Ring';
+
+/** Enter a name, or make room for the next player. */
+export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 242, width: 160, height: 28 }, { x: 316, y: 242, width: 132, height: 28 }];
+/** Seconds after the round: the trophy, the points counting up, and the lines of the leaderboard one after the other. */
+const AT = { board: 0.12, trophy: 0.28, name: 0.4, paws: 0.5, points: 0.5, counted: 1.1, fields: 0.8, rows: 0.4 };
+const EVERY = { paw: 0.09, field: 0.12, row: 0.07 };
+
+type Item = Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject;
+type Facts = { player: Entry; shelf: Shelf; round: RoundState; named: boolean; readyAt: number; /** False when the player comes back from the name page. */ fresh: boolean };
+
+/** A reaction in as few letters as fit. */
+const reactionText = (seconds: number | null) => (seconds === null ? '-' : seconds < 0.9995 ? `${Math.round(seconds * 1000)}MS` : `${seconds.toFixed(1)}S`);
+
+/** After a round: the trophy the player won, and today's best beside it. It looks and opens like the leaderboard of the waiting screen. */
+export class Result {
+  private readonly box: Phaser.GameObjects.Container;
+  private readonly steps: { at: number; item: Item }[] = [];
+  private readonly points: Points;
+  private readonly score: number;
+
+  constructor(private readonly scene: Phaser.Scene, depth: number, { player, shelf, round, named, readyAt, fresh }: Facts) {
+    this.box = scene.add.container(0, 0).setDepth(depth);
+    this.score = player.score;
+    const look = rankLook(shelf.rank(player));
+
+    const card = scene.add.container(RESULT_CARD.x, RESULT_CARD.y);
+    const { trophy, medal, rank, paws, field } = RESULT_CARD;
+    card.add(this.unfold('result_card', `_${look}`, fresh));
+    this.box.add(card);
+    this.points = new Points(scene, 0, RESULT_CARD.points, '*0', 'gold', 0.5).setScale(2);
+    const filled = pawsFor(player.score);
+    this.later(card, AT.trophy, [
+      this.letters(0, RESULT_CARD.award, player.award.toUpperCase()),
+      scene.add.sprite(trophy.x, trophy.y, player.trophy).play(`${player.trophy}/saved`),
+      scene.add.sprite(medal.x, medal.y, 'medals').play(`medals/${look}`),
+      this.letters(rank.x, rank.y, String(shelf.rank(player)), 'letters'),
+    ]);
+    this.later(card, AT.name, [this.letters(0, RESULT_CARD.name, player.name.toUpperCase())]);
+    this.later(card, AT.paws, Array.from({ length: PAWS }, (_, i) => scene.add.image((i - (PAWS - 1) / 2) * paws.step, paws.y, 'icons', i < filled ? 'paw_on_0' : 'paw_off_0')), EVERY.paw);
+    this.later(card, AT.points, [this.points, this.letters(0, RESULT_CARD.word, 'POINTS', 'letters')]);
+    const fields: [icon: string, value: string, word: string][] = [
+      ['saved', String(round.saved), 'SAVED'], ['combo', String(round.bestStreak), 'COMBO'], ['reaction', reactionText(typicalReaction(round.reactions)), 'REACTION'],
+    ];
+    this.later(card, AT.fields, fields.map(([icon, value, word], i) => {
+      const width = 13 + value.length * 8;
+      return scene.add.container(field.x[i]!, 0, [
+        scene.add.image(-width / 2 + 5, field.number, 'icons', `${icon}_0`),
+        this.letters(-width / 2 + 14, field.number, value).setOrigin(0, 0.5),
+        this.letters(0, field.word, word, 'letters'),
+      ]);
+    }), EVERY.field);
+
+    const board = scene.add.container(RESULT_BOARD.x, RESULT_BOARD.y).setVisible(false);
+    this.box.add(board);
+    this.steps.push({ at: AT.board, item: board });
+    board.add(this.unfold('result_board', '', fresh, AT.board));
+    this.later(board, AT.rows, shelf.board(RESULT_BOARD.rows).map((entry, i) => this.row(entry, i, shelf, entry === player)), EVERY.row);
+
+    // They come when they can be pressed.
+    const button = ({ x, y, width, height }: Box, label: string, colour: string) =>
+      scene.add.container(x, y, [scene.add.nineslice(0, 0, 'panels', `${colour}_0`, width, height), this.letters(0, -1, label)]);
+    this.later(this.box, readyAt, [button(RESULT_BUTTONS[0]!, named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'white'), button(RESULT_BUTTONS[1]!, 'NEXT PLAYER', 'blue')]);
+  }
+
+  /** `time` counts from the end of the round. */
+  update(time: number) {
+    for (const { at, item } of this.steps) item.setVisible(time >= at);
+    const share = Phaser.Math.Clamp((time - AT.points) / (AT.counted - AT.points), 0, 1);
+    const shown = Math.round(this.score * Phaser.Math.Easing.Cubic.Out(share));
+    this.points.write(`*${pointsText(shown)}`, shown < 0 ? 'red' : 'gold');
+  }
+
+  destroy() {
+    this.box.destroy();
+  }
+
+  private row(entry: Entry, i: number, shelf: Shelf, mine: boolean) {
+    const { medal, name, points, firstRow, rowHeight } = RESULT_BOARD;
+    const rank = entry.sample ? '-' : String(shelf.rank(entry));
+    const score = this.letters(points, 0, pointsText(entry.score)).setOrigin(1, 0.5);
+    if (entry.score < 0) score.setTint(RED_INK).setTintMode(Phaser.TintModes.FILL);
+    return this.scene.add.container(0, firstRow + i * rowHeight, [
+      ...(mine ? [this.scene.add.image(0, 0, 'result_row', 'still_0')] : []),
+      this.scene.add.image(medal, 0, 'medals_small', `${entry.sample ? 'plain' : rankLook(shelf.rank(entry))}_0`),
+      this.letters(medal, 0, rank, 'letters'),
+      this.letters(name, 0, entry.name.toUpperCase()).setOrigin(0, 0.5),
+      score,
+    ]);
+  }
+
+  private unfold(sheet: string, look: string, fresh: boolean, wait = 0) {
+    const sprite = this.scene.add.sprite(0, 0, sheet);
+    if (!fresh) return sprite.play(`${sheet}/still${look}`);
+    sprite.playAfterDelay(`${sheet}/open${look}`, wait * 1000).chain(`${sheet}/still${look}`);
+    return sprite;
+  }
+
+  /** Adds these, and shows them from then on, one after the other. */
+  private later(box: Phaser.GameObjects.Container, at: number, items: Item[], every = 0) {
+    box.add(items);
+    items.forEach((item, i) => this.steps.push({ at: at + i * every, item }));
+  }
+
+  private letters(x: number, y: number, text: string, font: 'bold' | 'letters' = 'bold') {
+    return this.scene.add.bitmapText(x, y, `${font}_ink`, text).setLetterSpacing(-2).setOrigin(0.5);
+  }
+}

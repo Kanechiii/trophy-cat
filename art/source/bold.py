@@ -1,5 +1,6 @@
 """Heavy letters, 7 x 11 with strokes two pixels thick. They match the digits of the clock."""
 from extras import DIGITS, LETTERS
+import numpy as np
 from pixelkit import Canvas, C, grow
 
 TALL = {
@@ -75,3 +76,38 @@ def letters(look):
         words(cv, ch, 1, 1, look)
         out.append(cv)
     return out
+
+
+# ---------- points: chunky numbers with a thick coloured edge that runs together ----------
+# Two layers: the dark edge of the whole number lies behind it, so no letter covers the one before it.
+POINT_CHARS = "0123456789,-+X*"
+TALL["*"] = "....... ...#... ...#... ..###.. ####### ####### .#####. .#####. .##.##. ##...## ......."
+POINT_LOOKS = {"gold": ("white", "gold", "gold_dk"), "red": ("white", "pink", "red"), "blue": ("white", "sky", "blue_dk")}   # above, below, edge
+POINT_CELL = (15, 20)
+
+
+def point(ch, look):
+    cv = Canvas(*POINT_CELL)
+    m = cv.px.astype(bool) & False
+    for j, row in enumerate(TALL[ch].split(" ")):
+        for i, dot in enumerate(row):
+            m[3 + j, 3 + i] = dot == "#"
+    wide = grow(grow(m))
+    wide |= np.roll(wide, 1, 1) & np.roll(wide, -1, 1) | np.roll(wide, 1, 0) & np.roll(wide, -1, 0)
+    if look == "edge":
+        dark = wide.copy()
+        for a, b in ((1, 1), (1, 2), (2, 3)):
+            dark |= np.roll(np.roll(wide, a, 1), b, 0)
+        cv.px[grow(dark)] = C["ink"]
+        return cv
+    above, below, edge = POINT_LOOKS[look]
+    cv.px[wide] = C[edge]
+    cv.px[m] = C[above]
+    low = m.copy()
+    low[:9] = False
+    cv.px[low] = C[below]
+    return cv
+
+
+def points(look):
+    return [point(ch, look) for ch in POINT_CHARS]

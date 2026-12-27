@@ -53,3 +53,14 @@ export function cardX(slot: number): number | null {
 
 /** Where the sleeping cat's ears end. Nothing on the waiting screen goes lower than this in the middle. */
 export const CAT_TOP = SHELF_Y - 79;
+
+/** After a round: the player's own card. `x` and `y` are its middle on the screen, and the numbers count from there. */
+export const RESULT_CARD = {
+  x: 134, y: 114, width: 196, height: 204,
+  award: -90, trophy: { x: 0, y: -40 }, medal: { x: 68, y: -44 }, rank: { x: 68, y: -49 },
+  name: 0, paws: { y: 13, step: 16 }, points: 36, word: 61,
+  /** Three fields, side by side. */
+  field: { x: [-63, 0, 63], number: 74, word: 88 },
+};
+/** Today's best beside it, with more room than on the waiting screen. */
+export const RESULT_BOARD = { x: 354, y: 114, width: 232, height: 204, rows: 6, firstRow: -62, rowHeight: 29, medal: -100, name: -86, points: 108 };
