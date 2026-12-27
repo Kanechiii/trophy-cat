@@ -155,7 +155,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 704 automatic tests cover the rules, the booth program and the database.
+- 708 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on Linux and on a real Windows machine. There the setup file is installed, opened from its icon, updated and removed again, and a saved round has to survive all of it.
 - A full round was played with the network cut off, and it was saved in the database.
 - The difficulty was tuned with simulated players of different skill.
