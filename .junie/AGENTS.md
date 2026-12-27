@@ -1,6 +1,6 @@
 # Working on Trophy Cat
 
-Read [docs/design.md](docs/design.md) before changing the game, and [docs/plan.md](docs/plan.md) for the next task. [art/README.md](art/README.md) explains the sprites.
+Read [docs/design.md](../docs/design.md) before changing the game. [art/README.md](../art/README.md) explains the sprites.
 
 ## Rules that always apply
 
@@ -21,4 +21,4 @@ Read [docs/design.md](docs/design.md) before changing the game, and [docs/plan.m
 ## Pull requests
 
 - One change per pull request, opened as a draft. Follow the template and describe only the change.
-- Add an entry to [docs/ai-log.md](docs/ai-log.md) for work done with an AI tool.
+- Say truthfully in [AI_SHOWCASE.md](../AI_SHOWCASE.md) which tool did what. Keep work logs out of the repository.

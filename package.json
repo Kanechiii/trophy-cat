@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite --open",
-    "sounds": "vite --open /sounds.html",
+    "sounds": "vite --open /tools/sounds.html",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",

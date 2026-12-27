@@ -11,25 +11,25 @@ Hear everything one at a time with `npm run sounds`.
 | Music, `song.ts` | Original tune, written as notes by Claude (Anthropic) for this project on 2026-12-27 (Manila) | MIT, with the game |
 | Trophy, cat, clock, mouse, click and crowd sounds, `effects.ts` and `synth.ts` | Original, calculated from physics and voice models by Claude for this project on the same day | MIT, with the game |
 
-No third-party sound, music or audio library is used. The work was done outside JetBrains tools, so it does not count toward the bonus story.
+No third-party sound, music or audio library is used.
 
 ## Music
 
 An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood starts, one when it is half warm, and the finale. A new level starts at the next bar.
 
-| Level | Starts by | Beats a minute | What joins |
-| --- | --- | --- | --- |
-| Nap | | 76 | A quiet music box |
-| Curious | 0:00 | 104 | Tune and slow bass |
-| half warm | 0:11 | 108 | Broken chords, light hi-hat |
-| Cheeky | 0:21 | 114 | Bouncing bass, kick, snare |
-| half warm | 0:34 | 118 | Hi-hat on every eighth |
-| Scheming | 0:46 | 124 | Running bass |
-| half warm | 1:01 | 130 | A second voice under the tune |
-| Zoomies | 1:16 | 142 | Fast chords, kick on every beat, drum fills |
-| half warm | 1:31 | 148 | Fast hi-hat |
-| Boss Cat | 1:46 | 158 | Two keys higher, with the tune doubled |
-| Finale | 2:10 | 168 | Extra kicks between the beats |
+| Level | Beats a minute | What joins |
+| --- | --- | --- |
+| Nap | 76 | A quiet music box |
+| Curious | 104 | Tune and slow bass |
+| half warm | 108 | Broken chords, light hi-hat |
+| Cheeky | 114 | Bouncing bass, kick, snare |
+| half warm | 118 | Hi-hat on every eighth |
+| Scheming | 124 | Running bass |
+| half warm | 130 | A second voice under the tune |
+| Zoomies | 142 | Fast chords, kick on every beat, drum fills |
+| half warm | 148 | Fast hi-hat |
+| Boss Cat | 158 | Two keys higher, with the tune doubled |
+| Finale | 168 | Extra kicks between the beats |
 
 ## Effects
 
