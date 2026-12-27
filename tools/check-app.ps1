@@ -25,19 +25,11 @@ if ($consoles) { throw "A console is on the screen: $($consoles | ForEach-Object
 Write-Output 'ok: no console window'
 
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 4180 -State Listen).OwningProcess -Force
-function Show-State($when) {
-  Write-Output "--- $when"
-  $env:P = (Resolve-Path (Join-Path $PSScriptRoot '..\data\window')).Path
-  node -e "const f=require('fs'),p=process.env.P;console.log(f.readdirSync(p).join(' '));for(const n of ['lockfile','SingletonLock'])try{console.log(n,!!f.lstatSync(p+'/'+n,{throwIfNoEntry:false}))}catch(e){console.log(n,e.code,e.message)}"
-  Get-CimInstance Win32_Process -Filter "Name='msedge.exe' or Name='node.exe' or Name='powershell.exe'" | Where-Object { $_.CommandLine -notlike '*--type=*' } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
-  Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.Id) $($_.ProcessName) '$($_.MainWindowTitle)'" }
-}
-Show-State 'after kill'
 Wait-Until 'the program was stopped by accident' { -not (Test-Booth) }
 if (-not (Get-Window)) { throw 'The game closed with the program.' }
 Invoke-Item $icon
 Wait-Until 'the icon brings it back while the game is open' { Test-Booth }
-foreach ($n in 1..4) { Start-Sleep 1; Show-State "$n s after"; Test-Booth }
+Start-Sleep 5
 if (-not (Test-Booth)) { throw 'It stopped although the game is open.' }
 
 Wait-Until 'closing the windows stops the program' { Get-Window | ForEach-Object { [void]$_.CloseMainWindow() }; -not (Test-Booth) }
