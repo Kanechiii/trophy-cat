@@ -24,7 +24,9 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
 | `panels` | white, blue, dark, red. Nine-slice, 8 pixel border |
 | `sound` | on, off. The volume button |
-| `cursor` | up, down. The hot spot is the middle |
+| `cursor` | up, down. The arrow for the player's mouse and the demo, the same as in `help_show`. The pivot is its tip |
+| `click_ring` | out. The ring that runs outwards from a click |
+| `controls_mouse`, `controls_keys` | the two choices in the Controls popup, one loop each at 15 frames a second |
 | `board`, `board_new` | the leaderboard for the waiting screen (open, still, close), and the strip behind the newest player. `src/art/leaderboard.ts` has every position |
 | `card`, `card_tail` | the card beside a trophy: open, still and close in gold, silver, bronze and plain. The pointer is separate, so the card can stay off the cat |
 | `medals`, `medals_small`, `icons` | medals with room for the rank, and points, saved, paw_on, paw_off |

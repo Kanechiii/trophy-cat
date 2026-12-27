@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { enterFull, isFull, leaveFull } from '../fullscreen';
 import { controls, type Controls } from '../game/controls';
-import type { Direction } from '../game/focus';
+import { moveFocus, type Direction } from '../game/focus';
 import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { gameSound, speaker } from '../sound';
@@ -22,7 +22,9 @@ const rowY = (row: number) => -60 + row * 22;
 /** The rows below the volumes. */
 const CONTROLS_Y = 12;
 const SCREEN_Y = 44;
-const CHOICES: [value: Controls, label: string, x: number, width: number][] = [['mouse', 'MOUSE', -6, 68], ['keys', 'ARROW KEYS', 74, 88]];
+/** The two drawn choices in the controls popup, counted from its middle. */
+const CARD = { y: -9, width: 132, height: 126, picture: -10, label: 50 };
+const CHOICES: [value: Controls, label: string, x: number][] = [['mouse', 'MOUSE', -71], ['keys', 'ARROW KEYS', 71]];
 /** Settings left open close by themselves, and a paused round nobody comes back to ends, so the next player is never stuck. */
 const CLOSE_SECONDS = 12;
 const LEFT_ALONE_SECONDS = 45;
@@ -37,7 +39,7 @@ const INK = 0x04121c;
 const BLUE = 0x00aeef;
 const EMPTY = 0xcdf1fd;
 
-type Page = 'pause' | 'settings';
+type Page = 'pause' | 'settings' | 'controls';
 type Colour = 'white' | 'blue' | 'red';
 type Button = { face: Phaser.GameObjects.NineSlice; box: Phaser.GameObjects.Container; text: Phaser.GameObjects.BitmapText; stop: Stop };
 /** Something the arrow keys can stop at. `turn` is what left and right do there. */
@@ -52,9 +54,13 @@ export class MenuScene extends Phaser.Scene {
   private volume!: Phaser.GameObjects.Image;
   private screen!: Phaser.GameObjects.Image;
   private gear!: Phaser.GameObjects.Image;
-  private choices = {} as Record<Controls, Button>;
+  private ripple!: Phaser.GameObjects.Sprite;
+  private controlsButton!: Button;
+  private controlsNote!: Phaser.GameObjects.BitmapText;
+  private chosenButton!: Button;
+  private cards = {} as Record<Controls, { face: Phaser.GameObjects.NineSlice; picture: Phaser.GameObjects.Sprite }>;
   private cover!: Phaser.GameObjects.Rectangle;
-  private stops: Record<Page, Stop[]> = { pause: [], settings: [] };
+  private stops: Record<Page, Stop[]> = { pause: [], settings: [], controls: [] };
   private focus = 0;
   private ring!: Ring;
   private pages!: Record<Page, Phaser.GameObjects.Container>;
@@ -81,7 +87,7 @@ export class MenuScene extends Phaser.Scene {
     // Covers the whole window, so no click reaches the game underneath.
     this.cover = this.add.rectangle(0, 0, WIDTH, HEIGHT, INK).setOrigin(0).setAlpha(0).setVisible(false).setInteractive();
     this.cover.on(Phaser.Input.Events.POINTER_DOWN, () => this.page === 'settings' && !this.paused && this.close());
-    this.pages = { pause: this.pausePage(), settings: this.settingsPage() };
+    this.pages = { pause: this.pausePage(), settings: this.settingsPage(), controls: this.controlsPage() };
 
     this.ring = new Ring(this, 1);
 
@@ -89,6 +95,12 @@ export class MenuScene extends Phaser.Scene {
     this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
 
     this.gear = this.cornerButton('gear', 'still_0', () => this.pressGear());
+
+    // The same ring as in the help, wherever somebody clicks.
+    this.ripple = this.add.sprite(0, 0, 'click_ring').setDepth(2).setVisible(false);
+    this.ripple.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.ripple.setVisible(false));
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) =>
+      this.ripple.setPosition(Math.round(p.worldX), Math.round(p.worldY)).setVisible(true).play('click_ring/out'));
 
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       this.idle = 0;
@@ -122,6 +134,8 @@ export class MenuScene extends Phaser.Scene {
 
   override update(time: number, delta: number) {
     this.ring.show(this.page && this.stops[this.page][this.focus]!, time / 1000);
+    // The landing page has a Settings button of its own.
+    this.gear.setVisible(!this.scene.get<LandingScene>('landing').isUp);
     if (!this.page) return;
     this.idle += Math.min(delta / 1000, 0.1);
     if (this.paused && this.idle >= LEFT_ALONE_SECONDS) {
@@ -154,8 +168,9 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private step(way: Direction, stops: Stop[], stop: Stop) {
+    if (this.page === 'controls') return void (this.focus = moveFocus(stops, this.focus, way));
     if (way === 'left' || way === 'right') return stop.turn?.(way === 'left' ? -1 : 1);
-    // Both pages are one list from top to bottom.
+    // The other pages are one list from top to bottom.
     this.focus = (this.focus + (way === 'up' ? -1 : 1) + stops.length) % stops.length;
   }
 
@@ -211,6 +226,7 @@ export class MenuScene extends Phaser.Scene {
   /** Lets the game move again. */
   private release() {
     this.paused = false;
+    if (this.page === 'controls') this.fadePage(this.pages.settings);
     this.hidePage();
     this.fadeCover(false);
     this.scene.resume('play');
@@ -236,12 +252,16 @@ export class MenuScene extends Phaser.Scene {
   // ---- pages ----
 
   private open(page: Page) {
-    this.hidePage();
+    const from = this.page;
+    this.hidePage(page === 'controls');
     this.page = page;
-    this.focus = 0;
+    // Back from the popup, the arrow keys are where they were.
+    this.focus = from === 'controls' ? this.stops.settings.indexOf(this.controlsButton.stop) : page === 'controls' && controls.wanted === 'keys' ? 1 : 0;
     this.idle = 0;
     this.fadeCover(true);
     this.draw();
+    // The settings never left. They were only behind the popup.
+    if (from === 'controls') return;
     const box = this.pages[page];
     this.tweens.killTweensOf(box);
     box.setVisible(true).setAlpha(0).setScale(0.8);
@@ -249,11 +269,15 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: box, scale: 1, duration: 220, ease: 'Back.easeOut' });
   }
 
-  private hidePage() {
-    if (!this.page) return;
-    const box = this.pages[this.page];
+  private hidePage(behindPopup = false) {
+    const page = this.page;
     this.page = null;
     this.dragging = null;
+    if (!page || behindPopup) return;
+    this.fadePage(this.pages[page]);
+  }
+
+  private fadePage(box: Phaser.GameObjects.Container) {
     this.tweens.killTweensOf(box);
     this.tweens.add({ targets: box, alpha: 0, scale: 0.9, duration: 110, ease: 'Cubic.easeIn', onComplete: () => box.setVisible(false) });
   }
@@ -276,7 +300,10 @@ export class MenuScene extends Phaser.Scene {
     // The Esc that made the browser leave full screen has just paused the round. It must not start it again.
     if (performance.now() - this.leftAt < SAME_PRESS) return;
     if (this.count) return this.pause();
-    if (this.page === 'pause') {
+    if (this.page === 'controls') {
+      this.click();
+      this.open('settings');
+    } else if (this.page === 'pause') {
       this.click();
       this.resume();
     } else if (this.paused) {
@@ -291,7 +318,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private pressVolume() {
-    if (this.page) return this.page === 'settings' ? this.back() : this.open('settings');
+    if (this.page) return this.page === 'pause' ? this.open('settings') : this.back();
     if (this.play.playing) return this.pause();
     this.scene.pause('play');
     gameSound.pause();
@@ -389,20 +416,40 @@ export class MenuScene extends Phaser.Scene {
 
   private settingsPage() {
     this.note = this.letters(0, -84, 'SETTINGS', 'ink');
-    for (const [value, label, x, width] of CHOICES) this.choices[value] = this.button(x, CONTROLS_Y, width, label, 'white', () => this.choose(value));
+    this.controlsButton = this.button(39, CONTROLS_Y, 158, '', 'white', () => this.open('controls'));
     this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
     this.doneButton = this.button(0, 78, 100, 'DONE', 'blue', () => (this.paused ? this.open('pause') : this.release()));
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
       this.panel(0, 0, 264, 206, 'white').setInteractive(), this.note,
-      this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), ...CHOICES.map(([value]) => this.choices[value].box),
+      this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), this.controlsButton.box,
       this.letters(-116, SCREEN_Y - 1, 'SCREEN', 'ink').setOrigin(0, 0.5), this.fullButton.box, this.doneButton.box,
     ]);
     ROWS.forEach(([name, label], row) => this.addRow(page, name, label, rowY(row)));
     this.stops.settings = [
       ...ROWS.map(([name], row): Stop => ({ x: MIDDLE.x, y: MIDDLE.y + 4 + rowY(row), width: 244, height: 18, turn: (by) => this.setLevel(name, speaker.volumes.now[name] + by) })),
-      { x: MIDDLE.x + 39, y: MIDDLE.y + 4 + CONTROLS_Y, width: 162, height: 28, press: () => this.choose(controls.wanted === 'mouse' ? 'keys' : 'mouse'), turn: (by) => this.choose(by < 0 ? 'mouse' : 'keys') },
-      this.fullButton.stop, this.doneButton.stop,
+      this.controlsButton.stop, this.fullButton.stop, this.doneButton.stop,
     ];
+    return page.setVisible(false);
+  }
+
+  /** Two moving pictures to choose from. It lies over the settings. */
+  private controlsPage() {
+    this.controlsNote = this.letters(0, -83, 'CONTROLS', 'ink');
+    this.chosenButton = this.button(0, 77, 100, 'DONE', 'blue', () => this.open('settings'));
+    // Larger than any window, so a click beside the popup closes only the popup.
+    const shade = this.add.rectangle(0, 0, 6000, 6000, INK, SHADE).setInteractive();
+    shade.on(Phaser.Input.Events.POINTER_DOWN, () => this.page === 'controls' && this.back());
+    const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [shade, this.panel(0, 0, 292, 206, 'white').setInteractive(), this.controlsNote, this.chosenButton.box]);
+    this.stops.controls = CHOICES.map(([value, label, x]) => {
+      const { face, box, text, stop } = this.button(x, CARD.y, CARD.width, label, 'white', () => this.choose(value), CARD.height);
+      text.setY(CARD.label);
+      const picture = this.add.sprite(0, CARD.picture, `controls_${value}`).play(`controls_${value}/loop`);
+      box.add(picture);
+      page.add(box);
+      this.cards[value] = { face, picture };
+      return stop;
+    });
+    this.stops.controls.push(this.chosenButton.stop);
     return page.setVisible(false);
   }
 
@@ -435,8 +482,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** Lifts under the mouse, sinks when pressed, and acts when let go. */
-  private button(x: number, y: number, width: number, label: string, colour: Colour, action: () => void): Button {
-    const face = this.panel(0, 0, width, 28, colour).setInteractive({ useHandCursor: true });
+  private button(x: number, y: number, width: number, label: string, colour: Colour, action: () => void, height = 28): Button {
+    const face = this.panel(0, 0, width, height, colour).setInteractive({ useHandCursor: true });
     const text = this.letters(0, -1, label, colour === 'red' ? 'white' : 'ink');
     const box = this.add.container(x, y, [face, text]);
     const move = (to: number, duration = 80) => {
@@ -455,7 +502,7 @@ export class MenuScene extends Phaser.Scene {
       // The page may have closed since the press.
       if (this.pressed === face && this.page) action();
     });
-    return { face, box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height: 28, press: action } };
+    return { face, box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height, press: action } };
   }
 
   private cornerButton(sheet: string, frame: string, action: () => void) {
@@ -488,7 +535,12 @@ export class MenuScene extends Phaser.Scene {
     // A round goes on as it began.
     const later = this.paused && controls.wanted !== controls.now;
     this.note.setText(later ? 'CONTROLS CHANGE NEXT ROUND' : speaker.broken ? 'THIS BROWSER HAS NO SOUND' : 'SETTINGS');
-    for (const [value] of CHOICES) this.choices[value].face.setFrame(`${value === controls.wanted ? 'blue' : 'white'}_0`);
+    this.controlsNote.setText(later ? 'FROM THE NEXT ROUND' : 'CONTROLS');
+    for (const [value, label] of CHOICES) {
+      const chosen = value === controls.wanted;
+      this.cards[value].face.setFrame(`${chosen ? 'blue' : 'white'}_0`);
+      if (chosen) this.controlsButton.text.setText(label);
+    }
     for (const [name] of ROWS) {
       this.cells[name].forEach((cell, i) => cell.setFillStyle(i < now[name] ? BLUE : EMPTY));
       this.numbers[name].setText(String(now[name]));

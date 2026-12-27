@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameCursor } from '../cursor';
 import { githubMark, openProfile } from '../art/github';
 import { BANK, CREDITS, CURTAIN, HELP_SHOW, MENU, PAGE, TITLE, curtainX, type CurtainState } from '../art/landing';
 import type { SharpPicture } from '../art/sharp';
@@ -124,7 +125,9 @@ export class LandingScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_UP, release);
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, release);
 
+    const cursor = new GameCursor(this.game);
     followView(this, (view) => {
+      cursor.resize(view.zoom);
       this.view = view;
       this.layout();
     });

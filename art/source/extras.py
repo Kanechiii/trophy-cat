@@ -1,4 +1,4 @@
-"""Toy mouse, clock, effects, letters, panel, cursor and room, all on the same grid and palette."""
+"""Toy mouse, clock, effects, letters, panel and room, all on the same grid and palette."""
 import math
 import numpy as np
 from pixelkit import Canvas, C, blend, capsule, chain, ellipse, grow, polygon, tidy
@@ -271,17 +271,6 @@ def small_digits(colour):
         cv.stamp(art.split(" "), 1, 1, {"#": colour})
         out.append(cv)
     return out
-
-
-def cursor(down):
-    cv = Canvas(32, 32)
-    r = 8 if down else 10
-    d = np.hypot(cv.x - 16, cv.y - 16)
-    cv.px[np.abs(d - r) < 1.9] = C["ink"]
-    cv.px[np.abs(d - r) < 0.8] = C["white"]
-    cv.px[d < 2.7] = C["ink"]
-    cv.px[d < 1.5] = C["blue_lt" if down else "white"]
-    return cv
 
 
 # ---------- room, 480 x 270 ----------

@@ -40,7 +40,7 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 
 ## Controls
 
-A round is played with the mouse only, or with the arrow keys only. Choose under **Controls** in Settings: the gear at the top left, or Settings on the first page. The mouse is the default. The choice counts from the next round, so nobody can use both in one, and goes back to the mouse when nobody is playing.
+A round is played with the mouse only, or with the arrow keys only. Choose under **Controls** in Settings, where two moving pictures show both. Settings is on the first page, and behind the gear at the top left everywhere else. The mouse is the default. The choice counts from the next round, so nobody can use both in one, and goes back to the mouse when nobody is playing.
 
 | For players | Mouse only | Arrow keys |
 | --- | --- | --- |
