@@ -277,3 +277,25 @@ describe('Recovery', () => {
     expect(recovery.crashed(120)).toBe('reload');
   });
 });
+
+describe('names from an earlier day', () => {
+  const saved = (day: string) => JSON.stringify({ day, players: [entry('ACE')] });
+
+  it('are removed from the browser when the game opens on a new day', () => {
+    const box = memory(saved('2026-12-26'));
+    new Shelf(() => box, DAY);
+    expect(box.text).not.toContain('ACE');
+  });
+
+  it('are removed when the day changes while the game is open', () => {
+    const box = memory(saved(DAY));
+    new Shelf(() => box, DAY).openDay('2026-12-28');
+    expect(box.text).not.toContain('ACE');
+  });
+
+  it('stay when another window is a day ahead', () => {
+    const box = memory(saved('2026-12-28'));
+    new Shelf(() => box, DAY);
+    expect(box.text).toContain('ACE');
+  });
+});

@@ -49,8 +49,8 @@ describe('the numbers of the event report', () => {
   });
 
   it('do not call one lucky click the most accurate round', () => {
-    const { bests } = readReport(filled({ tries: 1, hits: 1 }, { tries: 20, hits: 18, player_name: 'ACE' }), all);
-    expect(bests.find(({ what }) => what === 'accuracy')).toEqual({ what: 'accuracy', value: 90, names: ['ACE'] });
+    const { bests } = readReport(filled({ tries: 1, hits: 1 }, { tries: 20, hits: 18, player_name: 'Lucky Yeti' }), all);
+    expect(bests.find(({ what }) => what === 'accuracy')).toEqual({ what: 'accuracy', value: 90, names: ['Lucky Yeti'] });
   });
 
   it('keep cleared rounds in the totals but off the leaderboard', () => {
@@ -83,7 +83,10 @@ describe('the page of the event report', () => {
   });
 
   it('shows a name as text and never runs it', () => {
-    const html = page(filled({ player_name: '<img src=x onerror=a()>' }));
+    // The database takes no such name today, but an older file or another program may hold one.
+    const report = readReport(filled({}), all);
+    report.leaders[0]!.name = '<img src=x onerror=a()>';
+    const { html } = reportPage(report, made);
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&#60;img src=x onerror=a()&#62;');
   });

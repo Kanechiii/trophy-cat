@@ -74,8 +74,18 @@ DataGrip can also change the data, so anybody who only looks should tick **Read-
 - Only finished rounds are saved. The demo, the sample scores and rounds that were left or restarted are not.
 - Clearing the leaderboard with Shift + C takes those rounds off both leaderboards and replaces their nicknames with made-up names. The rounds still count in `daily_summary`.
 
-## Privacy
+## Privacy and safety
 
-The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or close the game and delete the file. Git ignores `data`, so real players never end up in the repository.
+The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name.
 
-The program answers only this computer, and refuses other websites.
+| What could go wrong | What protects against it |
+| --- | --- |
+| Somebody on the network opens the scores | The program answers only this computer |
+| Another website in the browser reads or changes scores | Its requests are refused, and it cannot show the game inside its own page |
+| Something other than the game sends false or harmful data | Only names, labels and numbers that the game itself can make are accepted |
+| Text from a player runs as code | The game's page runs only its own scripts and connects only to this program |
+| A removed nickname stays hidden in the file | Clearing the leaderboard, or giving a made-up name with Shift + C, also overwrites the old copies |
+
+**What it does not protect against:** the file has no password. Whoever can use this Windows account can read and change it, so lock the computer when nobody is at the booth, and treat the scores as fun and not as proof for a prize. Copies made earlier, such as exports or backups, keep the names they had.
+
+**After the event**, close the game and delete the file, or run the last lines of `booth/queries.sql` to remove every typed nickname and keep the scores. Git ignores `data`, so real players never end up in the repository.
