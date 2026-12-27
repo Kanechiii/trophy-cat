@@ -81,7 +81,7 @@ describe('the cat', () => {
   });
 
   it('huffs at a false click, chirps after a bluff and purrs with a gift', () => {
-    expect(heard({ kind: 'false', id: 0 })).toEqual(expect.arrayContaining(['tap', 'huff']));
+    expect(heard({ kind: 'false', id: 0, cost: 50 })).toEqual(expect.arrayContaining(['tap', 'huff']));
     expect(heard({ kind: 'bluff' })).toEqual(['chirp']);
     expect(during('purr')).toEqual(['purr']);
     expect(during('doze')).toEqual(['snore']);

@@ -217,7 +217,7 @@ describe('saves that go wrong', () => {
 
   it('keeps the good players and leaves out the damaged ones', () => {
     const good = entry('Good');
-    const players = [good, null, 'x', {}, { ...good, score: -1 }, { ...good, score: 'many' }, { ...good, trophy: '../secret' }, { ...good, name: 'x'.repeat(500) }, { ...good, drops: 1.5 }];
+    const players = [good, null, 'x', {}, { ...good, score: 1.5 }, { ...good, score: 'many' }, { ...good, trophy: '../secret' }, { ...good, name: 'x'.repeat(500) }, { ...good, drops: 1.5 }];
     expect(open(JSON.stringify({ day: DAY, players })).count).toBe(1);
   });
 

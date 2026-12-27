@@ -3,7 +3,7 @@ import { PLACES, lightOf, placeInAddress } from '../art/places';
 import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../art/signs';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
-import { awardFor, typicalReaction } from '../game/award';
+import { awardFor } from '../game/award';
 import { clockFace } from '../game/clockface';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
 import { controls } from '../game/controls';
@@ -18,9 +18,13 @@ import type { KeyAction, Where } from '../game/keys';
 import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
+import { Combo } from './Combo';
 import { NamePage } from './NamePage';
-import { Ring, input, type Box } from './Ring';
+import { RESULT_BUTTONS, Result } from './Result';
+import { Ring, type Box } from './Ring';
 import type { RoomScene } from './RoomScene';
+import { Points } from './Points';
+import { Score } from './Score';
 import { followView } from './view';
 import { Waiting } from './Waiting';
 import { Recovery } from '../recovery';
@@ -33,9 +37,6 @@ const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 14;
 /** How long the new name stays on the leaderboard before the next player's turn. */
 const NAMED_SECONDS = 7;
-const BOARD_ROWS = 7;
-/** On the result: enter a name, or make room for the next player. */
-const RESULT_BUTTONS = [{ x: 148, y: 199, width: 148, height: 24 }, { x: 148, y: 220, width: 206, height: 14 }];
 /** After the leaderboard and all the cards, the cat plays by itself this long, until somebody clicks. */
 const DEMO_SECONDS = 25;
 const DEMO_MOOD = 2;
@@ -103,10 +104,8 @@ export class PlayScene extends Phaser.Scene {
   /** The time left, written on the clock's face. */
   private digits: Phaser.GameObjects.Image[] = [];
   private snore!: Phaser.GameObjects.Sprite;
-  private score!: Letters;
-  private times!: Letters;
-  private streak!: Letters;
-  private streakPanel!: Panel;
+  private score!: Score;
+  private combo!: Combo;
   /** One warning for each trophy, shown while it falls if the player still gets help. */
   private warnings: { box: Phaser.GameObjects.Container; text: Letters; panel: Panel; wanted: boolean }[] = [];
   private falls = 0;
@@ -114,7 +113,7 @@ export class PlayScene extends Phaser.Scene {
   private pointer!: Phaser.GameObjects.Sprite;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
   private prompt: Phaser.GameObjects.Sprite | null = null;
-  private result: Phaser.GameObjects.Container | null = null;
+  private result: Result | null = null;
   /** The player whose result is on screen. */
   private player: Entry | null = null;
   private named = false;
@@ -150,19 +149,16 @@ export class PlayScene extends Phaser.Scene {
       return { panel, text, wanted: false, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
     });
 
-    const scorePanel = this.panel(88, 22, 104, 24);
-    this.score = this.letters(44, 22, '', 'ink').setOrigin(0, 0.5);
-    this.times = this.letters(134, 22, '', 'ink').setOrigin(1, 0.5);
-    this.streakPanel = this.panel(88, 46, 104, 22);
-    this.streak = this.letters(88, 46, '', 'ink');
+    this.score = new Score(this, 35, 22, DEPTH.hud);
+    this.combo = new Combo(this, 88, 66, DEPTH.hud);
     this.digits = [0, 1, 2, 3].map(() => this.add.image(0, 0, 'digits', 'ink_0').setDepth(DEPTH.extras));
-    this.hud = [scorePanel, this.score, this.times, this.streakPanel, this.streak, this.clock, ...this.digits];
+    this.hud = [this.score.box, this.clock, ...this.digits];
 
     this.ring = new Ring(this, DEPTH.aim);
 
     this.input.on(Phaser.Input.Events.POINTER_MOVE, () => this.namePage?.stay());
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
-    const left = [scorePanel, this.score, this.times, this.streakPanel, this.streak].map((item) => ({ item, x: item.x, y: item.y }));
+    const left = [this.score.box, this.combo.box].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
       for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
@@ -211,7 +207,10 @@ export class PlayScene extends Phaser.Scene {
         if (this.prompt?.texture.key !== sign) this.announce(sign, null);
       }
     } else if (this.mode === 'name') this.namePage!.update(seconds);
-    else if (this.modeTime >= RESULT_SECONDS) this.nap();
+    else {
+      this.result!.update(this.modeTime);
+      if (this.modeTime >= RESULT_SECONDS) this.nap();
+    }
   }
 
   /** What the keys would press now. */
@@ -280,7 +279,7 @@ export class PlayScene extends Phaser.Scene {
       else if (action === 'left' || action === 'right') this.aim = Phaser.Math.Clamp(this.aim + (action === 'left' ? -1 : 1), 0, SLOTS.length - 1);
     } else if (this.modeTime < this.readyAt) return;
     else if (action === 'press') this.leaveResult(this.focus);
-    else if (action === 'up' || action === 'down') this.focus = moveFocus(RESULT_BUTTONS, this.focus, action);
+    else if (action === 'left' || action === 'right' || action === 'up' || action === 'down') this.focus = moveFocus(RESULT_BUTTONS, this.focus, action);
   }
 
   get playing() {
@@ -427,6 +426,8 @@ export class PlayScene extends Phaser.Scene {
     this.digits.forEach((digit) => digit.setVisible(false));
     this.pointer.setVisible(false);
     this.aura.setVisible(false);
+    this.combo.clear();
+    this.score.reset();
   }
 
   private finish() {
@@ -460,7 +461,8 @@ export class PlayScene extends Phaser.Scene {
 
   private drawResult() {
     this.result?.destroy();
-    this.result = this.add.container(0, 0, [...this.wonPanel(this.player!), ...this.boardPanel(this.player!)]).setDepth(DEPTH.result);
+    this.result = new Result(this, DEPTH.result, { player: this.player!, shelf: this.shelf, round: this.round.state, named: this.named, readyAt: this.readyAt, fresh: this.modeTime === 0 });
+    this.result.update(this.modeTime);
   }
 
   // ---- the player's own name ----
@@ -468,7 +470,7 @@ export class PlayScene extends Phaser.Scene {
   private askName() {
     this.mode = 'name';
     this.modeTime = 0;
-    this.result!.setVisible(false);
+    this.result!.destroy();
     this.namePage = new NamePage(this, DEPTH.name, (name) => this.nameChosen(name), () => this.nap());
   }
 
@@ -490,63 +492,6 @@ export class PlayScene extends Phaser.Scene {
     this.namePage = null;
   }
 
-  /** The player's trophy, silly award, made-up name and numbers. */
-  private wonPanel(player: Entry): Phaser.GameObjects.GameObject[] {
-    const { state } = this.round;
-    const reaction = typicalReaction(state.reactions);
-    const lines: [string, string][] = [
-      ['POINTS', state.score.toLocaleString('en-US')],
-      ['TROPHIES SAVED', String(state.saved)],
-      ['BLUFFS RESISTED', String(state.bluffsResisted)],
-      ['TYPICAL REACTION', reaction === null ? 'NONE' : `${Math.round(reaction * 1000)} MS`],
-    ];
-    const [left, right, middle] = [36, 260, 148];
-    const [nameButton, nextLine] = RESULT_BUTTONS;
-    const next = [
-      this.panel(middle, nameButton!.y, nameButton!.width, nameButton!.height).setInteractive({ useHandCursor: true }),
-      this.letters(middle, nameButton!.y - 1, this.named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'ink'),
-      this.letters(middle, nextLine!.y, input.keys ? 'NEXT PLAYER' : 'CLICK FOR THE NEXT PLAYER', 'ink'),
-    ];
-    // They come when they can be pressed.
-    if (this.modeTime < this.readyAt) {
-      next.forEach((part) => part.setVisible(false));
-      this.time.delayedCall((this.readyAt - this.modeTime) * 1000, () => next.forEach((part) => part.active && part.setVisible(true)));
-    }
-    return [
-      this.panel(middle, 135, 252, 190),
-      this.add.sprite(left + 26, 74, player.trophy).play(`${player.trophy}/saved`),
-      this.letters(left + 60, 58, 'YOU WON THE TROPHY OF', 'ink').setOrigin(0, 0.5),
-      this.letters(left + 60, 74, player.name.toUpperCase(), 'ink').setOrigin(0, 0.5),
-      this.panel(middle, 108, 228, 24, 'blue'),
-      this.letters(middle, 108, player.award.toUpperCase(), 'ink'),
-      ...lines.flatMap(([label, value], i) => [
-        this.letters(left, 133 + i * 15, label, 'ink').setOrigin(0, 0.5),
-        this.letters(right, 133 + i * 15, value, 'ink').setOrigin(1, 0.5),
-      ]),
-      ...next,
-    ];
-  }
-
-  /** Today's best, with this player marked. A player below the list gets the last line. */
-  private boardPanel(player: Entry): Phaser.GameObjects.GameObject[] {
-    const rows = this.shelf.board(BOARD_ROWS);
-    const [left, right, middle] = [292, 456, 374];
-    return [
-      this.panel(middle, 135, 184, 190),
-      this.letters(middle, 54, "TODAY'S SHELF", 'ink'),
-      ...rows.flatMap((entry, i) => {
-        const y = 78 + i * 18;
-        const parts: Phaser.GameObjects.GameObject[] = [
-          this.letters(left, y, entry.sample ? '-' : String(this.shelf.rank(entry)), 'ink', 'letters').setOrigin(0, 0.5),
-          this.letters(left + 20, y, entry.name.toUpperCase(), 'ink', 'letters').setOrigin(0, 0.5),
-          this.letters(right, y, entry.score.toLocaleString('en-US'), 'ink', 'letters').setOrigin(1, 0.5),
-        ];
-        if (entry === player) parts.unshift(this.panel(middle, y, 176, 20, 'blue'));
-        return parts;
-      }),
-    ];
-  }
-
   private stopWaiting() {
     this.waiting?.destroy();
     this.waiting = null;
@@ -564,13 +509,10 @@ export class PlayScene extends Phaser.Scene {
     this.mouse.setVisible(!!mouse);
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
 
-    const playing = this.mode === 'round';
     this.drawClock();
 
-    this.score.setText(state.score.toLocaleString('en-US'));
-    this.times.setText(`X${MOODS[state.mood]!.points}`);
-    this.streakPanel.setVisible(playing && state.streak > 2);
-    this.streak.setText(state.streak > 2 ? `${state.streak} IN A ROW` : '');
+    this.score.update(seconds, state.score, MOODS[state.mood]!.points);
+    this.combo.update(seconds);
 
     // The lights go down slowly and never flash.
     const lightsOut = state.mood === 2 ? state.time % 9 > 5.5 : state.mood > 2 && state.time % 13 > 10;
@@ -701,15 +643,20 @@ export class PlayScene extends Phaser.Scene {
         this.savedFrom[e.id] = e.y;
         this.effect('catch_ring', e.x, e.y);
         this.effect('sparkle', e.x, e.y);
-        this.float(e.x, e.y - 30, `+${e.points}`);
+        this.floatPoints(e.x, e.y - 30, e.points);
+        if (this.mode === 'round') this.combo.show(state.streak);
         if (e.close) this.float(e.x, e.y - 42, 'SO CLOSE!');
-      } else if (e.kind === 'drop') this.effect('impact', state.trophies[e.id]!.x, FLOOR_Y + 14);
-      else if (e.kind === 'false') {
+      } else if (e.kind === 'drop') {
+        this.combo.end();
+        this.effect('impact', state.trophies[e.id]!.x, FLOOR_Y + 14);
+      } else if (e.kind === 'false') {
+        this.combo.end();
         this.effect('huff', state.cat.x, SHELF_Y - 96, 0.8);
-        this.float(state.trophies[e.id]!.x, TROPHY_Y - 34, 'NOT FALLING!');
+        this.float(state.trophies[e.id]!.x, TROPHY_Y - 46, 'TOO EARLY!');
+        if (e.cost) this.floatPoints(state.trophies[e.id]!.x, TROPHY_Y - 38, -e.cost);
       } else if (e.kind === 'bonus') {
         this.effect(e.what === 'mouse' ? 'hearts' : 'catch_ring', e.x, e.y);
-        this.float(e.x, e.y - 24, `+${e.points}`);
+        this.floatPoints(e.x, e.y - 24, e.points);
       } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);
@@ -734,6 +681,13 @@ export class PlayScene extends Phaser.Scene {
     const sprite = this.add.sprite(Math.round(x), Math.round(y), 'effects').setDepth(DEPTH.effects).play(`effects/${clip}`);
     if (seconds) this.time.delayedCall(seconds * 1000, () => sprite.destroy());
     else sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
+  }
+
+  /** Points won rise in gold, points lost sink in red. */
+  private floatPoints(x: number, y: number, points: number) {
+    const [text, look, way] = points < 0 ? [String(points), 'red', 10] as const : [`+${points}`, 'gold', -18] as const;
+    const label = new Points(this, Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, text, look, 0.5).setDepth(DEPTH.effects + 1);
+    this.tweens.add({ targets: label, y: y + way, duration: 900, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
   private float(x: number, y: number, text: string, bubble = false) {

@@ -15,7 +15,7 @@ The landing page comes first: a sky with the title, Play, Settings, Credits and 
 1. The cat naps. "Save the trophies. Don't trust the cat." Click to start.
 2. The first push is slow and obvious, so it teaches the rule.
 3. The round lasts 2 minutes and 30 seconds, always. With the start and the result it stays under three minutes. Every player meets all five moods, and the last 20 seconds are a finale.
-4. Results: a silly award, points, trophies saved, bluffs resisted and typical reaction time.
+4. Results: the trophy with a silly award, points, trophies saved, the best combo and the typical reaction time, beside today's best six.
 5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
 
 While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 8,000, 16,000, 26,000 and 38,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
@@ -49,7 +49,9 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 - The volume and full screen buttons pause a round and open a menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
 - Toy mouse: 150 x mood. Falling clock: 100 x mood. If the clock lands, the timer is hidden for 5 seconds.
-- A false click ends the streak. It never takes points away.
+- A click on a trophy that is not falling costs 50 x mood and ends the streak. The score may go below zero, and is then red. After paying, half a second of early clicks costs nothing more. A click up to 0.10 seconds before the fall is forgiven. The arrow keys pay the same.
+- Pretend players who click seven times a second without looking end far below zero, so spamming never pays.
+- From three saves in a row, a small cloud under the score shows the combo for 1.3 seconds. It turns pink at 8, red at 15 and gold at 25.
 - A trophy that lands ends the streak and comes back more battered. It gets plasters or a long gauze wrap, fitted to its own shape, and more of it with every few drops.
 
 Click areas are in [art/README.md](../art/README.md#click-areas).

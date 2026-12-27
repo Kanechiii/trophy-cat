@@ -342,6 +342,10 @@ def job(which):
         bad = []
         for name, w, h, cols, clips, loops in board.sheets():
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops, "to_edge": True})
+        for look in ("edge", *bold.POINT_LOOKS):
+            bad += sheet(f"points_{look}", {look: bold.points(look)}, *bold.POINT_CELL, len(bold.POINT_CHARS), [0, 0], {"loops": [], "order": bold.POINT_CHARS, "to_edge": True})
+        for name, w, h, cols, clips, loops in signs.combo_sheets():
+            bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
         bad += sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
                                   "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
         bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, i / 4, i + 1) for i in range(4)],

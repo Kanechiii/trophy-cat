@@ -85,9 +85,10 @@ const isLabel = (value: unknown): value is string => typeof value === 'string' &
 function readEntry(value: unknown): Entry[] {
   const e = value as Partial<Entry> | null;
   if (!e || typeof e !== 'object' || !isLabel(e.name) || !isLabel(e.award) || !TROPHIES.includes(e.trophy as string)) return [];
-  if (!isCount(e.score) || !isCount(e.survived) || !isCount(e.drops)) return [];
+  // Early clicks can bring a score below zero.
+  if (!Number.isInteger(e.score) || !isCount(e.survived) || !isCount(e.drops)) return [];
   // Players from before names could change have no id.
-  return [{ id: isLabel(e.id) ? e.id : e.name, name: e.name, award: e.award, trophy: e.trophy!, score: e.score, saved: isCount(e.saved) ? e.saved : null, survived: e.survived, drops: e.drops, sample: false }];
+  return [{ id: isLabel(e.id) ? e.id : e.name, name: e.name, award: e.award, trophy: e.trophy!, score: e.score!, saved: isCount(e.saved) ? e.saved : null, survived: e.survived, drops: e.drops, sample: false }];
 }
 
 const byScore = (list: readonly Entry[]) => [...list].sort((a, b) => b.score - a.score);

@@ -71,7 +71,7 @@ export class MenuScene extends Phaser.Scene {
   private doneButton!: Button;
   private question: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
   private count: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
-  private pressed: Phaser.GameObjects.GameObject | null = null;
+  private pressed: { face: Phaser.GameObjects.GameObject; page: Page | null } | null = null;
   private dragging: VolumeName | null = null;
   private idle = 0;
   /** When full screen last ended. */
@@ -256,12 +256,12 @@ export class MenuScene extends Phaser.Scene {
     this.hidePage(page === 'controls');
     this.page = page;
     // Back from the popup, the arrow keys are where they were.
-    this.focus = from === 'controls' ? this.stops.settings.indexOf(this.controlsButton.stop) : page === 'controls' && controls.wanted === 'keys' ? 1 : 0;
+    this.focus = from === 'controls' && page === 'settings' ? this.stops.settings.indexOf(this.controlsButton.stop) : page === 'controls' && controls.wanted === 'keys' ? 1 : 0;
     this.idle = 0;
     this.fadeCover(true);
     this.draw();
     // The settings never left. They were only behind the popup.
-    if (from === 'controls') return;
+    if (from === 'controls' && page === 'settings') return;
     const box = this.pages[page];
     this.tweens.killTweensOf(box);
     box.setVisible(true).setAlpha(0).setScale(0.8);
@@ -493,14 +493,14 @@ export class MenuScene extends Phaser.Scene {
     face.on(Phaser.Input.Events.POINTER_OVER, () => move(-1));
     face.on(Phaser.Input.Events.POINTER_OUT, () => move(0));
     face.on(Phaser.Input.Events.POINTER_DOWN, () => {
-      this.pressed = face;
+      this.pressed = { face, page: this.page };
       this.click();
       move(2, 40);
     });
     face.on(Phaser.Input.Events.POINTER_UP, () => {
       move(0, 160);
-      // The page may have closed since the press.
-      if (this.pressed === face && this.page) action();
+      // A key may have closed the page or opened another one since the press.
+      if (this.pressed?.face === face && this.page && this.pressed.page === this.page) action();
     });
     return { face, box, text, stop: { x: MIDDLE.x + x, y: MIDDLE.y + 4 + y, width, height, press: action } };
   }

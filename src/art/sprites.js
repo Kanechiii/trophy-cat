@@ -70,4 +70,6 @@ export function createLetters(scene, Phaser) {
   add('letters_ink', 'letters', 0, 8, 10);
   add('letters_white', 'letters', 10, 8, 10);
   for (const key of ['bold_ink', 'bold_white', 'bold_blue']) add(key, key, 0, 10, 15);
+  // The chunky numbers for points: a dark edge, and the number itself on top of it.
+  for (const key of ['points_edge', 'points_gold', 'points_red', 'points_blue']) add(key, key, 0, 15, 20);
 }

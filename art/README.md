@@ -28,8 +28,11 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `click_ring` | out. The ring that runs outwards from a click |
 | `controls_mouse`, `controls_keys` | the two choices in the Controls popup, one loop each at 15 frames a second |
 | `board`, `board_new` | the leaderboard for the waiting screen (open, still, close), and the strip behind the newest player. `src/art/leaderboard.ts` has every position |
+| `result_card`, `result_board`, `result_row` | after a round: the player's card in the colour of the rank, today's best, and the strip behind the player's row |
+| `combo`, `combo_digits` | the cloud for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
+| `points_edge`, `points_gold`, `points_red`, `points_blue` | chunky numbers, 9 pixels apart, with `, - + X` and a star (`*`). The edge lies behind the coloured one |
 | `card`, `card_tail` | the card beside a trophy: open, still and close in gold, silver, bronze and plain. The pointer is separate, so the card can stay off the cat |
-| `medals`, `medals_small`, `icons` | medals with room for the rank, and points, saved, paw_on, paw_off |
+| `medals`, `medals_small`, `icons` | medals with room for the rank, and points, saved, combo, reaction, paw_on, paw_off |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
 | `place_<name>_...` | the other places. See Places |
 | `sign_...` | the comic signs for a tougher cat: `pop`, `hold`, `gone`. The words are part of the picture, drawn in `source/signs.py` |
