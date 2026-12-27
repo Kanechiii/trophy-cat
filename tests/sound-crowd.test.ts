@@ -63,7 +63,7 @@ describe('a reaction', () => {
     c.begin();
     return c;
   };
-  const save = { kind: 'save', id: 1, points: 100, x: 0, y: 0, close: false } as const;
+  const save = { kind: 'save', id: 1, points: 100, x: 0, y: 0, close: false, gold: false } as const;
 
   it('is a gasp for a drop and a cheer for every fifth save in a row', () => {
     expect(crowd().react([{ kind: 'drop', id: 1 }], { time: 10, streak: 0 })?.clip).toBe('gasp');

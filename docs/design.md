@@ -32,9 +32,10 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 | Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift |
 | Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, tail sweeps, fake naps |
 | Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf and drops up to three |
-| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A golden trophy worth double |
+| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A red-eyed boss with a heartbeat, and falls that speed up for a player on a long combo |
 | Finale | 1:40 | | x5 | 0.80 s | Hardly a pause, no clock trick or nap, and up to four trophies in the air |
 
+- Once in every round, at a random moment* between 40 and 84 seconds, one trophy turns to gold and sparkles. The cat goes for it at once, and half of the time it bluffs first. The trophy falls once, and then the player's own trophy is back in its place, without any new damage.
 - Inside a mood the cat warms up: falls, pauses and its running slide toward the next line of the table, so it gets harder all the time.
 - Each mood opens with a toy mouse to catch, then shows its new trick.
 - From Scheming to the end the cat leaps*: it reaches for one trophy, jumps at least three places across the desk in half a second, and at once pushes another one there or bluffs.
@@ -50,7 +51,7 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 
 - The time left is on the clock's face, in minutes and seconds and then in big seconds for the last minute. From 10 seconds down it turns red and beats harder every second.
 - The volume and full screen buttons pause a round and open a menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
-- Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
+- Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, rounded. The golden trophy pays double and 1,500* on top, so about 2,000 to 3,000. A click before it falls costs four times* as much as usual.
 - Toy mouse: 150 x mood. Falling clock: seconds instead of points. If the clock lands, the timer is hidden for 5 seconds.
 - The drinking glass is a trap: a click right on it costs 100 x mood*. Left alone it breaks on the floor and costs nothing. A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.
 - A click on a trophy that is not falling costs 50 x mood and ends the streak. The score may go below zero, and is then red. After paying, half a second of early clicks costs nothing more. A click up to 0.10 seconds before the fall is forgiven. The arrow keys pay the same.
@@ -63,7 +64,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 ## The shelf
 
 - Seven trophies stand on the shelf, chosen from everyone who played today. The newest player's trophy is always one of them.
-- Each trophy remembers how many saves it has survived and how often it was dropped. The gold one starts clean every round.
+- Each trophy remembers how many saves it has survived and how often it was dropped.
 - *Today's Shelf* lists the best scores. It works without Wi-Fi and is saved on the booth computer. Staff can clear it, or replace one name, with Shift + C while the cat naps, and a new day starts empty.
 - After a round, a player can replace the made-up name with a nickname, by mouse, arrow keys or typing. It is optional, 10 letters and digits at most, checked for offensive words, and given up after 20 seconds* without input, so the queue never stops.
 - A round is played with the mouse only or with the arrow keys only, chosen in Settings before it. The mouse is the default, and the choice goes back to it when the demo starts. The other one does nothing in a round but show a short hint. Menus take both. A key press reaches one place to each side. With pretend players, keys and mouse earn about the same, and the keys never more.

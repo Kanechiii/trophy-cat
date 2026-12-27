@@ -18,6 +18,8 @@ export function moodFor(score: number): number {
 
 /** What a click on a trophy that is not falling costs, times what a save is worth now. The score may go below zero. */
 export const EARLY_COST = 50;
+/** The golden trophy pays this on top of the doubled save, and a click before it falls costs this many times more. */
+export const GOLDEN = { bonus: 1500, early: 4 } as const;
 /** Within this many seconds of paying, another early click costs nothing more, so one nervous moment is not a disaster. */
 export const EARLY_REST = 0.5;
 

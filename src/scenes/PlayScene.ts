@@ -33,6 +33,8 @@ import { askStaff } from '../staff';
 import { gameSound } from '../sound';
 
 const GOLD = 'trophy_gold_cup';
+/** Between two sparkles on the golden trophy. */
+const GLITTER_MS = 260;
 /** A result cannot be skipped by a click meant for the last trophy. */
 const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 16;
@@ -89,7 +91,7 @@ export class PlayScene extends Phaser.Scene {
   /** The leaderboard and the trophy cards while the cat naps. */
   private waiting: Waiting | null = null;
   private readonly kindOf = (id: number) => this.entries[id]!.trophy;
-  private gold: { id: number; dropsBefore: number } | null = null;
+  private glitter = 0;
   private savedFrom: number[] = [];
   private lastPhase: Trophy['phase'][] = [];
   private boss = false;
@@ -336,7 +338,6 @@ export class PlayScene extends Phaser.Scene {
     this.shelf.openDay(today());
     this.shelf.refresh();
     this.entries = this.shelf.pick(Math.random);
-    this.gold = null;
     this.tidy();
     this.hud.forEach((part) => part.setVisible(false));
     this.cat.anims.timeScale = 1;
@@ -401,7 +402,6 @@ export class PlayScene extends Phaser.Scene {
     this.modeTime = 0;
     this.nextHint = 0;
     this.round = new Round(Date.now(), mood);
-    this.gold = null;
     this.tidy();
     this.falls = 0;
     this.cat.setDepth(DEPTH.cat);
@@ -442,8 +442,7 @@ export class PlayScene extends Phaser.Scene {
     gameSound.finish();
     const { state } = this.round;
     for (const t of state.trophies) {
-      const dropsHere = this.gold?.id === t.id ? this.gold.dropsBefore : t.drops;
-      this.shelf.record(this.entries[t.id]!, t.saves, dropsHere);
+      this.shelf.record(this.entries[t.id]!, t.saves, t.drops);
     }
     const player: Entry = {
       id: `${Date.now()}-${Math.floor(Math.random() * 1e9)}`, name: makeName(this.shelf.names(), Math.random), award: awardFor(state), trophy: trophyFor(state.score, Math.random),
@@ -579,7 +578,11 @@ export class PlayScene extends Phaser.Scene {
     const before = this.lastPhase[t.id]!;
     const changed = before !== t.phase;
     this.lastPhase[t.id] = t.phase;
-    const sheet = this.sheetFor(t.id, t.drops);
+    const sheet = t.gold ? GOLD : this.sheetFor(t.id, t.drops);
+    if (t.gold && (t.phase === 'standing' || t.phase === 'falling') && this.time.now > this.glitter) {
+      this.glitter = this.time.now + GLITTER_MS;
+      this.effect('sparkle', t.x + Phaser.Math.Between(-16, 16), t.y + Phaser.Math.Between(-20, 8));
+    }
 
     if (t.phase === 'falling') {
       const share = (t.y - TROPHY_Y) / (FLOOR_Y - TROPHY_Y);
@@ -624,7 +627,6 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private sheetFor(id: number, dropsThisRound: number): string {
-    if (this.gold?.id === id) return wornSheet(this, GOLD, dropsThisRound - this.gold.dropsBefore, 'worn');
     const entry = this.entries[id]!;
     // The demo never damages a player's trophy.
     return wornSheet(this, entry.trophy, entry.drops + (this.mode === 'demo' ? 0 : dropsThisRound), bandageFor(entry.id));
@@ -649,6 +651,10 @@ export class PlayScene extends Phaser.Scene {
         if (!word) continue;
         warning.text.setText(word);
         warning.panel.setSize(word.length * 8 + 14, 20);
+      } else if (e.kind === 'golden') {
+        const { x, y } = state.trophies[e.id]!;
+        this.effect('catch_ring', x, y);
+        this.float(x, y - 66, 'GOLDEN TROPHY!', true);
       } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!', true);
       else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
@@ -656,7 +662,10 @@ export class PlayScene extends Phaser.Scene {
         this.effect('sparkle', e.x, e.y);
         this.floatPoints(e.x, e.y - 30, e.points);
         if (this.mode === 'round') this.combo.show(state.streak);
-        if (e.close) this.float(e.x, e.y - 42, 'SO CLOSE!');
+        if (e.gold) {
+          for (const [dx, dy] of [[-24, -10], [24, -10], [0, -28], [-14, 16], [14, 16]] as const) this.effect('sparkle', e.x + dx, e.y + dy);
+          this.float(e.x, e.y - 54, 'PURE GOLD!', true);
+        } else if (e.close) this.float(e.x, e.y - 42, 'SO CLOSE!');
       } else if (e.kind === 'drop') {
         this.combo.end();
         this.effect('impact', state.trophies[e.id]!.x, FLOOR_Y + 14);
@@ -680,8 +689,6 @@ export class PlayScene extends Phaser.Scene {
         this.effect('splash', e.x, FLOOR_Y);
       } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
-        const gold = state.trophies.find((t) => t.gold);
-        if (gold && !this.gold) this.gold = { id: gold.id, dropsBefore: gold.drops };
         this.announce(signFor(e.mood));
         this.room.toughen(e.mood);
         if (e.mood === BOSS_MOOD) this.quake();

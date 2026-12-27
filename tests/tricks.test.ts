@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { SLOTS } from '../src/game/screen';
 import { LEAVES, LENGTH, makeRandom, nextTrick, planTrick, type Shelf, type Trick } from '../src/game/tricks';
 
-const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'glass', 'clock', 'leap', 'zoomies'];
-const full: Shelf = { catX: SLOTS[3]!, standing: Array(7).fill(true), gold: null, mood: 2, first: false };
+const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'glass', 'clock', 'golden', 'leap', 'zoomies'];
+const full: Shelf = { catX: SLOTS[3]!, standing: Array(7).fill(true), mood: 2, first: false };
 const falls = (beats: ReturnType<typeof planTrick>) => beats.flatMap((b) => b.cues ?? []).flatMap((c) => (c.kind === 'fall' ? [c.slot] : []));
 const art = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/${sheet}.json`, 'utf8'));
 
@@ -37,10 +37,10 @@ describe('nextTrick', () => {
     }
   });
 
-  it('reaches every trick by the last moods, but leaves the clock to its own times', () => {
+  it('reaches every trick by the last moods, but leaves the clock and the golden trophy to their own times', () => {
     const random = makeRandom(3);
     const seen = new Set([1, 2, 3, 4].flatMap((mood) => Array.from({ length: 300 }, () => nextTrick(mood, null, random))));
-    expect([...seen].sort()).toEqual(ALL.filter((trick) => trick !== 'clock').sort());
+    expect([...seen].sort()).toEqual(ALL.filter((trick) => trick !== 'clock' && trick !== 'golden').sort());
   });
 });
 
@@ -49,7 +49,7 @@ describe('planTrick', () => {
     const random = makeRandom(4);
     for (let i = 0; i < 5000; i++) {
       const standing = SLOTS.map(() => random() < 0.5);
-      const shelf: Shelf = { catX: SLOTS[Math.floor(random() * 7)]!, standing, gold: 2, mood: Math.floor(random() * 5), first: false };
+      const shelf: Shelf = { catX: SLOTS[Math.floor(random() * 7)]!, standing, mood: Math.floor(random() * 5), first: false };
       const beats = planTrick(ALL[i % ALL.length]!, shelf, random);
       expect(beats.length).toBeGreaterThan(0);
       for (const beat of beats) {

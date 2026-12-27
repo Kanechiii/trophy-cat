@@ -55,9 +55,11 @@ export class Director {
         case 'drop': return [this.trophy('drop', e.id, state, kindOf)];
         case 'save': {
           const keys = CLIMB[Math.max(0, Math.min(CLIMB.length, state.streak) - 1)]!;
-          return [this.trophy('catch', e.id, state, kindOf), { sound: 'blip', rate: 2 ** (keys / 12), pan: panAt(e.x) }];
+          const fanfare = e.gold ? [0, 4, 7, 12].map((up, i): Cue => ({ sound: 'blip', rate: 2 ** (up / 12), delay: 0.12 + i * 0.08 })) : [];
+          return [this.trophy('catch', e.id, state, kindOf), ...fanfare, { sound: 'blip', rate: 2 ** (keys / 12), pan: panAt(e.x) }];
         }
         case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }];
+        case 'golden': return [{ sound: 'ding', rate: 1.3, pan: panAt(SLOTS[e.id]!) }, { sound: 'rise', rate: 1.5, volume: 0.7 }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
         case 'mood': return [{ sound: 'rise' }, ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: 0.25 } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
         case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'rumble' }, { sound: 'boss', delay: 0.5, pan: panAt(state.cat.x) }];
