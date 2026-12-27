@@ -5,17 +5,20 @@ import type { RoundState } from '../game/round';
 import { reactionText, skillReport } from '../game/report';
 import { goalText } from '../game/goal';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
+import { GoalBar } from './GoalBar';
 import { Points, RED_INK, pointsText } from './Points';
 import type { Box } from './Ring';
 
 /** Enter a name, or make room for the next player. */
-export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 242, width: 160, height: 28 }, { x: 316, y: 242, width: 132, height: 28 }];
+export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 254, width: 160, height: 26 }, { x: 316, y: 254, width: 132, height: 26 }];
 /** Seconds after the round: the trophy, the points counting up, and the lines of the leaderboard one after the other. */
 const AT = { board: 0.12, trophy: 0.28, name: 0.4, paws: 0.5, points: 0.5, counted: 1.1, fields: 0.8, rows: 0.4 };
 /** The card turns over once, and then the skill report fills in. */
 const TURN = { at: 5, seconds: 0.36, rows: 0.1, every: 0.3, bar: 0.5, title: 1.6 };
 /** The ribbon with the next place, once the points have been counted. */
 const GOAL = { at: 2, seconds: 0.35 };
+/** The player's trophies go into the shared bar. */
+const SHARE_AT = 3;
 const EVERY = { paw: 0.09, field: 0.12, row: 0.07 };
 
 const BLUE = 0x00aeef;
@@ -31,6 +34,7 @@ export class Result {
   private readonly score: number;
   /** The two sides of the player's card. */
   private readonly sides: Phaser.GameObjects.Container[];
+  private readonly goal: GoalBar;
   private readonly ribbon: Phaser.GameObjects.Image;
   private readonly bars: { at: number; bar: Phaser.GameObjects.Rectangle; share: number }[] = [];
 
@@ -78,17 +82,22 @@ export class Result {
     this.later(board, GOAL.at, [this.ribbon]);
     this.later(board, GOAL.at + GOAL.seconds, [this.letters(0, RESULT_GOAL.words, goalText(shelf, player))]);
 
+    this.goal = new GoalBar(scene, 'wide', shelf.saved - (player.saved ?? 0), shelf.saved);
+    this.box.add([this.goal, this.goal.confetti]);
+    this.later(this.box, AT.board, [this.goal]);
+
     // They come when they can be pressed.
     const button = ({ x, y, width, height }: Box, label: string, colour: string) =>
       scene.add.container(x, y, [scene.add.nineslice(0, 0, 'panels', `${colour}_0`, width, height), this.letters(0, -1, label)]);
     this.later(this.box, readyAt, [button(RESULT_BUTTONS[0]!, named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'white'), button(RESULT_BUTTONS[1]!, 'NEXT PLAYER', 'blue')]);
   }
 
-  /** `time` counts from the end of the round. */
-  update(time: number) {
+  /** `time` counts from the end of the round. True once, when this player filled the booth's bar. */
+  update(time: number): boolean {
     for (const { at, item } of this.steps) item.setVisible(time >= at);
     const turned = Phaser.Math.Clamp((time - TURN.at) / TURN.seconds, 0, 1);
     this.sides.forEach((side, i) => side.setVisible(turned < 0.5 === (i === 0)).setScale(Math.abs(1 - 2 * turned), 1));
+    const filled = this.goal.grow(time - SHARE_AT);
     // The ribbon opens from its middle.
     const open = 2 * Math.round((RESULT_GOAL.width / 2) * Phaser.Math.Easing.Cubic.Out(Phaser.Math.Clamp((time - GOAL.at) / GOAL.seconds, 0, 1)));
     this.ribbon.setCrop((RESULT_GOAL.width - open) / 2, 0, open, this.ribbon.height);
@@ -96,6 +105,7 @@ export class Result {
     const share = Phaser.Math.Clamp((time - AT.points) / (AT.counted - AT.points), 0, 1);
     const shown = Math.round(this.score * Phaser.Math.Easing.Cubic.Out(share));
     this.points.write(`*${pointsText(shown)}`, shown < 0 ? 'red' : 'gold');
+    return filled;
   }
 
   destroy() {

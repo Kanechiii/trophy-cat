@@ -1,0 +1,65 @@
+{
+ "image": "goal.png",
+ "cell": [
+  300,
+  84
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  150.0,
+  42.0
+ ],
+ "clips": {
+  "open": {
+   "first": 0,
+   "frames": 3,
+   "loop": false
+  },
+  "still": {
+   "first": 3,
+   "frames": 1,
+   "loop": false
+  },
+  "close": {
+   "first": 4,
+   "frames": 2,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "goal.png",
+  "size": {
+   "w": 304,
+   "h": 298
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "still",
+    "from": 3,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "close",
+    "from": 4,
+    "to": 5,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"open_0","frame":{"x":0,"y":273,"w":300,"h":25},"rotated":false,"trimmed":true,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":29,"w":300,"h":25},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_1","frame":{"x":0,"y":222,"w":300,"h":50},"rotated":false,"trimmed":true,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":17,"w":300,"h":50},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"open_2","frame":{"x":0,"y":85,"w":300,"h":76},"rotated":false,"trimmed":true,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":4,"w":300,"h":76},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":300,"h":84},"rotated":false,"trimmed":false,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":0,"w":300,"h":84},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"close_0","frame":{"x":0,"y":162,"w":300,"h":59},"rotated":false,"trimmed":true,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":12,"w":300,"h":59},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"close_1","frame":{"x":0,"y":273,"w":300,"h":25},"rotated":false,"trimmed":true,"sourceSize":{"w":300,"h":84},"spriteSourceSize":{"x":0,"y":29,"w":300,"h":25},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

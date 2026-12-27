@@ -65,6 +65,11 @@ export const gameSound = {
   },
   /** Calls `watch` with how many seconds to cheer or gasp for, or 0 to settle at once. */
   onCheer: (watch: Watch) => void watchers.add(watch),
+  /** The booth's bar is full: up the scale, and a cheer in the arena. */
+  goal() {
+    speaker.play([{ sound: 'rise' }, ...[0, 4, 7, 12].map((keys, i) => ({ sound: 'blip' as const, rate: 2 ** (keys / 12), delay: 0.1 + i * 0.1, volume: 1.3 })), { sound: 'ding', delay: 0.5 }]);
+    cheer(crowd.end());
+  },
   click: () => speaker.play([{ sound: 'click' }]),
   /** The landing page's clouds move, and one that bursts. */
   clouds: () => speaker.play([{ sound: 'swipe', rate: 0.55, volume: 0.9 }, { sound: 'swipe', rate: 0.45, delay: 0.32, volume: 0.7 }]),

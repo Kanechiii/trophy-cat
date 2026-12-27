@@ -229,6 +229,11 @@ export class Shelf {
     return { points: score - entry.score, rank: 1 + above.filter((p) => p.score > score).length };
   }
 
+  /** Trophies that everybody saved today, for the booth goal. */
+  get saved(): number {
+    return this.players.reduce((sum, p) => sum + (p.saved ?? 0), 0);
+  }
+
   get count(): number {
     return this.players.length;
   }

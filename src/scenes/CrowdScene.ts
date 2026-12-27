@@ -7,6 +7,7 @@ import { SHELF_Y } from '../game/screen';
 import { SHELF_KEY, Shelf, pawsFor, type Entry } from '../game/shelf';
 import { Turns } from '../game/turns';
 import { today } from '../today';
+import { GoalBar } from './GoalBar';
 import { Points, RED_INK, pointsText } from './Points';
 import type { RoomScene } from './RoomScene';
 import { followView } from './view';
@@ -16,12 +17,20 @@ const LOOK_SECONDS = 2;
 const PLACE_SECONDS = 90;
 const PURR_SECONDS = 6;
 const ROW_EVERY = 0.07;
+/** The way into full screen is told only for a while, because it covers the booth goal. */
+const HINT_SECONDS = 12;
+const SHARE_AT = 0.8;
 
 /** The second screen: today's best and the newest player, for everybody in the queue. It only reads what the game saves. */
 export class CrowdScene extends Phaser.Scene {
   private shelf!: Shelf;
   private shown = '';
   private parts: Phaser.GameObjects.GameObject[] = [];
+  private goal!: GoalBar;
+  /** Trophies saved by everybody at the last look. */
+  private saved = 0;
+  private goalTime = 0;
+  private hintTime = 0;
   private cat!: Phaser.GameObjects.Sprite;
   private hint!: Phaser.GameObjects.Container;
   private wake!: Phaser.Time.TimerEvent | null;
@@ -36,6 +45,7 @@ export class CrowdScene extends Phaser.Scene {
     this.shown = '';
     this.parts = [];
     this.wake = null;
+    this.hintTime = 0;
     this.shelf = new Shelf(() => window.localStorage, today());
     this.cat = this.add.sprite(CROWD_CAT.x, SHELF_Y, 'cat_right').play('cat_right/idle').setDepth(1);
     this.hint = this.add.container(0, 0, [this.add.nineslice(0, 0, 'panels', 'blue_0', 196, 22), this.letters(0, 0, 'CLICK FOR FULL SCREEN')]).setDepth(9);
@@ -55,8 +65,12 @@ export class CrowdScene extends Phaser.Scene {
     this.look();
   }
 
-  override update() {
-    this.hint.setVisible(!isFull());
+  override update(_: number, delta: number) {
+    this.hintTime = isFull() ? 0 : this.hintTime + delta / 1000;
+    this.hint.setVisible(!isFull() && this.hintTime < HINT_SECONDS);
+    this.goalTime += delta / 1000;
+    this.goal.grow(this.goalTime - SHARE_AT);
+    this.goal.setVisible(!this.hint.visible);
     // Nobody uses a mouse on this screen.
     this.input.setDefaultCursor(isFull() ? 'none' : 'pointer');
   }
@@ -81,7 +95,11 @@ export class CrowdScene extends Phaser.Scene {
       this.tweens.killTweensOf(part);
       part.destroy();
     }
-    this.parts = [...this.board(), ...this.card()];
+    const before = first ? this.shelf.saved : Math.min(this.saved, this.shelf.saved);
+    this.saved = this.shelf.saved;
+    this.goal = new GoalBar(this, 'small', before, this.saved);
+    this.goalTime = 0;
+    this.parts = [...this.board(), ...this.card(), this.goal, this.goal.confetti.setDepth(8)];
     if (first || !this.shelf.newest) return;
     this.wake?.remove();
     this.cat.play('cat_moods/purr');

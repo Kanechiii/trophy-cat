@@ -1,0 +1,50 @@
+{
+ "image": "goal_bar.png",
+ "cell": [
+  432,
+  20
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  216.0,
+  10.0
+ ],
+ "clips": {
+  "still": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  },
+  "full": {
+   "first": 1,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "goal_bar.png",
+  "size": {
+   "w": 880,
+   "h": 20
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "still",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   },
+   {
+    "name": "full",
+    "from": 1,
+    "to": 1,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":432,"h":20},"rotated":false,"trimmed":false,"sourceSize":{"w":432,"h":20},"spriteSourceSize":{"x":0,"y":0,"w":432,"h":20},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"full_0","frame":{"x":433,"y":0,"w":432,"h":20},"rotated":false,"trimmed":false,"sourceSize":{"w":432,"h":20},"spriteSourceSize":{"x":0,"y":0,"w":432,"h":20},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}
