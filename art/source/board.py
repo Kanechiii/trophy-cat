@@ -203,6 +203,23 @@ def result_card(rank, open_to=1.0):
     return cv
 
 
+def result_report():
+    """The other side of the player's card: four rows with room for a bar, and a gold field for the title."""
+    w, h = RESULT_CARD
+    cv = Canvas(w, h)
+    box(cv, 0, 0, w, h, "white", "shade")
+    header(cv, 0, w)
+    for k in range(4):
+        rect(cv, 2, 26 + k * 29, w - 4, 29, "white" if k % 2 else "frost")
+        rect(cv, 6, 47 + k * 29, w - 12, 6, "ink"), rect(cv, 7, 48 + k * 29, w - 14, 4, "white" if k % 2 == 0 else "frost")
+    m = (cv.x > 2) & (cv.x < w - 2) & (cv.y > 143) & (cv.y < h - 2)
+    a = np.arctan2(cv.y - 230, cv.x - w / 2)
+    cv.px[m] = C["gold"]
+    cv.px[m & ((a / TAU * 32) % 1 < .5)] = C["gold_lt"]
+    rect(cv, 2, 142, w - 4, 1, "ink"), rect(cv, 2, h - 5, w - 4, 3, "gold_dk")
+    return cv
+
+
 def result_board(open_to=1.0):
     w, h = RESULT_BOARD
     cv = Canvas(w, h)
@@ -287,6 +304,7 @@ def sheets():
     for rank in RANKS:
         clips |= {f"open_{rank}": [result_card(rank, q) for q in (.2, .6, .92)], f"still_{rank}": [result_card(rank)]}
     yield "result_card", w, h, 6, clips, []
+    yield "result_report", *RESULT_CARD, 1, {"still": [result_report()]}, []
     w, h = RESULT_BOARD
     yield "result_board", w, h, 4, {"open": [result_board(q) for q in (.2, .6, .92)], "still": [result_board()]}, []
     yield "result_row", w - 4, RESULT_ROW, 1, {"still": [result_row()]}, []

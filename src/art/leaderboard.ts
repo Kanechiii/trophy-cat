@@ -62,6 +62,8 @@ export const RESULT_CARD = {
   /** Three fields, side by side. */
   field: { x: [-63, 0, 63], number: 74, word: 88 },
 };
+/** The other side of that card. It turns over after a while. Rows of a word, a number and a bar, then the title. */
+export const RESULT_REPORT = { head: -90, row: { first: -60, height: 29, bar: 9 }, left: -90, right: 91, barWidth: 180, small: 57, title: 77 };
 /** Today's best beside it, with more room than on the waiting screen. */
 export const RESULT_BOARD = { x: 354, y: 114, width: 232, height: 204, rows: 6, firstRow: -62, rowHeight: 29, medal: -100, name: -86, points: 108 };
 
