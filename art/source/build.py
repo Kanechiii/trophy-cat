@@ -356,7 +356,7 @@ def job(which):
         bad += sheet("gear", {"still": [extras.gear_button()]}, 24, 24, 1, [12, 12], {"loops": [], "to_edge": True})
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         bad += sheet("digits_small", {"ink": extras.small_digits("ink")}, 7, 11, 11, [3.5, 5.5], {"loops": []})
-        return bad + sheet("cursor", {"up": [extras.cursor(False)], "down": [extras.cursor(True)]}, 32, 32, 2, [16, 16], {"loops": []})
+        return bad
     if which in signs.SIGNS:
         return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})
     if which == "landing":
@@ -368,6 +368,10 @@ def job(which):
         poses = [fn(1) for fn in (reach, hold, push, fake)]
         for name, keys in (("help_show", False), ("help_show_keys", True)):
             bad += sheet(name, {"loop": landing.help_show(poses, keys)}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
+        bad += sheet("cursor", {"up": [landing.cursor(False)], "down": [landing.cursor(True)]}, 20, 22, 2, [landing.TIP, landing.TIP], {"loops": []})
+        bad += sheet("click_ring", {"out": landing.click_ring()}, 48, 48, 7, [24, 24], {"loops": [], "fps": 24})
+        for name, keys in (("controls_mouse", False), ("controls_keys", True)):
+            bad += sheet(name, {"loop": landing.controls_card(keys)}, *landing.CARD, 16, [landing.CARD[0] / 2, landing.CARD[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
         for name, cv in landing.pictures():
             save(name, cv.px)
             solid = cv.px[:, :48] if name.endswith("_left") else cv.px[:, -48:] if name.endswith("_right") else cv.px

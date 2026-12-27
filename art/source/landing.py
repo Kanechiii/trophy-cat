@@ -431,17 +431,114 @@ def cloud_page(heading, size=1.0):
     return cv
 
 
-def arrow(cv, x, y, since=99):
-    """The mouse pointer. since: frames after a click, for the ring that runs outwards."""
-    if since < 7:
-        r = np.hypot(cv.x - x, cv.y - y)
-        size, fat = 7 + since * 2.4, 1.7 - since * .16
-        cv.px[np.abs(r - size) < fat + 1] = C["ink"]
-        cv.px[np.abs(r - size) < fat] = C["gold" if since < 5 else "gold_lt"]
+def ripple(cv, x, y, since):
+    """The ring that runs outwards from a click. since: frames after the click."""
+    r = np.hypot(cv.x - x, cv.y - y)
+    size, fat = 7 + since * 2.4, 1.7 - since * .16
+    cv.px[np.abs(r - size) < fat + 1] = C["ink"]
+    cv.px[np.abs(r - size) < fat] = C["gold" if since < 5 else "gold_lt"]
+
+
+def arrow(cv, x, y, since=99, ringed=True):
+    """The mouse pointer, the same one everywhere. since: frames after a click."""
+    if since < 7 and ringed:
+        ripple(cv, x, y, since)
     push = 1 if since < 3 else 0
     d = polygon(cv.x - x - push, cv.y - y - push, [(0, 0), (0, 13), (3.4, 10), (6, 15.5), (8.4, 14.2), (6, 9), (10, 8.8)])
     cv.px[tidy(d < 1.3)] = C["ink"]
     cv.px[d < 0] = C["white"]
+
+
+# The game's own cursor: the same arrow, with its tip at TIP. The ring is a picture of its own, so it can stay behind when the mouse moves on.
+TIP = 3
+
+
+def cursor(down):
+    cv = Canvas(20, 22)
+    arrow(cv, TIP, TIP, 0 if down else 99, ringed=False)
+    return cv
+
+
+def click_ring():
+    out = []
+    for i in range(7):
+        cv = Canvas(48, 48)
+        ripple(cv, 24, 24, i)
+        out.append(cv)
+    return out
+
+
+# ---------- the two pictures of the controls ----------
+CARD = (120, 96)
+CARD_SHELF, CARD_STAR, CARD_CUP, CARD_LAST = 54, 34, 86, 64
+HIT_STAR, HIT_CUP = 12, 42                                              # when each trophy is saved
+TO_CUP, TO_STAR = 26, 56                                                # when the arrow keys move on
+
+
+def big_key(cv, name, x, y, down):
+    """Like key(), only larger, because here the keys are the subject."""
+    w, h, sunk = 46 if name == "space" else 22, 22, 3 if down else 0
+    rect(cv, x + 1, y + sunk, w - 2, h - sunk, "ink"), rect(cv, x, y + 1 + sunk, w, h - 2 - sunk, "ink")
+    rect(cv, x + 1, y + 1 + sunk, w - 2, h - 2 - sunk, "navy" if down else "deep")
+    rect(cv, x + 1, y + 1 + sunk, w - 2, 16, "blue" if down else "white")
+    rect(cv, x + 2, y + 1 + sunk, w - 4, 1, "blue_lt" if down else "frost")
+    line, top = "white" if down else "ink", y + sunk
+    if name == "space":
+        rect(cv, x + 12, top + 11, w - 24, 2, line), rect(cv, x + 12, top + 7, 2, 4, line), rect(cv, x + w - 14, top + 7, 2, 4, line)
+        return
+    for k in range(6):                                                   # a solid arrow: a head and a short tail
+        u = x + 5 + k if name == "left" else x + w - 6 - k
+        rect(cv, u, top + 8 - k, 1, 2 * k + 2, line)
+    rect(cv, x + 11 if name == "left" else x + 5, top + 7, 6, 4, line)
+
+
+def hand_mouse(cv, x, y, down):
+    """A computer mouse seen from above. x, y: its middle at the top."""
+    body = polygon(cv.x - x, cv.y - y, [(-5, 7), (5, 7), (5, 18), (-5, 18)], 6)
+    m = tidy(body < 0)
+    cv.px[tidy(body < 1.3)] = C["ink"]
+    cv.px[m] = C["white"]
+    cv.px[m & (body > -2) & (cv.x > x + 1) & (cv.y > y + 12)] = C["shade"]
+    if down:
+        cv.px[m & (cv.x < x) & (cv.y < y + 11)] = C["blue"]
+    cv.px[m & (np.abs(cv.y - y - 11.5) < .6)] = C["ink"]
+    rect(cv, x, y + 1, 1, 10, "ink"), rect(cv, x - 1, y + 4, 3, 5, "ink"), rect(cv, x, y + 5, 1, 3, "blue_lt")
+
+
+def controls_card(keys):
+    """One loop: two trophies are saved, one after the other, with the mouse or with the arrow keys."""
+    w, h = CARD
+    room = extras.room().px
+    path = [(0, CARD_STAR + 4, 34), (HIT_STAR + 8, CARD_STAR + 4, 34), (HIT_CUP - 8, CARD_CUP + 2, 32), (HIT_CUP + 8, CARD_CUP + 2, 32), (CARD_LAST, CARD_STAR + 4, 34)]
+    out = []
+    for i in range(CARD_LAST):
+        cv = Canvas(w, h)
+        cv.px[:] = C["blue"]
+        put(cv, room[40:40 + CARD_SHELF, 150:150 + w], 0, 0)
+        rect(cv, 0, CARD_SHELF + 8, w, h, "blue_dk")
+        rect(cv, 0, CARD_SHELF, w, 9, "ink"), rect(cv, 0, CARD_SHELF + 1, w, 7, "white"), rect(cv, 0, CARD_SHELF + 5, w, 3, "shade")
+        for kind, x, hit in (("star", CARD_STAR, HIT_STAR), ("cup", CARD_CUP, HIT_CUP)):
+            t = i - hit
+            up = [0, 3, 6, 7, 7, 6, 3, 0][t] if 0 <= t < 8 else 0
+            art = trophy.draw(kind=kind, squash=.1 if t == 8 else 0)
+            for k, (a, b) in enumerate(((10, 18), (54, 14), (52, 42))):
+                r = {0: 1, 1: 3, 2: 5, 3: 3, 4: 1}.get(t - 2 - k)
+                if r:
+                    trophy.star(art, a, b, r)
+            put(cv, art.px, x - 32, CARD_SHELF - trophy.FOOT - 32 - up)
+        if keys:
+            x = CARD_CUP if TO_CUP <= i < TO_STAR else CARD_STAR
+            ring(cv, x - 22, 6, x + 21, CARD_SHELF + 2)
+            big_key(cv, "left", 9, 68, TO_STAR <= i < TO_STAR + 5), big_key(cv, "right", 34, 68, TO_CUP <= i < TO_CUP + 5)
+            big_key(cv, "space", 64, 68, any(0 <= i - k < 5 for k in (HIT_STAR, HIT_CUP)))
+        else:
+            x, y = glide(path, i)
+            since = min((i - k for k in (HIT_STAR, HIT_CUP) if i >= k), default=99)
+            hand_mouse(cv, 60 + round((x - 60) * .5), 68, since < 5)
+            arrow(cv, x, y, since)
+        rect(cv, 0, 0, w, 1, "ink"), rect(cv, 0, h - 1, w, 1, "ink"), rect(cv, 0, 0, 1, h, "ink"), rect(cv, w - 1, 0, 1, h, "ink")
+        out.append(cv)
+    return out
 
 
 # ---------- the moving part of the help page ----------
