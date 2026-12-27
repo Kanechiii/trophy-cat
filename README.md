@@ -24,7 +24,9 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | `npm run dev` | Opens the game in your browser |
 | `npm run sounds` | Opens a page that plays every sound and music level one at a time |
 | `npm test` | Runs the tests |
-| `npm run booth` | Runs the game and writes every round into a database for organisers |
+| `npm run app:install` | Puts Trophy Cat on the Windows desktop as an app. See [docs/app.md](docs/app.md) |
+| `npm run app` | Opens the app without the icon |
+| `npm run booth` | For any browser: runs the game and writes every round into a database for organisers |
 | `npm run build` | Checks the code and makes the final files in `dist` |
 
 ## Where things are
@@ -94,15 +96,17 @@ Starting again ends full screen, because browsers only allow that after a click 
 
 ## Names
 
-Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. With `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
+Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. With the app or `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
 
 ## A database for organisers
 
-`npm run booth` runs the game at `http://localhost:4180` and writes every finished round into `data/trophy-cat.db`: name, score, award, accuracy, reaction time and more. Open the file in DataGrip to see leaderboards, daily totals and busy hours. It works without Wi-Fi. [docs/database.md](docs/database.md) has the steps, every column and the privacy notes.
+The [app](docs/app.md) writes every finished round into `data/trophy-cat.db`: name, score, award, accuracy, reaction time and more. Open the file in DataGrip to see leaderboards, daily totals and busy hours. It works without Wi-Fi. [docs/database.md](docs/database.md) has the steps, every column and the privacy notes.
 
 ## Without Wi-Fi
 
-`npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
+Use the [app](docs/app.md). It starts the game and the database together from an icon, and needs no internet.
+
+For a computer without Node.js there is a single file, which has no database. `npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
 
 ## Licence
 

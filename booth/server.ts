@@ -5,7 +5,7 @@ import type { Change } from '../src/game/records.ts';
 import { Refused, type Database } from './database.ts';
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const MARK = '<meta name="trophy-cat-booth" />';
+export const MARK = '<meta name="trophy-cat-booth" />';
 const MOST_BYTES = 10_000;
 
 async function bodyOf(request: IncomingMessage): Promise<Change> {

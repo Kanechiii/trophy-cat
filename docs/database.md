@@ -4,6 +4,10 @@ Every finished round becomes one row in a small database file on the booth compu
 
 ## Start it
 
+Open the [Trophy Cat app](app.md). It starts the game and the database together, and nothing else has to be open, not even DataGrip.
+
+To play in another browser instead:
+
 ```
 npm run booth
 ```
@@ -56,6 +60,6 @@ DataGrip can also change the data, so anybody who only looks should tick **Read-
 
 ## Privacy
 
-The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or delete the `data` folder. Git ignores that folder, so real players never end up in the repository.
+The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or close the game and delete the `data` folder. Git ignores that folder, so real players never end up in the repository.
 
 The program answers only this computer, and refuses other websites.
