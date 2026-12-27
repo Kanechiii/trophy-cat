@@ -237,6 +237,14 @@ def result_board(open_to=1.0):
     return cv
 
 
+def result_goal():
+    """A gold ribbon over the heading: how far it is to the next place."""
+    w = RESULT_BOARD[0] - 4
+    cv = Canvas(w, 23)
+    rect(cv, 0, 0, w, 23, "gold"), rect(cv, 0, 0, w, 2, "gold_lt"), rect(cv, 0, 21, w, 2, "gold_dk")
+    return cv
+
+
 def result_row():
     """Lies over the player's own row."""
     w = RESULT_BOARD[0] - 4
@@ -304,6 +312,7 @@ def sheets():
     for rank in RANKS:
         clips |= {f"open_{rank}": [result_card(rank, q) for q in (.2, .6, .92)], f"still_{rank}": [result_card(rank)]}
     yield "result_card", w, h, 6, clips, []
+    yield "result_goal", RESULT_BOARD[0] - 4, 23, 1, {"still": [result_goal()]}, []
     yield "result_report", *RESULT_CARD, 1, {"still": [result_report()]}, []
     w, h = RESULT_BOARD
     yield "result_board", w, h, 4, {"open": [result_board(q) for q in (.2, .6, .92)], "still": [result_board()]}, []
