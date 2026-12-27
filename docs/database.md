@@ -21,6 +21,17 @@ This builds the game and prints its address, `http://localhost:4180`. Play there
 
 The one-file offline game and `npm run dev` do not write to the database. They keep their leaderboard in the browser only.
 
+## Make a report to share
+
+In the app, open **Settings** and press **Open report**. A document opens in its own window, with the leaderboard, accuracy, best performances, busy hours, scores and awards. Press **Save as PDF or print**, choose *Save as PDF* as the printer, and send the file. None of this needs the internet.
+
+![Three pages of an event report, made from practice rounds](media/report.png)
+
+- It starts with the newest day. Choose another day or all days at the top.
+- **Made-up names only** leaves out every nickname that a player typed. Use it when the report goes to people outside the booth.
+- Press the button again for the newest rounds. A PDF does not change afterwards.
+- With `npm run booth`, the report is also at `http://localhost:4180/report`. The one-file game has no database, so it has no report.
+
 ## Open it in DataGrip
 
 1. Play one round, so there is something to see.

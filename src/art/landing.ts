@@ -2,7 +2,7 @@ import { HEIGHT, WIDTH, type View } from '../game/screen';
 
 /** Everything the landing page needs. Load these first, and the page can show while the rest loads. */
 export const LANDING_ART = {
-  sheets: ['cursor', 'bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'menu_github', 'page_credits', 'page_help', 'help_show', 'help_show_keys'],
+  sheets: ['cursor', 'bold_ink', 'bold_white', 'bold_blue', 'title', 'puff', 'menu_play', 'menu_settings', 'menu_credits', 'menu_help', 'menu_github', 'menu_repo', 'page_credits', 'page_help', 'help_show', 'help_show_keys'],
   pictures: ['landing_sky', ...['back', 'mid', 'front'].flatMap((layer) => [`cover_${layer}`, `cover_${layer}_left`, `cover_${layer}_right`])],
 };
 
@@ -21,10 +21,20 @@ export const PAGE = { x: WIDTH / 2, y: HEIGHT / 2, left: -148, right: 148, top: 
 /** The moving part of the help page. */
 export const HELP_SHOW: Spot = { x: WIDTH / 2, y: 145 };
 /**
- * The credits page, counted from its middle: the first line, the GitHub button under it, and the lines after that.
- * `icon` is the middle of GitHub's own icon, 16 pixels wide, on the button. It sits `down` pixels lower while the button is pressed.
+ * The credits page, counted from its middle: the first line, the two GitHub buttons side by side under it, the
+ * lines after that, and the disclaimer with its heading. `icon` is the middle of GitHub's own icon, 16 pixels wide,
+ * counted from the middle of its button. It sits `down` pixels lower while the button is pressed.
  */
-export const CREDITS = { first: -51, github: { x: 0, y: -25 }, icon: { x: -34, y: -28, down: 2 }, rest: 2, step: 16 };
+export const CREDITS = {
+  first: -51,
+  buttons: { menu_github: { x: -66, y: -25 }, menu_repo: { x: 66, y: -25 } },
+  icon: { x: -34, y: -3, down: 2 },
+  rest: 0,
+  disclaimer: 33,
+  step: 14,
+};
+export const CREDIT_LINES = ['A GAME BY KANECHIII', 'CLOUD9 X JETBRAINS HACKATHON 2026', 'RUNS ON PHASER 4, MIT LICENCE'];
+export const DISCLAIMER = ['UNOFFICIAL. NOT OWNED OR ENDORSED', 'BY CLOUD9 OR JETBRAINS. NAMES AND', 'LOGOS BELONG TO THEIR OWNERS.'];
 /** The messages on the waiting screen, in the same place as the signs for a tougher cat. */
 export const MESSAGE: Spot = { x: WIDTH / 2, y: 220 };
 

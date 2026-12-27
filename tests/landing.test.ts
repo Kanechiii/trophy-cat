@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANK, CREDITS, CURTAIN, HELP_SHOW, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
+import { BANK, CREDITS, CREDIT_LINES, CURTAIN, DISCLAIMER, HELP_SHOW, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
+import { moveFocus } from '../src/game/focus';
 import { HEIGHT, WIDTH, fitView } from '../src/game/screen';
 
 const read = (name: string) => JSON.parse(readFileSync(`public/assets/sprites/${name}.json`, 'utf8'));
@@ -52,18 +53,39 @@ it('fits the moving help and the credits on their pages', () => {
   expect(show.bottom).toBeLessThanOrEqual(PAGE.bottom);
   expect(sheet('help_show').clips.loop!.loop).toBe(true);
 
-  const button = box('menu_github', CREDITS.github);
-  expect(button.top).toBeGreaterThan(CREDITS.first + 6);
-  expect(button.bottom).toBeLessThan(CREDITS.rest - 6);
-  expect(CREDITS.rest + 5 * CREDITS.step + 6).toBeLessThanOrEqual(PAGE.bottom + 4);
-  expect(CREDITS.icon.x - 8).toBeGreaterThan(button.left + 4);
-  expect(CREDITS.icon.y - 8).toBeGreaterThan(button.top + 2);
+  const [account, repository] = [box('menu_github', CREDITS.buttons.menu_github), box('menu_repo', CREDITS.buttons.menu_repo)];
+  expect(account.left).toBeGreaterThanOrEqual(PAGE.left);
+  expect(repository.left).toBeGreaterThan(account.right);
+  expect(repository.right).toBeLessThanOrEqual(PAGE.right);
+  for (const button of [account, repository]) {
+    expect(button.top).toBeGreaterThan(CREDITS.first + 6);
+    expect(button.bottom).toBeLessThan(CREDITS.rest - 6);
+  }
+  const middle = CREDITS.buttons.menu_github;
+  expect(middle.x + CREDITS.icon.x - 8).toBeGreaterThan(account.left + 4);
+  expect(middle.y + CREDITS.icon.y - 8).toBeGreaterThan(account.top + 2);
+});
+
+it('puts the disclaimer below the credits, with every line on the page', () => {
+  const lastCredit = CREDITS.rest + (CREDIT_LINES.length - 2) * CREDITS.step;
+  expect(CREDITS.disclaimer - lastCredit).toBeGreaterThan(CREDITS.step);
+  expect(CREDITS.disclaimer + DISCLAIMER.length * CREDITS.step + 6).toBeLessThanOrEqual(PAGE.bottom);
+  // Bold letters are 8 pixels apart.
+  for (const line of [...CREDIT_LINES, ...DISCLAIMER]) expect(line.length * 8).toBeLessThanOrEqual(PAGE.right - PAGE.left);
+  expect(DISCLAIMER.join(' ')).toMatch(/UNOFFICIAL.*NOT OWNED OR ENDORSED BY CLOUD9 OR JETBRAINS/);
+});
+
+it('reaches both buttons in Credits with the arrow keys', () => {
+  const { menu_github, menu_repo } = CREDITS.buttons;
+  const [close, account, repository] = [0, 1, 2];
+  const spots = [{ x: 0, y: PAGE.bottom + 34 }, menu_github, menu_repo];
+  expect([moveFocus(spots, close, 'up'), moveFocus(spots, account, 'right'), moveFocus(spots, repository, 'left'), moveFocus(spots, repository, 'down')]).toEqual([account, repository, account, close]);
 });
 
 it('has every clip the page and the messages play', () => {
   expect(Object.keys(sheet('title').clips)).toEqual(['drop', 'idle', 'poke']);
   expect(Object.keys(sheet('puff').clips)).toEqual(['float', 'pop']);
-  for (const name of Object.keys(MENU)) expect(Object.keys(sheet(name).clips)).toEqual(expect.arrayContaining(['idle', 'over', 'down']));
+  for (const name of [...Object.keys(MENU), ...Object.keys(CREDITS.buttons)]) expect(Object.keys(sheet(name).clips)).toEqual(expect.arrayContaining(['idle', 'over', 'down']));
   expect(Object.keys(sheet('menu_play').clips)).toContain('wait');
   for (const name of ['page_credits', 'page_help']) expect(Object.keys(sheet(name).clips)).toEqual(['open', 'still', 'close']);
   for (const name of ['sign_start', 'sign_demo', 'sign_fall', 'sign_start_keys', 'sign_fall_keys']) {
