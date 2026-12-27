@@ -1,10 +1,7 @@
 import { openBooth, PortTaken, runningAt, type Booth, type Settings } from './booth.ts';
 
-/** `handed over` means that a browser which already ran took the window, so nobody can tell when it closes. */
-export type Shown = 'closed' | 'handed over';
-
-/** Database, game and window together. Gives the booth back when it has to stay open without a window to watch. */
-export async function runApp(settings: Settings, show: (url: string) => Promise<Shown>): Promise<'stopped' | 'was running' | Booth> {
+/** Database, game and window together. `show` is done when the window is closed. */
+export async function runApp(settings: Settings, show: (url: string) => Promise<void>): Promise<'stopped' | 'was running'> {
   let booth: Booth;
   try {
     booth = await openBooth(settings);
@@ -15,11 +12,9 @@ export async function runApp(settings: Settings, show: (url: string) => Promise<
     return 'was running';
   }
   try {
-    if ((await show(booth.url)) === 'handed over') return booth;
-  } catch (error) {
+    await show(booth.url);
+  } finally {
     await booth.close();
-    throw error;
   }
-  await booth.close();
   return 'stopped';
 }

@@ -15,8 +15,20 @@ Wait-Until 'the game answers' { Test-Booth }
 Wait-Until 'its window is open' { Get-Window }
 Wait-Until 'the database is there' { Test-Path $database }
 Start-Sleep 8
-Get-Window | ForEach-Object { Write-Output "$($_.ProcessName): $($_.MainWindowTitle)"; [void]$_.CloseMainWindow() }
-Wait-Until 'closing the window stops the program' { -not (Test-Booth) }
+$consoles = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'conhost', 'OpenConsole', 'WindowsTerminal' }
+if ($consoles) { throw "A console is on the screen: $($consoles.ProcessName)" }
+Write-Output 'ok: no console window'
 
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 4180 -State Listen).OwningProcess -Force
+Wait-Until 'the program was stopped by accident' { -not (Test-Booth) }
+if (-not (Get-Window)) { throw 'The game closed with the program.' }
 Invoke-Item $icon
-Wait-Until 'it opens a second time' { Test-Booth }
+Wait-Until 'the icon brings it back while the game is open' { Test-Booth }
+Start-Sleep 5
+if (-not (Test-Booth)) { throw 'It stopped although the game is open.' }
+
+Wait-Until 'closing the windows stops the program' { Get-Window | ForEach-Object { [void]$_.CloseMainWindow() }; -not (Test-Booth) }
+
+Move-Item (Join-Path $PSScriptRoot '..\dist') (Join-Path $PSScriptRoot '..\dist-away')
+Invoke-Item $icon
+Wait-Until 'a problem shows a message' { Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Trophy Cat' } }
