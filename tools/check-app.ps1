@@ -7,7 +7,8 @@ function Wait-Until($what, [scriptblock]$test) {
   foreach ($try in 1..60) { if (& $test) { return Write-Output "ok: $what" }; Start-Sleep 1 }
   throw "Not after 60 seconds: $what"
 }
-function Test-Booth { try { (Invoke-WebRequest 'http://localhost:4180' -UseBasicParsing -TimeoutSec 2).Content.Contains('trophy-cat-booth') } catch { $false } }
+# Not localhost: Windows tries its other address first and can lose two seconds, which looked like a program that had stopped.
+function Test-Booth { try { (Invoke-WebRequest 'http://127.0.0.1:4180' -UseBasicParsing -TimeoutSec 2).Content.Contains('trophy-cat-booth') } catch { $false } }
 function Get-Window { Get-Process | Where-Object { $_.MainWindowTitle -like '*Trophy Cat*' -and $_.ProcessName -in 'msedge', 'chrome' } }
 function Get-Console { Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'conhost', 'OpenConsole', 'WindowsTerminal' } }
 
