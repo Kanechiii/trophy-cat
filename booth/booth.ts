@@ -3,10 +3,15 @@ import { resolve } from 'node:path';
 import { Database } from './database.ts';
 import { boothServer, MARK } from './server.ts';
 
-const root = resolve(import.meta.dirname, '..');
 export type Settings = { folder: string; file: string; port: number };
-/** The port is always the same, because the browser keeps the leaderboard for one address. */
-export const SETTINGS: Settings = { folder: resolve(root, 'dist'), file: resolve(root, 'data', 'trophy-cat.db'), port: 4180 };
+
+/** The setup file for Windows puts a file named "installed" beside the game. That copy keeps its scores apart, so updating or removing it leaves them alone. */
+export function settingsFor(root: string, env: Record<string, string | undefined>, exists: (file: string) => boolean): Settings {
+  const data = env.LOCALAPPDATA && exists(resolve(root, 'installed')) ? resolve(env.LOCALAPPDATA, 'Trophy Cat') : resolve(root, 'data');
+  // The port is always the same, because the browser keeps the leaderboard for one address.
+  return { folder: resolve(root, 'dist'), file: resolve(data, 'trophy-cat.db'), port: 4180 };
+}
+export const SETTINGS = settingsFor(resolve(import.meta.dirname, '..'), process.env, existsSync);
 
 export type Booth = { url: string; close: () => Promise<void> };
 
@@ -20,7 +25,7 @@ const addressOf = (port: number) => `http://localhost:${port}`;
 
 /** Opens the database and then the game, so no round can end before there is a place for it. */
 export async function openBooth({ folder, file, port }: Settings): Promise<Booth> {
-  if (!existsSync(resolve(folder, 'index.html'))) throw new Error('The game is not built yet. Run: npm run app:install');
+  if (!existsSync(resolve(folder, 'index.html'))) throw new Error('The files of the game are missing. Install Trophy Cat again, or run: npm run app:install');
   const database = new Database(file);
   const server = boothServer(folder, database);
   try {

@@ -32,3 +32,50 @@ jobs:
       - run: npm run app:install
       - run: ./tools/check-app.ps1
         shell: pwsh
+  # The file people download.
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y nsis unzip
+      - run: npm ci
+      - run: npm run app:setup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: release/Trophy-Cat-Setup.exe
+          if-no-files-found: error
+  windows-setup:
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - run: ./tools/check-setup.ps1 -Setup (Resolve-Path Trophy-Cat-Setup.exe)
+        shell: pwsh
+  # A new version in package.json becomes a new release, with exactly the file that was checked.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, windows-app, windows-setup]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is out already."; exit 0; fi
+          gh release create "$tag" Trophy-Cat-Setup.exe --target "$GITHUB_SHA" --title "Trophy Cat $tag" --notes-file docs/release.md

@@ -1,17 +1,17 @@
 # Trophy Cat as an app
 
-An icon on the desktop opens the game in its own window and starts the database with it. Playing needs no internet. Setting it up needs the internet once.
+The app opens the game in its own window and starts the database with it. Playing needs no internet.
 
-## Set it up
+## Get it
 
-You need Windows, [Node.js](https://nodejs.org/) 22.18 or newer and Edge, which comes with Windows. In a terminal in this folder:
+1. Download `Trophy-Cat-Setup.exe` from the [latest release](https://github.com/Kanechiii/trophy-cat/releases/latest).
+2. Open it. It installs for you alone, without an administrator, and starts the game. **Trophy Cat** is now on the desktop and in the Start menu.
 
-```
-npm install
-npm run app:install
-```
+You need 64-bit Windows 10 or 11, and Edge, Chrome or Brave. Node.js is inside.
 
-**Trophy Cat** is now on the desktop and in the Start menu. After every update of the game, run the same two commands again. Do it too if you move this folder.
+**If Windows says that it protected your PC**, press **More info**, then **Run anyway**. The file has no paid signature, so Windows doesn't know it yet. A computer with Smart App Control turned on, or a managed one from a company, may not offer that button. Use the [one-file game](booth.md) there.
+
+**To update**, close the game and open the newer setup file. **To remove it**, use Installed apps in the Windows settings. It asks whether to delete the scores as well.
 
 ## Use it
 
@@ -19,7 +19,7 @@ npm run app:install
 2. Press F for full screen, and play.
 3. Close the game's window to stop. The database closes with it.
 
-Every finished round is saved in `data/trophy-cat.db` by itself. DataGrip does not have to be open. To look at the scores, see [the booth database](database.md).
+Every finished round is saved in `trophy-cat.db` by itself. DataGrip does not have to be open. **Trophy Cat scores** in the Start menu opens the folder with the file, which is `%LOCALAPPDATA%\Trophy Cat`. To look at the scores, see [the booth database](database.md).
 
 ## Good to know
 
@@ -29,3 +29,9 @@ Every finished round is saved in `data/trophy-cat.db` by itself. DataGrip does n
 - If the database program stops by accident, for example in Task Manager, where it is called Node.js, the game goes on and its rounds wait. Double-click the icon again, and they are saved.
 - If the icon says that port 4180 is taken, another program uses the address of the game. Close that one, or restart the computer.
 - To use another browser, set the Windows variable `TROPHY_CAT_BROWSER` to its full path. Chrome and Brave can do the same as Edge.
+
+## From the source code
+
+With Node.js 22.18 or newer, `npm install` and `npm run app:install` put an icon for this folder on the desktop instead. Run both again after every change of the game, or when the folder moves. That copy keeps its scores in `data/trophy-cat.db` in the folder. Both icons have the same name and the same address, so use one of them.
+
+`npm run app:setup` makes the setup file on Linux, in `release`. GitHub does the same for every change, tries the file on Windows, and publishes it as a release when the version in `package.json` is new.

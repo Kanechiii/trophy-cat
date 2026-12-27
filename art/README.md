@@ -1,6 +1,6 @@
 # Trophy Cat art set
 
-Status: Neil approved the cat and silver cup on 2026-12-27 (Manila). Everything else is matched to them and is waiting for Neil's look. All sheets and clips load and play in Phaser 4.3.0.
+All sheets and clips load and play in Phaser 4.3.0.
 
 Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loops and event frames. The three room layers are single pictures.
 
@@ -64,8 +64,6 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `..._m6` | walls and desks in ruins, for the finale. The desk's surface stays level. `src/art/stages.ts` has the rest |
 | `mood_air` | rising sparks (few, many, finale) |
 
-![The final round: the aura, the places in ruins and the arena's people](../docs/pictures/final-round-art.png)
-
 ## Using it in Phaser
 
 Made for Phaser 4 (checked with 4.3.0, MIT licence). Every sheet's `.json` is a Phaser atlas with frame names, positions, durations and pivots, plus the clip, event and click data. `sheets.json` lists everything to load.
@@ -106,7 +104,7 @@ A trophy that has never been dropped always uses its plain sheet. Count the drop
 - `bandageFor(name)` in `src/game/shelf.ts` picks plasters or gauze from the player's made-up name. It looks random but never changes during the day. Boss Cat's gold cup always gets plasters.
 - `wornSheet(scene, 'trophy_star', drops, 'gauze')` in `src/art/sprites.js` gives the right sheet name. The limits are in `worn_from_drops` in the JSON.
 - Only a trophy that hits the floor counts. A saved trophy keeps the look it had.
-- Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: the proposed plan keeps them for the day, and only the gold cup starts clean every round.
+- Boss Cat's gold cup has its own count. When the counts go back to 0 is the game's choice: they stay for the day, and only the gold cup starts clean every round.
 - The clips, pivots and click areas are the same at every stage.
 
 ## Places
@@ -145,4 +143,4 @@ One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and ob
 
 ## Source and licence
 
-Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Neil's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. This work was done outside JetBrains tools, so it does not count toward the bonus story. The licence is whichever one the game repository uses.
+Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Kanechiii's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. The licence is [MIT](../LICENSE), like the rest of the game.
