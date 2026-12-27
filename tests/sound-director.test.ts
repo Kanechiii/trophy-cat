@@ -9,7 +9,7 @@ const kinds = ['trophy_silver_cup', 'trophy_yarn', 'trophy_statue', 'trophy_cat_
 const kind = (id: number) => kinds[id]!;
 const fresh = (): RoundState => new Round(1).state;
 const heard = (event: RoundEvent, state = fresh()) => new Director().events([event], state, kind).map((c) => c.sound);
-const save = (id: number, close = false): RoundEvent => ({ kind: 'save', id, points: 100, x: SLOTS[id]!, y: 190, close });
+const save = (id: number, close = false): RoundEvent => ({ kind: 'save', id, points: 100, x: SLOTS[id]!, y: 190, close, gold: false });
 
 describe('trophies', () => {
   it('sound like what they are made of when they are dropped and caught', () => {

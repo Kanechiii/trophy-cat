@@ -1,6 +1,6 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
-import { CLOCKS, FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
-import { EARLY_COST, EARLY_REST, GLASS_COST, MOODS, savePoints } from './score';
+import { CLOCKS, FINALE_AT, GOLDEN_BETWEEN, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
+import { EARLY_COST, EARLY_REST, GLASS_COST, GOLDEN, MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
 import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
@@ -33,6 +33,7 @@ export type Trophy = {
   time: number;
   /** Turn in radians while falling. Clockwise is positive. */
   angle: number;
+  /** Only from its first glow until it is back on the shelf. */
   gold: boolean;
   /** Saves and drops in this round. */
   saves: number;
@@ -78,9 +79,10 @@ export type RoundState = {
 export type RoundEvent =
   | { kind: 'trick'; trick: Trick }
   | { kind: 'fall'; id: number }
-  | { kind: 'save'; id: number; points: number; x: number; y: number; close: boolean }
+  | { kind: 'save'; id: number; points: number; x: number; y: number; close: boolean; gold: boolean }
   | { kind: 'drop'; id: number }
   | { kind: 'false'; id: number; cost: number }
+  | { kind: 'golden'; id: number }
   | { kind: 'bluff' }
   | { kind: 'mood'; mood: number }
   | { kind: 'finale' }
@@ -124,10 +126,14 @@ export class Round {
   private length: number = ROUND.seconds;
   /** How many clocks have come down. */
   private clocks = 0;
+  /** When the golden trophy is due, or null once it has come. */
+  private goldenAt: number | null;
 
   /** `mood` is only for the demo. A player always starts with a Curious cat. */
   constructor(seed: number, mood = 0) {
     this.random = makeRandom(seed);
+    const [from, to] = GOLDEN_BETWEEN;
+    this.goldenAt = from + this.random() * (to - from);
     const x = SLOTS[3]!;
     this.beatFrom = x;
     this.beats = [{ clip: 'wake', seconds: 0.7 }];
@@ -223,13 +229,14 @@ export class Round {
   private save(trophy: Trophy, events: RoundEvent[]) {
     const s = this.state;
     const fallShare = trophy.time / this.falls.get(trophy.id)!.seconds;
-    const points = savePoints({ fallShare, streak: s.streak, mood: s.mood, gold: trophy.gold });
-    events.push({ kind: 'save', id: trophy.id, points, x: trophy.x, y: trophy.y, close: fallShare > 0.8 });
+    const points = savePoints({ fallShare, streak: s.streak, mood: s.mood, gold: trophy.gold }) + (trophy.gold ? GOLDEN.bonus : 0);
+    events.push({ kind: 'save', id: trophy.id, points, x: trophy.x, y: trophy.y, close: fallShare > 0.8, gold: trophy.gold });
     s.reactions.push(trophy.time);
     s.saved++;
     s.streak++;
     s.bestStreak = Math.max(s.bestStreak, s.streak);
-    trophy.saves++;
+    // The golden one only takes the place of a player's trophy for a moment.
+    if (!trophy.gold) trophy.saves++;
     trophy.phase = 'back';
     trophy.time = 0;
     trophy.angle = 0;
@@ -267,10 +274,6 @@ export class Round {
     this.opening = [...OPENING[mood]!];
     events.push({ kind: 'mood', mood });
     if (mood < BOSS) return;
-    // The mood only grows, so this happens once.
-    const standing = s.trophies.filter((t) => t.phase === 'standing');
-    const choices = standing.length ? standing : s.trophies;
-    choices[Math.floor(this.random() * choices.length)]!.gold = true;
     this.bossMustRise = true;
   }
 
@@ -296,7 +299,7 @@ export class Round {
     t.phase = 'broken';
     t.time = 0;
     t.angle = 0;
-    t.drops++;
+    if (!t.gold) t.drops++;
     this.state.dropped++;
     this.state.streak = 0;
     events.push({ kind: 'drop', id: t.id });
@@ -306,6 +309,7 @@ export class Round {
     t.phase = 'standing';
     t.time = 0;
     t.y = TROPHY_Y;
+    t.gold = false;
   }
 
   private moveExtras(dt: number, events: RoundEvent[]) {
@@ -365,12 +369,12 @@ export class Round {
 
   private startTrick(events: RoundEvent[]) {
     const s = this.state;
-    const gold = s.trophies.find((t) => t.gold)?.id ?? null;
     const clock = CLOCKS[this.clocks];
     const clockDue = !!clock && this.played >= clock.at && s.clock.phase === 'ticking' && !s.finale;
-    const opening = clockDue ? 'clock' : this.opening.shift();
-    const trick = opening && (clockDue || opening !== this.lastTrick) ? opening : nextTrick(s.mood, this.lastTrick, this.random, s.finale);
-    this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), gold, mood: s.mood, first: this.tricks === 0, heat: s.heat, finale: s.finale }, this.random);
+    const goldenDue = !clockDue && this.goldenAt !== null && this.played >= this.goldenAt && !s.finale;
+    const opening = clockDue ? 'clock' : goldenDue ? 'golden' : this.opening.shift();
+    const trick = opening && (clockDue || goldenDue || opening !== this.lastTrick) ? opening : nextTrick(s.mood, this.lastTrick, this.random, s.finale);
+    this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), mood: s.mood, first: this.tricks === 0, heat: s.heat, finale: s.finale }, this.random);
     if (this.bossMustRise) this.beats.unshift({ clip: 'boss_rise', seconds: LENGTH.boss_rise });
     this.bossMustRise = false;
     this.lastTrick = trick;
@@ -388,6 +392,10 @@ export class Round {
       t.time = 0;
       this.falls.set(t.id, { seconds: fallSecondsAt(s.mood, s.heat, s.streak), turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
       events.push({ kind: 'fall', id: t.id });
+    } else if (cue.kind === 'golden') {
+      s.trophies[cue.slot]!.gold = true;
+      this.goldenAt = null;
+      events.push({ kind: 'golden', id: cue.slot });
     } else if (cue.kind === 'bluff') {
       s.bluffs++;
       if (this.falseInTrick || this.held.length) return;
@@ -416,7 +424,7 @@ export class Round {
         s.streak = 0;
         s.falseClicks++;
         this.falseInTrick = true;
-        const cost = s.time - this.paidAt < EARLY_REST ? 0 : EARLY_COST * MOODS[s.mood]!.points;
+        const cost = s.time - this.paidAt < EARLY_REST ? 0 : EARLY_COST * MOODS[s.mood]!.points * (s.trophies[held.id]!.gold ? GOLDEN.early : 1);
         if (cost) this.paidAt = s.time;
         // The cat never calms down again, whatever the score.
         s.score -= cost;

@@ -20,6 +20,8 @@ export const CLOCKS: readonly { at: number; seconds: number }[] = [
   { at: 68, seconds: 2 },
   { at: 85, seconds: 6 }, { at: 92, seconds: 6 },
 ];
+/** The golden trophy comes once in a round, somewhere between these two, so nobody can wait for it. Scheming has begun by then, and the clocks of Boss Cat come later. */
+export const GOLDEN_BETWEEN = [40, 84] as const;
 /** Catching every clock makes a round this long, and nothing makes it longer. */
 export const LONGEST = PACE.seconds + CLOCKS.reduce((sum, { seconds }) => sum + seconds, 0);
 
