@@ -68,6 +68,10 @@ Open Settings between two rounds and press **Leaderboard** beside *Screen 2*. A 
 - It makes no sound, and nothing in it can start or change a round. If it is closed by accident, press Leaderboard again.
 - If nothing opens, the browser is blocking pop-ups. Allow them for this page and press the button again.
 
+### The booth goal
+
+Everybody fills one bar together: 1,000 saved trophies. Confetti falls when a player fills it, and the next thousand starts. It shows on the waiting screen, after each round and on the second screen. It starts from zero on a new day, and when staff clear the players.
+
 ### If the Windows taskbar stays on top
 
 A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up or flashing, then leave full screen and enter it again. If it stays, restart Windows Explorer from Task Manager.

@@ -1,0 +1,50 @@
+{
+ "image": "goal_fill.png",
+ "cell": [
+  4,
+  12
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  2.0,
+  6.0
+ ],
+ "clips": {
+  "blue": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  },
+  "gold": {
+   "first": 1,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "goal_fill.png",
+  "size": {
+   "w": 64,
+   "h": 12
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "blue",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   },
+   {
+    "name": "gold",
+    "from": 1,
+    "to": 1,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"blue_0","frame":{"x":0,"y":0,"w":4,"h":12},"rotated":false,"trimmed":false,"sourceSize":{"w":4,"h":12},"spriteSourceSize":{"x":0,"y":0,"w":4,"h":12},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"gold_0","frame":{"x":5,"y":0,"w":4,"h":12},"rotated":false,"trimmed":false,"sourceSize":{"w":4,"h":12},"spriteSourceSize":{"x":0,"y":0,"w":4,"h":12},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

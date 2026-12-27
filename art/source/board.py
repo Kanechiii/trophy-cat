@@ -80,6 +80,53 @@ def row_new():
     return cv
 
 
+def goal_panel(open_to=1.0):
+    """The same size as the board: a title and a long empty bar."""
+    w, h = BOARD
+    cv = Canvas(w, h)
+    tall = max(18, round(h * open_to))
+    y = (h - tall) // 2
+    box(cv, 0, y, w, tall, "white", "shade")
+    rect(cv, 2, y + 2, w - 4, 18, "gold"), rect(cv, 2, y + 2, w - 4, 2, "gold_lt"), rect(cv, 2, y + 18, w - 4, 2, "gold_dk"), rect(cv, 2, y + 20, w - 4, 1, "ink")
+    title = "TODAY'S BOOTH GOAL"
+    for x in (w // 2 - bold.width(title) // 2 - 22, w // 2 + bold.width(title) // 2 + 9):
+        cup(cv, x, y + 5)
+    bold.words(cv, title, w // 2 - bold.width(title) // 2, y + 5, "ink")
+    if open_to == 1:
+        track(cv, 11, 43, w - 22, 14)
+    return cv
+
+
+def track(cv, x, y, w, h):
+    rect(cv, x, y, w, h, "ink"), rect(cv, x + 1, y + 1, w - 2, h - 2, "frost"), rect(cv, x + 1, y + 1, w - 2, 2, "shade")
+
+
+def goal_bar(w, left, right, words):
+    """One line with a cup, a label, an empty bar and room for a number."""
+    cv = Canvas(w, 20)
+    box(cv, 0, 0, w, 20, "white", "shade")
+    cup(cv, 6, 4)
+    bold.words(cv, words, 23, 4, "ink")
+    track(cv, left, 4, right - left, 11)
+    return cv
+
+
+def goal_full(w):
+    cv = Canvas(w, 20)
+    box(cv, 0, 0, w, 20, "gold", "gold_dk")
+    rect(cv, 2, 2, w - 4, 2, "gold_lt")
+    for x in (8, w - 21):
+        cup(cv, x, 4)
+    return cv
+
+
+def goal_fill(face, light, dark):
+    """A slice of the bar, which the game stretches."""
+    cv = Canvas(4, 12)
+    rect(cv, 0, 0, 4, 12, face), rect(cv, 0, 0, 4, 3, light), rect(cv, 0, 10, 4, 2, dark)
+    return cv
+
+
 def card(rank, open_to=1.0):
     face, light, dark = RANKS[rank]
     w, h = CARD
@@ -301,6 +348,10 @@ def sheets():
     """Name, width, height, columns, clips and the clips that loop."""
     w, h = BOARD
     yield "board", w, h, 6, {"open": [board(q) for q in (.25, .6, .9)], "still": [board()], "close": [board(q) for q in (.7, .3)]}, []
+    yield "goal", w, h, 6, {"open": [goal_panel(q) for q in (.3, .6, .9)], "still": [goal_panel()], "close": [goal_panel(q) for q in (.7, .3)]}, []
+    yield "goal_bar", 432, 20, 1, {"still": [goal_bar(432, 110, 310, "BOOTH GOAL")], "full": [goal_full(432)]}, []
+    yield "goal_bar_small", 312, 20, 1, {"still": [goal_bar(312, 60, 200, "GOAL")], "full": [goal_full(312)]}, []
+    yield "goal_fill", 4, 12, 1, {"blue": [goal_fill("blue", "sky", "blue_dk")], "gold": [goal_fill("gold", "gold_lt", "gold_dk")]}, []
     yield "board_new", 296, ROW, 1, {"still": [row_new()]}, []
     w, h = CARD
     clips = {}

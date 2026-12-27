@@ -211,7 +211,7 @@ export class PlayScene extends Phaser.Scene {
       }
     } else if (this.mode === 'name') this.namePage!.update(seconds);
     else {
-      this.result!.update(this.modeTime);
+      if (this.result!.update(this.modeTime)) gameSound.goal();
       if (this.modeTime >= RESULT_SECONDS) this.nap();
     }
   }

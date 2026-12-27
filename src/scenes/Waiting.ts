@@ -1,8 +1,11 @@
 import * as Phaser from 'phaser';
 import { BOARD, CARD, PAWS, cardX, rankLook, rowY } from '../art/leaderboard';
+import { GOAL_PANEL } from '../art/goal';
 import { SLOTS } from '../game/screen';
+import { goalAt } from '../game/boothgoal';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
 import { showingAt, waitingSeconds } from '../game/waiting';
+import { GoalFill } from './GoalBar';
 import { RED_INK, pointsText } from './Points';
 
 /** The rows come in one after the other. */
@@ -12,12 +15,13 @@ const MOST_SAVED = 99;
 
 const savedText = (entry: Entry) => (entry.saved === null ? '-' : String(Math.min(MOST_SAVED, entry.saved)));
 
-/** What stands in the room while the cat naps: today's best players, then a card for each trophy. */
+/** What stands in the room while the cat naps: today's best players, the booth goal, then a card for each trophy. */
 export class Waiting {
   private boxes: Phaser.GameObjects.Container[] = [];
   /** Words and medals, in the order they appear. */
   private steps: Phaser.GameObjects.Container[] = [];
   private picture: { sprite: Phaser.GameObjects.Sprite; sheet: string; look: string } | null = null;
+  private goal: GoalFill | null = null;
   private part = -1;
   private closing = false;
   /** The age at which the picture had unfolded, so the words never stick out of it. */
@@ -39,13 +43,15 @@ export class Waiting {
     if (part !== this.part) {
       this.destroy();
       this.part = part;
-      if (part) this.card(this.slots[part - 1]!);
-      else this.board();
+      if (part === 0) this.board();
+      else if (part === 1) this.boothGoal();
+      else this.card(this.slots[part - 2]!);
     }
     if (closing && !this.closing) this.play('close');
     this.closing = closing;
     if (this.openAt === null && this.picture!.sprite.anims.getName().includes('/still')) this.openAt = age;
     const { openAt } = this;
+    if (openAt !== null) this.goal?.grow(age - openAt - ROW_EVERY);
     this.steps.forEach((step, i) => step.setVisible(!closing && openAt !== null && age >= openAt + i * ROW_EVERY));
   }
 
@@ -54,6 +60,7 @@ export class Waiting {
     this.boxes = [];
     this.steps = [];
     this.picture = null;
+    this.goal = null;
     this.openAt = null;
     this.closing = false;
     this.part = -1;
@@ -74,6 +81,18 @@ export class Waiting {
       ]);
     });
     this.open(BOARD.x, BOARD.y, 'board', '', rows);
+  }
+
+  private boothGoal() {
+    const { line, bar, call } = GOAL_PANEL;
+    const { total, goal } = goalAt(this.shelf.saved);
+    this.goal = new GoalFill(this.scene, bar, 0, total, true);
+    const words = (y: number, text: string, font: string) => this.scene.add.container(0, y, [this.scene.add.bitmapText(0, 0, font, text).setLetterSpacing(-2).setOrigin(0.5)]);
+    this.open(BOARD.x, BOARD.y, 'goal', '', [
+      words(line, `${total.toLocaleString('en-US')} OF ${goal.toLocaleString('en-US')} TROPHIES SAVED`, 'bold_ink'),
+      this.goal,
+      words(call, 'EVERY TROPHY YOU SAVE COUNTS', 'letters_ink'),
+    ]);
   }
 
   private card(slot: number) {
