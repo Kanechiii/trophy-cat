@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
-import { PAWS, RESULT_BOARD, RESULT_CARD, rankLook } from '../art/leaderboard';
+import { PAWS, RESULT_BOARD, RESULT_CARD, RESULT_REPORT, rankLook } from '../art/leaderboard';
 import { typicalReaction } from '../game/award';
 import type { RoundState } from '../game/round';
+import { reactionText, skillReport } from '../game/report';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
 import { Points, RED_INK, pointsText } from './Points';
 import type { Box } from './Ring';
@@ -10,13 +11,14 @@ import type { Box } from './Ring';
 export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 242, width: 160, height: 28 }, { x: 316, y: 242, width: 132, height: 28 }];
 /** Seconds after the round: the trophy, the points counting up, and the lines of the leaderboard one after the other. */
 const AT = { board: 0.12, trophy: 0.28, name: 0.4, paws: 0.5, points: 0.5, counted: 1.1, fields: 0.8, rows: 0.4 };
+/** The card turns over once, and then the skill report fills in. */
+const TURN = { at: 5, seconds: 0.36, rows: 0.1, every: 0.3, bar: 0.5, title: 1.6 };
 const EVERY = { paw: 0.09, field: 0.12, row: 0.07 };
+
+const BLUE = 0x00aeef;
 
 type Item = Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject;
 type Facts = { player: Entry; shelf: Shelf; round: RoundState; named: boolean; readyAt: number; /** False when the player comes back from the name page. */ fresh: boolean };
-
-/** A reaction in as few letters as fit. */
-const reactionText = (seconds: number | null) => (seconds === null ? '-' : seconds < 0.9995 ? `${Math.round(seconds * 1000)}MS` : `${seconds.toFixed(1)}S`);
 
 /** After a round: the trophy the player won, and today's best beside it. It looks and opens like the leaderboard of the waiting screen. */
 export class Result {
@@ -24,6 +26,9 @@ export class Result {
   private readonly steps: { at: number; item: Item }[] = [];
   private readonly points: Points;
   private readonly score: number;
+  /** The two sides of the player's card. */
+  private readonly sides: Phaser.GameObjects.Container[];
+  private readonly bars: { at: number; bar: Phaser.GameObjects.Rectangle; share: number }[] = [];
 
   constructor(private readonly scene: Phaser.Scene, depth: number, { player, shelf, round, named, readyAt, fresh }: Facts) {
     this.box = scene.add.container(0, 0).setDepth(depth);
@@ -57,6 +62,8 @@ export class Result {
       ]);
     }), EVERY.field);
 
+    this.sides = [card, this.report(round)];
+
     const board = scene.add.container(RESULT_BOARD.x, RESULT_BOARD.y).setVisible(false);
     this.box.add(board);
     this.steps.push({ at: AT.board, item: board });
@@ -72,6 +79,9 @@ export class Result {
   /** `time` counts from the end of the round. */
   update(time: number) {
     for (const { at, item } of this.steps) item.setVisible(time >= at);
+    const turned = Phaser.Math.Clamp((time - TURN.at) / TURN.seconds, 0, 1);
+    this.sides.forEach((side, i) => side.setVisible(turned < 0.5 === (i === 0)).setScale(Math.abs(1 - 2 * turned), 1));
+    for (const { at, bar, share } of this.bars) bar.setScale(share * Phaser.Math.Easing.Cubic.Out(Phaser.Math.Clamp((time - at) / TURN.bar, 0, 1)), 1);
     const share = Phaser.Math.Clamp((time - AT.points) / (AT.counted - AT.points), 0, 1);
     const shown = Math.round(this.score * Phaser.Math.Easing.Cubic.Out(share));
     this.points.write(`*${pointsText(shown)}`, shown < 0 ? 'red' : 'gold');
@@ -79,6 +89,23 @@ export class Result {
 
   destroy() {
     this.box.destroy();
+  }
+
+  private report(round: RoundState) {
+    const { head, row, left, right, barWidth, small, title } = RESULT_REPORT;
+    const side = this.scene.add.container(RESULT_CARD.x, RESULT_CARD.y, [this.scene.add.image(0, 0, 'result_report', 'still_0'), this.letters(0, head, 'SKILL REPORT')]);
+    this.box.add(side);
+    const report = skillReport(round);
+    const start = TURN.at + TURN.seconds + TURN.rows;
+    report.lines.forEach(({ word, value, share }, i) => {
+      const y = row.first + i * row.height;
+      const bar = this.scene.add.rectangle(left - 1, y + row.bar - 3, barWidth + 2, 4, BLUE).setOrigin(0, 0).setScale(0, 1);
+      this.bars.push({ at: start + i * TURN.every, bar, share });
+      side.add([this.letters(left, y - 2, word).setOrigin(0, 0.5), bar]);
+      this.later(side, start + i * TURN.every, [this.letters(right, y - 2, value).setOrigin(1, 0.5)]);
+    });
+    this.later(side, start + TURN.title, [this.letters(0, small, 'YOUR SKILL TITLE', 'letters'), this.letters(0, title, report.title.toUpperCase())]);
+    return side;
   }
 
   private row(entry: Entry, i: number, shelf: Shelf, mine: boolean) {

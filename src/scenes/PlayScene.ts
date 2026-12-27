@@ -35,7 +35,7 @@ import { gameSound } from '../sound';
 const GOLD = 'trophy_gold_cup';
 /** A result cannot be skipped by a click meant for the last trophy. */
 const RESULT_LOCK = 1.2;
-const RESULT_SECONDS = 14;
+const RESULT_SECONDS = 16;
 /** How long the new name stays on the leaderboard before the next player's turn. */
 const NAMED_SECONDS = 7;
 /** After the leaderboard and all the cards, the cat plays by itself this long, until somebody clicks. */

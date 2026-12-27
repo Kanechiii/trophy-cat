@@ -55,7 +55,12 @@ export type RoundState = {
   saved: number;
   dropped: number;
   falseClicks: number;
+  /** Bluffs the cat finished, and those without an early click. */
+  bluffs: number;
   bluffsResisted: number;
+  /** Every click or key press meant to catch something, and those that did. */
+  tries: number;
+  hits: number;
   /** Seconds from each fall to its save. */
   reactions: number[];
   over: boolean;
@@ -91,6 +96,9 @@ export type RoundEvent =
 
 const ON_THE_WALL = (): RoundState['clock'] => ({ phase: 'ticking', ...CLOCK_AT, time: 0, seconds: 0 });
 
+/** Above everything that can be clicked. */
+const NOWHERE = -1000;
+
 type Fall = { seconds: number; turn: 1 | -1; trail: Falling['trail'] };
 
 /** Falls slowly at first, then faster. `share` runs from 0 to 1. */
@@ -125,7 +133,7 @@ export class Round {
     this.beats = [{ clip: 'wake', seconds: 0.7 }];
     this.state = {
       time: 0, left: ROUND.seconds, added: 0, score: 0, mood, heat: 0, finale: false, streak: 0, bestStreak: 0,
-      saved: 0, dropped: 0, falseClicks: 0, bluffsResisted: 0, reactions: [], over: false,
+      saved: 0, dropped: 0, falseClicks: 0, bluffs: 0, bluffsResisted: 0, tries: 0, hits: 0, reactions: [], over: false,
       cat: { x, hop: 0, clip: 'wake', time: 0, beat: 0 },
       trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
       mouse: null,
@@ -159,6 +167,7 @@ export class Round {
   click(x: number, y: number): RoundEvent[] {
     const s = this.state;
     if (s.over || !Number.isFinite(x) || !Number.isFinite(y)) return [];
+    s.tries++;
     const events: RoundEvent[] = [];
     const falling = [...this.falls].map(([id, { trail }]) => ({ id, trail }));
     const result = judgeClick(x, y, falling, s.trophies.filter((t) => t.phase === 'standing'));
@@ -186,6 +195,7 @@ export class Round {
     } else if (result.kind === 'maybeFalse' && !this.held.some((h) => h.id === result.id)) {
       this.held.push({ id: result.id, seconds: 0 });
     }
+    if (events.some(({ kind }) => kind === 'save' || kind === 'bonus' || kind === 'time')) s.hits++;
     return events;
   }
 
@@ -206,7 +216,8 @@ export class Round {
     // It hangs in the middle, so it gets the same reach as a trophy.
     if (s.clock.phase === 'falling' && Math.abs(s.clock.x - here.x) <= PUSH_REACH + 1) return this.click(s.clock.x, s.clock.y);
     if (s.glass && inFront(s.glass.x)) return this.click(s.glass.x, s.glass.y);
-    return here.phase === 'standing' ? this.click(here.x, here.y) : [];
+    // Nothing is there to catch, which still is a try.
+    return this.click(here.x, here.phase === 'standing' ? here.y : NOWHERE);
   }
 
   private save(trophy: Trophy, events: RoundEvent[]) {
@@ -378,6 +389,7 @@ export class Round {
       this.falls.set(t.id, { seconds: fallSecondsAt(s.mood, s.heat, s.streak), turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
       events.push({ kind: 'fall', id: t.id });
     } else if (cue.kind === 'bluff') {
+      s.bluffs++;
       if (this.falseInTrick || this.held.length) return;
       s.bluffsResisted++;
       events.push({ kind: 'bluff' });
