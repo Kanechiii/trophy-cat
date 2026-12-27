@@ -4,17 +4,23 @@
 
 <p align="center"><b>Save the trophies. Don't trust the cat.</b></p>
 
-<p align="center">
-  <img src="docs/media/badge-category.svg" alt="Cloud9 x JetBrains: Category 3">
-  <img src="https://img.shields.io/github/actions/workflow/status/Kanechiii/trophy-cat/check.yml?branch=main&style=for-the-badge&label=CHECKS" alt="Checks on the main branch">
-  <img src="docs/media/badge-licence.svg" alt="Licence: MIT">
-</p>
-
 <p align="center">A two-minute pixel art reaction game for event booths.<br>One click to start, nothing to explain, and no Wi-Fi needed.</p>
 
-<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.png" width="504" alt="Download for Windows"></a></p>
+<p align="center">
+  <img src="docs/media/badges/category.svg" alt="Cloud9 x JetBrains: Category 3">
+  <img src="docs/media/badges/junie.svg" alt="JetBrains: Junie CLI">
+  <img src="docs/media/badges/datagrip.svg" alt="Scores open in DataGrip"><br>
+  <img src="docs/media/badges/windows.svg" alt="Windows 10 and 11">
+  <img src="docs/media/badges/offline.svg" alt="Wi-Fi not needed">
+  <img src="docs/media/badges/round.svg" alt="Round: 2 minutes"><br>
+  <img src="docs/media/badges/phaser.svg" alt="Phaser 4">
+  <img src="docs/media/badges/typescript.svg" alt="TypeScript 7">
+  <img src="docs/media/badges/licence.svg" alt="Licence: MIT">
+</p>
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
+
+<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="520" alt="Download for Windows"></a></p>
 
 ## THE CHALLENGE
 
@@ -40,7 +46,7 @@ Everyone who has met a cat knows the rule already, so the booth needs no tutoria
 
 ## PLAY IT
 
-1. Press **Download for Windows** at the top, and get `Trophy-Cat-Setup.exe` from the latest release.
+1. Press **Download for Windows** above, and get `Trophy-Cat-Setup.exe` from the latest release.
 2. Open it. The game installs in a few seconds and starts by itself. Next time, use the icon on the desktop.
 
 It runs on 64-bit Windows 10 and 11, and nothing else has to be installed. If Windows says that it protected your PC, press **More info** and **Run anyway**. The file is new and has no paid signature.
