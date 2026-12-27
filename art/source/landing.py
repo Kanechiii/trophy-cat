@@ -214,7 +214,8 @@ def title_clips():
 
 
 # ---------- the menu ----------
-MENU = {"play": (150, 36), "settings": (150, 36), "credits": (150, 36), "help": (40, 36), "github": (126, 32)}
+MENU = {"play": (150, 36), "settings": (150, 36), "credits": (150, 36), "help": (40, 36), "github": (126, 32), "repo": (126, 32)}
+LINKS = ("github", "repo")                                              # the two buttons in Credits
 
 
 def pill(cv, x, y, w, h, faces, sunk):
@@ -278,9 +279,17 @@ HANDLE = ["..####. .##..##. ##....## ##.##### ##.##.## ##.##.## ##.##### ##.....
           "...... ...... ...... .####. ###### ##..## ##.... ##.... ##..## ###### .####.", "##.... ##.... ##.... ##.##. ###### ###.## ##..## ##..## ##..## ##..## ##..##"] + [".. ## ## .. ## ## ## ## ## ## ##"] * 3
 
 
-def handle(cv, x, y):
-    """@Kanechiii in capitals and small letters, as heavy as the other words."""
-    for art in HANDLE:
+O = "...... ...... ...... .####. ###### ##..## ##..## ##..## ##..## ###### .####."
+T = ".##.. .##.. .##.. ##### ##### .##.. .##.. .##.. .##.. .#### ..###"
+REPO = [T, "..... ..... ..... ##.## ##### ###.. ##... ##... ##... ##... ##...", O,
+        "...... ...... ...... #####. ###### ##..## ##..## ##..## ##..## ###### #####. ##.... ##....", HANDLE[6],
+        "...... ...... ...... ##..## ##..## ##..## ##..## ##..## ##..## ###### .##### ....## .####.",
+        ".... .... .... .... .... .... #### ####", HANDLE[5], HANDLE[2], T]
+
+
+def label(cv, x, y, letters):
+    """@Kanechiii or trophy-cat, in small letters as heavy as the other words."""
+    for art in letters:
         rows = art.split(" ")
         cv.stamp(rows, x, y, {"#": "ink"})
         x += max(len(r) for r in rows) + 1
@@ -293,9 +302,9 @@ def button(name, state="idle", i=0, blank=False):
     over, down = state == "over", state == "down"
     blue = name in ("play", "help")
     faces = ("blue_lt" if over else "blue", "sky", "navy") if blue else ("frost" if over else "white", "white", "deep")
-    if name == "github":                                                 # its icon stays still, so only the thick side moves
+    if name in LINKS:                                                    # their icons stay still, so only the thick side moves
         slab(cv, w, h, ("white", "sky" if over else "white", "blue" if over else "deep"), 2 if down else 0, 3 if down else 5)
-        handle(cv, 44, 8 + (2 if down else 0))                           # GitHub's own icon goes at the left, 16 wide
+        label(cv, 44, 8 + (2 if down else 0), HANDLE if name == "github" else REPO)                           # GitHub's own icon goes at the left, 16 wide
         return cv
     sunk = 4 if down else 0 if over else 1
     slab(cv, w, h, faces, sunk, 5)
@@ -318,7 +327,7 @@ def button(name, state="idle", i=0, blank=False):
 
 
 def menu_clips(name):
-    out = {"idle": [button(name)], "over": [button(name, "over", i) for i in range(1 if name == "github" else 8)], "down": [button(name, "down")]}
+    out = {"idle": [button(name)], "over": [button(name, "over", i) for i in range(1 if name in LINKS else 8)], "down": [button(name, "down")]}
     return out | ({"wait": [button(name, blank=True)]} if name == "play" else {})
 
 
@@ -654,7 +663,7 @@ def sheets():
     yield "title", *TITLE, 6, title_clips(), ["idle"]
     yield "puff", 56, 40, 8, {"float": [puff(i, 24) for i in range(24)], "pop": [puff(0, 24, q) for q in (.25, .5, .7, .85)]}, ["float"]
     for name, size in MENU.items():
-        yield f"menu_{name}", *size, 5, menu_clips(name), [] if name == "github" else ["over"]
+        yield f"menu_{name}", *size, 5, menu_clips(name), [] if name in LINKS else ["over"]
     for name in ("page_credits", "page_help"):
         yield name, *PAGE, 3, page_clips(name), []
     for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys"):
