@@ -16,9 +16,13 @@ const CROWD_BACK = 0.4;
 const MIX: Record<Instrument, number> = { lead: 0.15, harmony: 0.09, sparkle: 0.1, bass: 0.3, kick: 0.42, snare: 0.2, hat: 0.075 };
 const DUTY = { lead: 0.25, harmony: 0.5, sparkle: 0.125 } as const;
 
-/** Plays the effects and the music. Any failure turns sound off and leaves the game running. */
+/** After a failure, a click brings the sound back, but not sooner than this many milliseconds. */
+const TRY_AGAIN = 10_000;
+
+/** Plays the effects and the music. Any failure turns sound off for a while and leaves the game running. */
 export class Speaker {
   broken = false;
+  private brokenAt = 0;
   /** The last step before the loudspeakers, so a test can measure what players hear. */
   output: AudioNode | null = null;
   private context: AudioContext | null = null;
@@ -58,7 +62,10 @@ export class Speaker {
 
   /** Browsers allow sound only after a click, so call this from every click. */
   unlock() {
+    if (this.broken && performance.now() - this.brokenAt >= TRY_AGAIN) this.broken = false;
     this.safely(() => {
+      // The browser can close it by itself, for example when the sound device goes away.
+      if (this.context?.state === 'closed') this.close();
       if (!this.context) this.connect(this.open());
       if (this.context!.state === 'running') return;
       this.unlockedAt = performance.now();
@@ -141,6 +148,10 @@ export class Speaker {
     this.context?.close().catch(() => {});
     this.context = null;
     this.gains = null;
+    this.crowdSources.clear();
+    this.playing = 0;
+    // A new one counts its time from zero, so the old times would keep every sound quiet.
+    this.lastPlayed.clear();
   }
 
   private safely(work: () => void) {
@@ -149,6 +160,7 @@ export class Speaker {
       work();
     } catch (error) {
       this.broken = true;
+      this.brokenAt = performance.now();
       this.close();
       console.warn('Sound is off, the game goes on:', error);
     }
@@ -223,7 +235,7 @@ export class Speaker {
     source.connect(size).connect(side).connect(out);
     source.start(now + delay);
     this.playing++;
-    source.onended = () => { this.playing--; side.disconnect(); };
+    source.onended = () => { this.playing = Math.max(0, this.playing - 1); side.disconnect(); };
 
     if (sound === 'rise' || sound === 'finish') {
       // The music steps back so the big moments are clear.

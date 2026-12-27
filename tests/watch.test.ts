@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { watchForFreeze } from '../src/watch';
+import { watchForFreeze, watchGraphics } from '../src/watch';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -39,4 +39,32 @@ it('does not take a hidden page for a frozen one, but looks again when it is bac
   loop.frame++;
   vi.advanceTimersByTime(1000);
   expect(onFreeze).not.toHaveBeenCalled();
+});
+
+function withGraphics() {
+  const page = Object.assign(new EventTarget(), { setTimeout: (work: () => void, ms: number) => setTimeout(work, ms), clearTimeout: (id: number) => clearTimeout(id) });
+  const [onLost, onGone] = [vi.fn(), vi.fn()];
+  watchGraphics(onLost, page as unknown as Window, onGone);
+  return { onLost, onGone, say: (what: 'lost' | 'restored') => page.dispatchEvent(new Event(`webglcontext${what}`)) };
+}
+
+it('pauses when the graphics are gone, and carries on when they come back', () => {
+  const { onLost, onGone, say } = withGraphics();
+  say('lost');
+  expect(onLost).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(3000);
+  say('restored');
+  vi.advanceTimersByTime(60000);
+  expect(onGone).not.toHaveBeenCalled();
+});
+
+it('starts again when the graphics stay away', () => {
+  const { onGone, say } = withGraphics();
+  say('lost');
+  say('restored');
+  say('lost');
+  vi.advanceTimersByTime(4900);
+  expect(onGone).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(200);
+  expect(onGone).toHaveBeenCalledTimes(1);
 });
