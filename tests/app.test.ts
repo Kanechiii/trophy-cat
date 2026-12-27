@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { findBrowser, isOpen, windowArguments } from '../booth/browser';
-import { openBooth, PortTaken, type Booth } from '../booth/booth';
+import { openBooth, PortTaken, settingsFor, type Booth } from '../booth/booth';
 import { runApp } from '../booth/window';
 
 describe('the browser for the app window', () => {
@@ -44,6 +44,20 @@ it('knows from the browser\'s own lock whether its window is open', () => {
     expect(isOpen(profile)).toBe(true);
   }
   rmSync(profile, { recursive: true });
+});
+
+describe('where the scores are', () => {
+  const env = { LOCALAPPDATA: join('home', 'AppData', 'Local') };
+
+  it('is the project folder for a copy of the repository', () => {
+    expect(settingsFor('project', env, () => false).file).toBe(resolve('project', 'data', 'trophy-cat.db'));
+  });
+
+  it('is outside the program for the downloaded app, so an update cannot remove them', () => {
+    const { folder, file } = settingsFor('program', env, (path) => path === resolve('program', 'installed'));
+    expect(folder).toBe(resolve('program', 'dist'));
+    expect(file).toBe(resolve(env.LOCALAPPDATA, 'Trophy Cat', 'trophy-cat.db'));
+  });
 });
 
 describe('the app', () => {
