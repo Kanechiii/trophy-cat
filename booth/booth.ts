@@ -13,11 +13,12 @@ export function settingsFor(root: string, env: Record<string, string | undefined
 }
 export const SETTINGS = settingsFor(resolve(import.meta.dirname, '..'), process.env, existsSync);
 
-export type Booth = { url: string; close: () => Promise<void> };
+export type Booth = { url: string; pages: ReadonlySet<object>; close: () => Promise<void> };
 
+/** By another program, or by Windows, which keeps some for itself. */
 export class PortTaken extends Error {
   constructor(port: number) {
-    super(`Port ${port} is taken. Trophy Cat is probably running already, so look for its other window.`);
+    super(`Port ${port} is taken. Close the program that uses it, or restart the computer.`);
   }
 }
 
@@ -27,10 +28,11 @@ const addressOf = (port: number) => `http://localhost:${port}`;
 export async function openBooth({ folder, file, port }: Settings): Promise<Booth> {
   if (!existsSync(resolve(folder, 'index.html'))) throw new Error('The files of the game are missing. Install Trophy Cat again, or run: npm run app:install');
   const database = new Database(file);
-  const server = boothServer(folder, database);
+  const pages = new Set<object>();
+  const server = boothServer(folder, database, pages);
   try {
     await new Promise<void>((done, fail) => {
-      server.once('error', (error: NodeJS.ErrnoException) => fail(error.code === 'EADDRINUSE' ? new PortTaken(port) : error));
+      server.once('error', (error: NodeJS.ErrnoException) => fail(error.code === 'EADDRINUSE' || error.code === 'EACCES' ? new PortTaken(port) : error));
       server.listen(port, '127.0.0.1', done);
     });
   } catch (error) {
@@ -39,6 +41,7 @@ export async function openBooth({ folder, file, port }: Settings): Promise<Booth
   }
   return {
     url: addressOf(port),
+    pages,
     close: () => new Promise((done) => {
       server.close(() => {
         database.close();

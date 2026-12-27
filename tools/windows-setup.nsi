@@ -29,12 +29,20 @@ UninstPage uninstConfirm
 UninstPage instfiles
 
 ; Windows does not let anybody write to a program that is running.
+; The program needs a few seconds to stop after its window is closed.
 !macro WaitUntilClosed
   again:
+    StrCpy $1 0
+  look:
     IfFileExists "$INSTDIR\node.exe" 0 closed
     ClearErrors
     FileOpen $0 "$INSTDIR\node.exe" a
     IfErrors 0 free
+    IntOp $1 $1 + 1
+    IntCmp $1 24 0 0 ask
+    Sleep 500
+    Goto look
+  ask:
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Trophy Cat is open. Close its window, then press Retry." /SD IDCANCEL IDRETRY again
     SetErrorLevel 1
     Quit

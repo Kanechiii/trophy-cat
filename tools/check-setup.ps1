@@ -15,7 +15,28 @@ function Wait-Until($what, [scriptblock]$test) {
   throw "Not after 60 seconds: $what"
 }
 
-Assert 'it installs' ((Install) -eq 0)
+# A page that could not load has the title of its address, so this title means that the game is really there.
+function Get-Game { Get-Process | Where-Object { $_.MainWindowTitle -like '*Trophy Cat*' -and $_.ProcessName -in 'msedge', 'chrome' } }
+function Show-Windows { Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Output "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }; Get-Content (Join-Path $env:LOCALAPPDATA 'Trophy Cat\app.log') -ErrorAction SilentlyContinue }
+function Assert-Playing($when) {
+  foreach ($try in 1..60) { if (Get-Game) { break }; Start-Sleep 1 }
+  Start-Sleep 15
+  if (-not ((Get-Game) -and (Test-Booth))) { Show-Windows; throw "The game is not there $when" }
+  Write-Output "ok: the game is there $when"
+}
+
+# With a double-click, as people do it. The game must open by itself.
+[void](Start-Process $Setup -PassThru)
+Assert-Playing 'after a double-click on the setup file'
+foreach ($pause in 0, 500, 1500) {
+  Get-Game | ForEach-Object { [void]$_.CloseMainWindow() }
+  Start-Sleep -Milliseconds $pause
+  Invoke-Item $icon
+  Assert-Playing "after closing it and opening it again $pause ms later"
+}
+Get-Game | ForEach-Object { [void]$_.CloseMainWindow() }
+Wait-Until 'closing the window stops the program' { -not (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $node }) }
+Assert 'it installs without a question' ((Install) -eq 0)
 Assert 'the icon is on the desktop' (Test-Path $icon)
 Assert 'Node.js is the signed file of its makers' ((Get-AuthenticodeSignature $node).Status -eq 'Valid')
 

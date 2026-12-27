@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { findBrowser, isOpen, windowArguments } from '../booth/browser';
-import { openBooth, PortTaken, settingsFor, type Booth } from '../booth/booth';
+import { openBooth, settingsFor, type Booth } from '../booth/booth';
 import { runApp } from '../booth/window';
 
 describe('the browser for the app window', () => {
@@ -38,6 +38,7 @@ it('knows from the browser\'s own lock whether its window is open', () => {
   writeFileSync(join(profile, 'lockfile'), '');
   expect(isOpen(profile)).toBe(true);
   rmSync(join(profile, 'lockfile'));
+  expect(isOpen(profile)).toBe(false);
   if (process.platform !== 'win32') {
     // There it is a link that points at nothing.
     symlinkSync('nowhere', join(profile, 'SingletonLock'));
@@ -81,28 +82,80 @@ describe('the app', () => {
     rmSync(place, { recursive: true });
   });
 
+  /** A browser like the real ones. `page` keeps the connection that an open page keeps. */
+  const page = async (url: string) => {
+    const closing = new AbortController();
+    const answer = await fetch(`${url}/open`, { signal: closing.signal });
+    void answer.text().catch(() => {});
+    return () => closing.abort();
+  };
+  const quick = { look: 10, start: 400, end: 150 };
+  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
   it('has the database ready before the window opens, and stops when it closes', async () => {
     let ready = false;
-    const how = await runApp(settings(), async (url) => {
+    let open = true;
+    await runApp(settings(), async (url) => {
       ready = existsSync(settings().file) && (await (await fetch(url)).text()).includes('trophy-cat-booth');
-    });
-    expect([how, ready, await answers()]).toEqual(['stopped', true, false]);
+      setTimeout(() => (open = false), 50);
+    }, () => open, quick);
+    expect([ready, await answers()]).toEqual([true, false]);
   });
 
-  it('only opens another window when it is running already', async () => {
+  it('goes on when the browser hands the window to another process and the lock comes late', async () => {
+    let open = false;
+    const app = runApp(settings(), async () => void setTimeout(() => (open = true), 200), () => open, quick);
+    await pause(350);
+    expect(await answers()).toBe(true);
+    open = false;
+    await app;
+    expect(await answers()).toBe(false);
+  });
+
+  it('goes on while a page is open, also when the browser shows no lock at all', async () => {
+    let close = () => {};
+    const app = runApp(settings(), async (url) => void (close = await page(url)), () => false, quick);
+    await pause(700);
+    expect(await answers()).toBe(true);
+    close();
+    await app;
+    expect(await answers()).toBe(false);
+  });
+
+  it('goes on when the window is closed and opened again at once', async () => {
+    let open = true;
+    const app = runApp(settings(), async () => {}, () => open, quick);
+    await pause(100);
+    open = false;
+    await pause(60);
+    open = true;
+    await pause(300);
+    expect(await answers()).toBe(true);
+    open = false;
+    await app;
+  });
+
+  it('uses the one that is running, and takes over when that one stops', async () => {
     booth = await openBooth(settings());
     const opened: string[] = [];
-    expect(await runApp(settings(), async (url) => void opened.push(url))).toBe('was running');
+    let open = true;
+    const app = runApp(settings(), async (url) => void opened.push(url), () => open, quick);
+    await pause(100);
     expect(opened).toEqual([booth.url]);
+    await booth.close();
+    booth = undefined;
+    await pause(200);
     expect(await answers()).toBe(true);
+    open = false;
+    await app;
   });
 
-  it('does not show another program that uses its address', async () => {
+  it('takes the next address when another program has its own', async () => {
     const other = createServer((_, response) => response.end('something else'));
     await new Promise<void>((done) => other.listen(port, '127.0.0.1', done));
     const opened: string[] = [];
-    await expect(runApp(settings(), async (url) => void opened.push(url))).rejects.toThrow(PortTaken);
-    expect(opened).toEqual([]);
+    await runApp(settings(), async (url) => void opened.push(url), () => false, quick);
+    expect(opened).toEqual([`http://localhost:${port + 1}`]);
     other.closeAllConnections();
     await new Promise((done) => other.close(done));
   });

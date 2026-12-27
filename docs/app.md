@@ -27,7 +27,8 @@ Every finished round is saved in `trophy-cat.db` by itself. DataGrip does not ha
 - The database goes one way: from the game into the file. Changing a score in DataGrip does not change the leaderboard on the screen.
 - Everything stays on this computer. Two booth computers have two databases.
 - If the database program stops by accident, for example in Task Manager, where it is called Node.js, the game goes on and its rounds wait. Double-click the icon again, and they are saved.
-- If the icon says that port 4180 is taken, another program uses the address of the game. Close that one, or restart the computer.
+- If another program uses the address of the game, the app takes the next free one. The leaderboard on the screen then starts empty, because the browser keeps one for each address. The database goes on as before.
+- If something goes wrong, `app.log` beside the scores says what the app did. It holds no names or scores.
 - To use another browser, set the Windows variable `TROPHY_CAT_BROWSER` to its full path. Chrome and Brave can do the same as Edge.
 
 ## From the source code
