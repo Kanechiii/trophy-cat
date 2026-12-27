@@ -14,11 +14,11 @@ The landing page comes first: a sky with the title, Play, Settings, Credits and 
 
 1. The cat naps. "Save the trophies. Don't trust the cat." Click to start.
 2. The first push is slow and obvious, so it teaches the rule.
-3. The round lasts 2 minutes and 30 seconds, always. With the start and the result it stays under three minutes. Every player meets all five moods, and the last 20 seconds are a finale.
+3. The round lasts 2 minutes, and catching the falling clock adds time: up to 30 seconds, so never more than 2:30. With the start and the result it stays under three minutes. Every player meets all five moods, and the last 20 seconds are a finale.
 4. Results: the trophy with a silly award, points, trophies saved, the best combo and the typical reaction time, beside today's best six.
 5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
 
-While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 8,000, 16,000, 26,000 and 38,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
+While the cat naps, today's five best players stay up for 8 seconds*. Then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 7,000, 14,000, 22,000 and 33,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time.
 
 While the cat is Curious, every fall shows "CLICK!" or "!" above the trophy. From Cheeky on that help is gone. Every fall in every mood still tips the trophy off the shelf with a growing mark on the floor below it, and a finished bluff says "Just kidding!", so the game works without sound.
 
@@ -29,14 +29,17 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 | Mood | Starts by* | Or from score* | Points | Fall time* | What is new |
 | --- | --- | --- | --- | --- | --- |
 | Curious | 0:00 | 0 | x1 | 1.50 s | Single pushes |
-| Cheeky | 0:21 | 700 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift |
-| Scheming | 0:46 | 2,600 | x3 | 1.05 s | The room dims, tail sweeps, fake naps, the clock can fall |
-| Zoomies | 1:16 | 7,000 | x4 | 0.95 s | The cat runs the shelf and drops up to three |
-| Boss Cat | 1:46 | 14,000 | x5 | 0.90 s | A golden trophy worth double |
-| Finale | 2:10 | | x5 | 0.80 s | Hardly a pause, no clock trick or nap, and up to four trophies in the air |
+| Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift |
+| Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, tail sweeps, fake naps |
+| Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf and drops up to three |
+| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A golden trophy worth double |
+| Finale | 1:40 | | x5 | 0.80 s | Hardly a pause, no clock trick or nap, and up to four trophies in the air |
 
 - Inside a mood the cat warms up: falls, pauses and its running slide toward the next line of the table, so it gets harder all the time.
 - Each mood opens with a toy mouse to catch, then shows its new trick.
+- From Scheming to the end the cat leaps*: it reaches for one trophy, jumps at least three places across the desk in half a second, and at once pushes another one there or bluffs.
+- Seven clocks fall in a round, at fixed moments. A catch adds 3 seconds in Cheeky (two clocks), 5 in Scheming (two), 2 in Zoomies (one) and 6 as Boss Cat (two). The number falls with the clock. All seven make exactly 30, and none falls in the finale, so there is one finale of 20 seconds.
+- Times in the table are for a player who catches no clock. Time won makes the mood it is won in longer.
 - Boss Cat dares good players: a run of 25 saves makes trophies fall up to 25% faster*. One miss and it is gentle again.
 - The place gets tougher with the cat: evening, night, storm, then red alert. The desk gets scratched and spiked, and Boss Cat has red eyes, a crown, a spiked collar and an aura that burns around it. When the finale begins, an aftershock leaves every place and desk in ruins, and the aura surges. The next round starts whole again. It stays the same place all round. One look melts into the next in 0.6 seconds and never flashes.
 - The length of the round and the times of the moods are in one place, `src/game/pace.ts`. The times are shares of the round, so a shorter round for a long queue needs one number.
@@ -48,7 +51,8 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 - The time left is on the clock's face, in minutes and seconds and then in big seconds for the last minute. From 10 seconds down it turns red and beats harder every second.
 - The volume and full screen buttons pause a round and open a menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, doubled for gold, rounded.
-- Toy mouse: 150 x mood. Falling clock: 100 x mood. If the clock lands, the timer is hidden for 5 seconds.
+- Toy mouse: 150 x mood. Falling clock: seconds instead of points. If the clock lands, the timer is hidden for 5 seconds.
+- The drinking glass is a trap: a click right on it costs 100 x mood*. Left alone it breaks on the floor and costs nothing. A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.
 - A click on a trophy that is not falling costs 50 x mood and ends the streak. The score may go below zero, and is then red. After paying, half a second of early clicks costs nothing more. A click up to 0.10 seconds before the fall is forgiven. The arrow keys pay the same.
 - Pretend players who click seven times a second without looking end far below zero, so spamming never pays.
 - From three saves in a row, a small cloud under the score shows the combo for 1.3 seconds. It turns pink at 8, red at 15 and gold at 25.
@@ -64,7 +68,7 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - After a round, a player can replace the made-up name with a nickname, by mouse, arrow keys or typing. It is optional, 10 letters and digits at most, checked for offensive words, and given up after 20 seconds* without input, so the queue never stops.
 - A round is played with the mouse only or with the arrow keys only, chosen in Settings before it. The mouse is the default, and the choice goes back to it when the demo starts. The other one does nothing in a round but show a short hint. Menus take both. A key press reaches one place to each side. With pretend players, keys and mouse earn about the same, and the keys never more.
 - Sample trophies fill an empty shelf and are labelled as samples.
-- The four grand trophies are only for players who reach 26,000* points. Everyone else wins one of the plain four.
+- The four grand trophies are only for players who reach 22,000* points. Everyone else wins one of the plain four.
 - Damage stays on a trophy all day, for every player who plays after it.
 - A second window shows the cat and Today's Shelf to the crowd.
 

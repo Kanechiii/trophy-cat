@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SLOTS } from '../src/game/screen';
 import { LEAVES, LENGTH, makeRandom, nextTrick, planTrick, type Shelf, type Trick } from '../src/game/tricks';
 
-const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'clock', 'zoomies'];
+const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'glass', 'clock', 'leap', 'zoomies'];
 const full: Shelf = { catX: SLOTS[3]!, standing: Array(7).fill(true), gold: null, mood: 2, first: false };
 const falls = (beats: ReturnType<typeof planTrick>) => beats.flatMap((b) => b.cues ?? []).flatMap((c) => (c.kind === 'fall' ? [c.slot] : []));
 const art = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/${sheet}.json`, 'utf8'));
@@ -37,10 +37,10 @@ describe('nextTrick', () => {
     }
   });
 
-  it('reaches every trick by the last moods', () => {
+  it('reaches every trick by the last moods, but leaves the clock to its own times', () => {
     const random = makeRandom(3);
     const seen = new Set([1, 2, 3, 4].flatMap((mood) => Array.from({ length: 300 }, () => nextTrick(mood, null, random))));
-    expect([...seen].sort()).toEqual([...ALL].sort());
+    expect([...seen].sort()).toEqual(ALL.filter((trick) => trick !== 'clock').sort());
   });
 });
 
@@ -76,6 +76,33 @@ describe('planTrick', () => {
     }
   });
 
+  it('leaps across the desk and goes for a trophy there at once', () => {
+    const ends = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      const beats = planTrick('leap', { ...full, catX: SLOTS[seed % 7]! }, makeRandom(seed));
+      const at = beats.findIndex((b) => b.clip.startsWith('leap'));
+      const from = beats.slice(0, at).reduce((x, b) => b.to ?? x, SLOTS[seed % 7]!);
+      const { clip, to, hop } = beats[at]!;
+      expect(Math.abs(to! - from)).toBeGreaterThanOrEqual(SLOTS[3]! - SLOTS[0]!);
+      expect(clip).toBe(to! > from ? 'leap_right' : 'leap_left');
+      expect(hop).toBeGreaterThan(0);
+      ends.add(beats[at + 1]!.clip.split('_')[0]!);
+      expect(falls(beats).length).toBeLessThanOrEqual(1);
+    }
+    expect([...ends].sort()).toEqual(['fake', 'push']);
+  });
+
+  it('pushes when there is nothing to leap to', () => {
+    const beats = planTrick('leap', { ...full, standing: [true, false, false, false, false, false, false] }, makeRandom(1));
+    expect(beats.some((b) => b.clip.startsWith('leap'))).toBe(false);
+    expect(falls(beats)).toEqual([0]);
+  });
+
+  it('keeps the leap and the glass out of the first two moods', () => {
+    const random = makeRandom(6);
+    for (const mood of [0, 1]) for (let i = 0; i < 300; i++) expect(['leap', 'glass']).not.toContain(nextTrick(mood, null, random));
+  });
+
   it('holds the first push longer', () => {
     const hold = (first: boolean) => planTrick('push', { ...full, mood: 0, first }, makeRandom(5)).find((b) => b.clip.startsWith('hold'))!.seconds;
     expect(hold(true)).toBeGreaterThan(hold(false) * 2);
@@ -91,6 +118,7 @@ describe('timing in the art', () => {
     expect(leaves(tricks, 'tail_right')).toBeCloseTo(LEAVES.tail);
     expect(leaves(tricks, 'nap_push_right')).toBeCloseTo(LEAVES.nap_push);
     expect(seconds(right, 'reach_right')).toBeCloseTo(LENGTH.reach);
+    expect(seconds(tricks, 'leap_right')).toBeCloseTo(LENGTH.leap);
     expect(seconds(right, 'fake_right')).toBeCloseTo(LENGTH.fake);
     expect(seconds(moods, 'doze_off')).toBeCloseTo(LENGTH.doze_off);
     expect(seconds(moods, 'arrive')).toBeCloseTo(LENGTH.arrive);

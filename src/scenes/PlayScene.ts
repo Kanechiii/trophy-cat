@@ -44,6 +44,7 @@ const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
 const HINT_SECONDS = 1.5;
+const CLOCK_JUMP_SECONDS = 0.5;
 const HINT_Y = 92;
 /** The middle of the sign for a tougher cat, just below the shelf, and how long it stays. */
 const SIGN_Y = 220;
@@ -54,7 +55,7 @@ const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, mess
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
-  if (/^(tail|nap_push|run)_/.test(clip)) return 'cat_tricks';
+  if (/^(tail|nap_push|run|leap)_/.test(clip)) return 'cat_tricks';
   if (clip === 'nap' || (MOOD_CLIPS as string[]).includes(clip)) return 'cat_moods';
   return clip.endsWith('_left') ? 'cat_left' : 'cat_right';
 }
@@ -100,7 +101,12 @@ export class PlayScene extends Phaser.Scene {
   private lastBeat = -1;
   private lastCatX = 0;
   private mouse!: Phaser.GameObjects.Sprite;
+  private glass!: Phaser.GameObjects.Sprite;
   private clock!: Phaser.GameObjects.Sprite;
+  /** What the falling clock is worth, written above it. */
+  private clockWorth!: Points;
+  /** The clock on the wall jumps when it wins time. Runs from 1 to 0. */
+  private clockJump = 0;
   /** The time left, written on the clock's face. */
   private digits: Phaser.GameObjects.Image[] = [];
   private snore!: Phaser.GameObjects.Sprite;
@@ -139,6 +145,8 @@ export class PlayScene extends Phaser.Scene {
     this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, PLAIN_TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
     this.marks = SLOTS.map((x) => this.add.sprite(x, FLOOR_Y + 22, 'effects', 'landing_mark_0').setDepth(DEPTH.mark).setVisible(false));
     this.mouse = this.add.sprite(0, 0, 'toy_mouse', 'still_0').setDepth(DEPTH.extras).setVisible(false);
+    this.glass = this.add.sprite(0, 0, 'glass', 'still_0').setDepth(DEPTH.extras).setVisible(false);
+    this.clockWorth = new Points(this, 0, 0, '', 'blue', 0.5).setDepth(DEPTH.effects).setVisible(false);
     this.clock = this.add.sprite(CLOCK_AT.x, CLOCK_AT.y, 'clock').setDepth(DEPTH.extras);
 
     this.snore = this.add.sprite(SLOTS[3]! + 34, SHELF_Y - 86, 'effects').setDepth(DEPTH.effects).play('effects/zzz');
@@ -357,7 +365,7 @@ export class PlayScene extends Phaser.Scene {
     this.room.show(place);
     this.room.cameras.main.fadeIn(300, 4, 18, 28);
     // The cat and everything it can push share the light of the place.
-    for (const thing of [this.cat, this.mouse, ...this.trophies]) thing.setTint(lightOf(place));
+    for (const thing of [this.cat, this.mouse, this.glass, ...this.trophies]) thing.setTint(lightOf(place));
   }
 
   private begin() {
@@ -422,6 +430,9 @@ export class PlayScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setVisible(false));
     this.warnings.forEach(({ box }) => box.setVisible(false));
     this.mouse.setVisible(false);
+    this.glass.setVisible(false);
+    this.clockWorth.setVisible(false);
+    this.clockJump = 0;
     this.clock.setVisible(false).setScale(1);
     this.digits.forEach((digit) => digit.setVisible(false));
     this.pointer.setVisible(false);
@@ -505,11 +516,13 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'round') gameSound.frame(state, this.kindOf);
     state.trophies.forEach((t) => this.drawTrophy(t));
 
-    const { mouse } = state;
+    const { mouse, glass } = state;
     this.mouse.setVisible(!!mouse);
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
+    this.glass.setVisible(!!glass);
+    if (glass) this.glass.setPosition(glass.x, Math.round(glass.y)).setFrame(tumbleFrame(glass.time * 3));
 
-    this.drawClock();
+    this.drawClock(seconds);
 
     this.score.update(seconds, state.score, MOODS[state.mood]!.points);
     this.combo.update(seconds);
@@ -520,11 +533,14 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** The clock with the time inside it. In the last seconds it rings, turns red and beats harder and harder. */
-  private drawClock() {
+  private drawClock(seconds: number) {
     const { clock, left } = this.round.state;
     const ticking = clock.phase === 'ticking';
     const last = ticking && left <= LAST_SECONDS && this.mode === 'round';
-    const size = last ? clockSize(left) : 1;
+    this.clockJump = Math.max(0, this.clockJump - seconds / CLOCK_JUMP_SECONDS);
+    const size = last ? clockSize(left) : 1 + 0.45 * this.clockJump ** 2;
+    this.clockWorth.setVisible(clock.phase === 'falling').setPosition(clock.x, Math.round(clock.y) - 36);
+    if (clock.phase === 'falling') this.clockWorth.write(`+${clock.seconds}`);
     // It grows downwards, so the bells stay on the screen.
     const y = Math.round(clock.y + 20 * (size - 1));
     this.clock.setVisible(clock.phase !== 'gone').setPosition(clock.x, y).setScale(size);
@@ -554,11 +570,11 @@ export class PlayScene extends Phaser.Scene {
     const speed = seconds > 0 ? Math.abs(cat.x - this.lastCatX) / seconds : RUN_CLIP_SPEED;
     this.cat.anims.timeScale = running ? Phaser.Math.Clamp(speed / RUN_CLIP_SPEED, 0.5, 2.5) : 1;
     this.lastCatX = cat.x;
-    this.cat.x = Math.round(cat.x);
+    this.cat.setPosition(Math.round(cat.x), SHELF_Y - Math.round(cat.hop));
     this.aura.setVisible(this.boss).setPosition(this.cat.x, this.cat.y);
     const burning = `${AURA}/${bossAura(cat.clip, this.round.state.finale)}`;
     if (this.boss && this.aura.anims.getName() !== burning) this.aura.play(burning);
-    this.eyes.x = this.cat.x;
+    this.eyes.setPosition(this.cat.x, this.cat.y);
     this.eyes.setTexture(`${this.cat.texture.key}_eyes`, this.cat.frame.name);
   }
 
@@ -655,8 +671,18 @@ export class PlayScene extends Phaser.Scene {
         this.float(state.trophies[e.id]!.x, TROPHY_Y - 46, 'TOO EARLY!');
         if (e.cost) this.floatPoints(state.trophies[e.id]!.x, TROPHY_Y - 38, -e.cost);
       } else if (e.kind === 'bonus') {
-        this.effect(e.what === 'mouse' ? 'hearts' : 'catch_ring', e.x, e.y);
+        this.effect('hearts', e.x, e.y);
         this.floatPoints(e.x, e.y - 24, e.points);
+      } else if (e.kind === 'time') {
+        this.effect('catch_ring', e.x, e.y);
+        this.clockJump = 1;
+        this.float(e.x, e.y - 24, `+${e.seconds} SECONDS!`, true);
+      } else if (e.kind === 'glassHit') {
+        this.effect('splash', e.x, e.y - 8);
+        this.float(e.x, e.y - 34, 'NOT THE GLASS!');
+        this.floatPoints(e.x, e.y - 20, -e.cost);
+      } else if (e.kind === 'glassLanded') {
+        this.effect('splash', e.x, FLOOR_Y);
       } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
         const gold = state.trophies.find((t) => t.gold);

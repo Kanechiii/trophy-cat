@@ -64,7 +64,12 @@ export class Director {
         case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];
-        case 'bonus': return [{ sound: e.what === 'mouse' ? 'squeak' : 'ding', rate: e.what === 'mouse' ? 1.2 : 1, pan: panAt(e.x) }, { sound: 'blip', rate: 1.5 }];
+        case 'bonus': return [{ sound: 'squeak', rate: 1.2, pan: panAt(e.x) }, { sound: 'blip', rate: 1.5 }];
+        case 'time': return [{ sound: 'ding', pan: panAt(e.x) }, { sound: 'rise', rate: 1.35, volume: 0.8 }];
+        case 'glass': return [{ sound: 'clink', pan: panAt(state.cat.x) }];
+        // Its own sound for a click, sharper than when it only lands.
+        case 'glassHit': return [{ sound: 'shatter', pan: panAt(e.x) }, { sound: 'huff', delay: 0.05, pan: panAt(state.cat.x) }];
+        case 'glassLanded': return [{ sound: 'shatter', volume: 0.55, rate: 0.85, pan: panAt(e.x) }];
         case 'end': return [{ sound: 'finish' }, { sound: 'ding' }];
         default: return [];
       }
@@ -87,6 +92,7 @@ export class Director {
       this.rattles = 0;
       if (cat.clip === 'purr') cues.push({ sound: 'purr', pan: panAt(cat.x) });
       else if (cat.clip === 'doze') cues.push({ sound: 'snore', pan: panAt(cat.x) });
+      else if (cat.clip.startsWith('leap_')) cues.push({ sound: 'swipe', rate: 0.85, pan: panAt(cat.x) }, { sound: 'paw', volume: 1.8, rate: 0.8, delay: 0.48, pan: panAt(cat.x) });
       else if (cat.clip === 'arrive') cues.push({ sound: 'paw', volume: 1.6, rate: 0.8, pan: panAt(cat.x) });
     }
     // A trophy under the paw rattles. A real push and a bluff must sound the same here.

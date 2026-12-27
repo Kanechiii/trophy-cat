@@ -16,7 +16,9 @@ type Stage = { sheet: string; clip: string; x: number; y: number; behind: boolea
 export const AURA = 'boss_aura';
 export function bossAura(clip: string, finale = false): string {
   if (clip === BOSS_ENTRANCE) return 'rise';
-  if (clip === 'run_left' || clip === 'run_right') return clip;
+  // A leap is one long stride, so it burns the same way.
+  const moving = /^(?:run|leap)_(left|right)$/.exec(clip);
+  if (moving) return `run_${moving[1]}`;
   return finale ? 'surge' : 'burn';
 }
 

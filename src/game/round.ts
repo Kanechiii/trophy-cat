@@ -1,6 +1,6 @@
 import { CLICK, judgeClick, settleFalse, type Falling } from './clicks';
-import { FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
-import { EARLY_COST, EARLY_REST, MOODS, savePoints } from './score';
+import { CLOCKS, FINALE_AT, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
+import { EARLY_COST, EARLY_REST, GLASS_COST, MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
 import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
@@ -15,7 +15,9 @@ export const ROUND = {
   mousePoints: 150,
   clockSeconds: 1.5,
   clockRadius: 36,
-  clockPoints: 100,
+  glassSeconds: 1.5,
+  /** Smaller than a trophy's, so only a click right on the glass counts. */
+  glassRadius: 20,
   clockHiddenSeconds: 5,
 } as const;
 
@@ -40,6 +42,8 @@ export type Trophy = {
 export type RoundState = {
   time: number;
   left: number;
+  /** Seconds won by catching clocks. */
+  added: number;
   score: number;
   mood: number;
   /** How far this mood has warmed up, from 0 to 1. */
@@ -56,10 +60,14 @@ export type RoundState = {
   reactions: number[];
   over: boolean;
   /** `beat` goes up each time a clip starts, so the same clip can be started again. */
-  cat: { x: number; clip: CatClip; time: number; beat: number };
+  /** `hop` is how high above the shelf it is. */
+  cat: { x: number; hop: number; clip: CatClip; time: number; beat: number };
   trophies: Trophy[];
   mouse: { x: number; y: number; time: number } | null;
-  clock: { phase: 'ticking' | 'falling' | 'gone'; x: number; y: number; time: number };
+  /** Breaks by itself if nobody touches it. A click on it costs points. */
+  glass: { x: number; y: number; time: number } | null;
+  /** `seconds` is what a catch adds. */
+  clock: { phase: 'ticking' | 'falling' | 'gone'; x: number; y: number; time: number; seconds: number };
 };
 
 export type RoundEvent =
@@ -74,8 +82,14 @@ export type RoundEvent =
   | { kind: 'mouse' }
   | { kind: 'clockFell' }
   | { kind: 'clockLanded' }
-  | { kind: 'bonus'; what: 'mouse' | 'clock'; points: number; x: number; y: number }
+  | { kind: 'bonus'; points: number; x: number; y: number }
+  | { kind: 'time'; seconds: number; x: number; y: number }
+  | { kind: 'glass' }
+  | { kind: 'glassHit'; cost: number; x: number; y: number }
+  | { kind: 'glassLanded'; x: number }
   | { kind: 'end' };
+
+const ON_THE_WALL = (): RoundState['clock'] => ({ phase: 'ticking', ...CLOCK_AT, time: 0, seconds: 0 });
 
 type Fall = { seconds: number; turn: 1 | -1; trail: Falling['trail'] };
 
@@ -100,6 +114,8 @@ export class Round {
   /** Tricks a new mood opens with. */
   private opening: Trick[] = [];
   private length: number = ROUND.seconds;
+  /** How many clocks have come down. */
+  private clocks = 0;
 
   /** `mood` is only for the demo. A player always starts with a Curious cat. */
   constructor(seed: number, mood = 0) {
@@ -108,12 +124,13 @@ export class Round {
     this.beatFrom = x;
     this.beats = [{ clip: 'wake', seconds: 0.7 }];
     this.state = {
-      time: 0, left: ROUND.seconds, score: 0, mood, heat: 0, finale: false, streak: 0, bestStreak: 0,
+      time: 0, left: ROUND.seconds, added: 0, score: 0, mood, heat: 0, finale: false, streak: 0, bestStreak: 0,
       saved: 0, dropped: 0, falseClicks: 0, bluffsResisted: 0, reactions: [], over: false,
-      cat: { x, clip: 'wake', time: 0, beat: 0 },
+      cat: { x, hop: 0, clip: 'wake', time: 0, beat: 0 },
       trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
       mouse: null,
-      clock: { phase: 'ticking', ...CLOCK_AT, time: 0 },
+      glass: null,
+      clock: ON_THE_WALL(),
     };
   }
 
@@ -148,13 +165,24 @@ export class Round {
 
     if (result.kind === 'save') this.save(s.trophies[result.id]!, events);
     else if (s.mouse && Math.hypot(x - s.mouse.x, y - s.mouse.y) <= ROUND.mouseRadius) {
-      const { mouse } = s;
+      const { x: atX, y: atY } = s.mouse;
       s.mouse = null;
-      this.bonus('mouse', ROUND.mousePoints, mouse, events);
+      const points = ROUND.mousePoints * MOODS[s.mood]!.points;
+      events.push({ kind: 'bonus', points, x: atX, y: atY });
+      this.addPoints(points, events);
     } else if (s.clock.phase === 'falling' && Math.hypot(x - s.clock.x, y - s.clock.y) <= ROUND.clockRadius) {
-      const at = { x: s.clock.x, y: s.clock.y };
-      s.clock = { phase: 'ticking', ...CLOCK_AT, time: 0 };
-      this.bonus('clock', ROUND.clockPoints, at, events);
+      const { seconds: won, x: atX, y: atY } = s.clock;
+      s.clock = ON_THE_WALL();
+      s.added += won;
+      this.length += won;
+      s.left += won;
+      events.push({ kind: 'time', seconds: won, x: atX, y: atY });
+    } else if (s.glass && Math.hypot(x - s.glass.x, y - s.glass.y) <= ROUND.glassRadius) {
+      const { x: atX, y: atY } = s.glass;
+      s.glass = null;
+      const cost = GLASS_COST * MOODS[s.mood]!.points;
+      s.score -= cost;
+      events.push({ kind: 'glassHit', cost, x: atX, y: atY });
     } else if (result.kind === 'maybeFalse' && !this.held.some((h) => h.id === result.id)) {
       this.held.push({ id: result.id, seconds: 0 });
     }
@@ -175,7 +203,9 @@ export class Round {
     if (target) return this.click(target.x, target.y);
     const inFront = (x: number) => Math.abs(x - here.x) <= PUSH_REACH / 2;
     if (s.mouse && inFront(s.mouse.x)) return this.click(s.mouse.x, s.mouse.y);
-    if (s.clock.phase === 'falling' && inFront(s.clock.x)) return this.click(s.clock.x, s.clock.y);
+    // It hangs in the middle, so it gets the same reach as a trophy.
+    if (s.clock.phase === 'falling' && Math.abs(s.clock.x - here.x) <= PUSH_REACH + 1) return this.click(s.clock.x, s.clock.y);
+    if (s.glass && inFront(s.glass.x)) return this.click(s.glass.x, s.glass.y);
     return here.phase === 'standing' ? this.click(here.x, here.y) : [];
   }
 
@@ -196,24 +226,24 @@ export class Round {
     this.addPoints(points, events);
   }
 
-  private bonus(what: 'mouse' | 'clock', base: number, at: { x: number; y: number }, events: RoundEvent[]) {
-    const points = base * MOODS[this.state.mood]!.points;
-    events.push({ kind: 'bonus', what, points, x: at.x, y: at.y });
-    this.addPoints(points, events);
-  }
-
   private addPoints(points: number, events: RoundEvent[]) {
     this.state.score += points;
     this.changeMood(events);
   }
 
+  /** Where the round is on its way from start to end. Seconds won put it back a little. */
+  private get played() {
+    return ROUND.seconds - this.state.left;
+  }
+
   /** Points bring the next mood sooner, and time brings it to everyone. */
   private changeMood(events: RoundEvent[]) {
     const s = this.state;
-    const mood = moodAt(s.score, s.time);
+    const mood = moodAt(s.score, this.played);
     if (mood > s.mood) this.enterMood(mood, events);
-    s.heat = heatAt(s.mood, this.moodSince, s.time);
-    if (s.finale || s.time < FINALE_AT) return;
+    s.heat = heatAt(s.mood, this.moodSince, this.played);
+    // A clock in the air may still win time, so the finale waits for it. That way it comes once.
+    if (s.finale || this.played < FINALE_AT || s.clock.phase === 'falling') return;
     s.finale = true;
     this.opening = [];
     events.push({ kind: 'finale' });
@@ -222,7 +252,7 @@ export class Round {
   private enterMood(mood: number, events: RoundEvent[]) {
     const s = this.state;
     s.mood = mood;
-    this.moodSince = s.time;
+    this.moodSince = this.played;
     this.opening = [...OPENING[mood]!];
     events.push({ kind: 'mood', mood });
     if (mood < BOSS) return;
@@ -275,6 +305,15 @@ export class Round {
       s.mouse.y = SHELF_Y - 10 + dropCurve(Math.min(share, 1)) * (FLOOR_Y - SHELF_Y + 10);
       if (share >= 1) s.mouse = null;
     }
+    if (s.glass) {
+      s.glass.time += dt;
+      const share = s.glass.time / ROUND.glassSeconds;
+      s.glass.y = SHELF_Y - 10 + dropCurve(Math.min(share, 1)) * (FLOOR_Y - SHELF_Y + 10);
+      if (share >= 1) {
+        events.push({ kind: 'glassLanded', x: s.glass.x });
+        s.glass = null;
+      }
+    }
     const { clock } = s;
     if (clock.phase === 'ticking') return;
     clock.time += dt;
@@ -282,9 +321,9 @@ export class Round {
       const share = clock.time / ROUND.clockSeconds;
       clock.y = CLOCK_AT.y + dropCurve(Math.min(share, 1)) * (HEIGHT - 26 - CLOCK_AT.y);
       if (share < 1) return;
-      s.clock = { phase: 'gone', ...CLOCK_AT, time: 0 };
+      s.clock = { ...ON_THE_WALL(), phase: 'gone' };
       events.push({ kind: 'clockLanded' });
-    } else if (clock.time >= ROUND.clockHiddenSeconds) s.clock = { phase: 'ticking', ...CLOCK_AT, time: 0 };
+    } else if (clock.time >= ROUND.clockHiddenSeconds) s.clock = ON_THE_WALL();
   }
 
   private moveCat(dt: number, events: RoundEvent[]) {
@@ -296,11 +335,13 @@ export class Round {
       cat.time += used;
       rest -= used;
       if (beat.to !== undefined) cat.x = this.beatFrom + (beat.to - this.beatFrom) * Math.min(1, cat.time / beat.seconds);
+      cat.hop = beat.hop ? beat.hop * 4 * (cat.time / beat.seconds) * (1 - cat.time / beat.seconds) : 0;
       for (const cues = beat.cues ?? []; this.cuesDone < cues.length && cues[this.cuesDone]!.at <= cat.time + 1e-9; this.cuesDone++) {
         this.act(cues[this.cuesDone]!, events);
       }
       if (cat.time < beat.seconds - 1e-9) return;
       if (beat.to !== undefined) cat.x = beat.to;
+      cat.hop = 0;
       this.beats.shift();
       if (!this.beats.length) this.startTrick(events);
       this.beatFrom = cat.x;
@@ -314,8 +355,10 @@ export class Round {
   private startTrick(events: RoundEvent[]) {
     const s = this.state;
     const gold = s.trophies.find((t) => t.gold)?.id ?? null;
-    const opening = this.opening.shift();
-    const trick = opening && opening !== this.lastTrick ? opening : nextTrick(s.mood, this.lastTrick, this.random, s.finale);
+    const clock = CLOCKS[this.clocks];
+    const clockDue = !!clock && this.played >= clock.at && s.clock.phase === 'ticking' && !s.finale;
+    const opening = clockDue ? 'clock' : this.opening.shift();
+    const trick = opening && (clockDue || opening !== this.lastTrick) ? opening : nextTrick(s.mood, this.lastTrick, this.random, s.finale);
     this.beats = planTrick(trick, { catX: s.cat.x, standing: s.trophies.map((t) => t.phase === 'standing'), gold, mood: s.mood, first: this.tricks === 0, heat: s.heat, finale: s.finale }, this.random);
     if (this.bossMustRise) this.beats.unshift({ clip: 'boss_rise', seconds: LENGTH.boss_rise });
     this.bossMustRise = false;
@@ -342,8 +385,12 @@ export class Round {
       if (s.mouse) return;
       s.mouse = { x: s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20), y: SHELF_Y - 10, time: 0 };
       events.push({ kind: 'mouse' });
-    } else if (s.clock.phase === 'ticking') {
-      s.clock = { phase: 'falling', ...CLOCK_AT, time: 0 };
+    } else if (cue.kind === 'glass') {
+      if (s.glass) return;
+      s.glass = { x: s.cat.x + (s.cat.x < SLOTS[3]! ? 20 : -20), y: SHELF_Y - 10, time: 0 };
+      events.push({ kind: 'glass' });
+    } else if (s.clock.phase === 'ticking' && !s.finale && CLOCKS[this.clocks]) {
+      s.clock = { ...ON_THE_WALL(), phase: 'falling', seconds: CLOCKS[this.clocks++]!.seconds };
       events.push({ kind: 'clockFell' });
     }
   }

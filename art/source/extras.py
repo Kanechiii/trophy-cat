@@ -34,6 +34,26 @@ def mouse(angle=0.0, wiggle=0.0):
     return cv
 
 
+def glass(angle=0.0):
+    """A drink the cat pushes off to trick people. Clear, blue and with a red straw, so nobody takes it for a trophy."""
+    cv = Canvas(48, 48)
+    u, v = turned(cv, angle)
+    cv.shape(capsule(u, v, 1.5, 4, 7.5, -20, 1.3, 1.3), [("pink", "red", "red_dk")], depth=2)
+    cup = [(-10, -12), (10, -12), (7.5, 14), (-7.5, 14)]
+    cv.shape(polygon(u, v, cup, 1.0), [("white", "frost", "sky")], depth=5, cuts=(0.3, -0.4))
+    inside = polygon(u, v, cup, -1.4) < 0
+    drink = inside & (v > -5.5)
+    cv.px[drink] = C["blue_lt"]
+    cv.px[drink & (v > 5)] = C["blue"]
+    cv.px[drink & (v < -4)] = C["white"]
+    for ix, iy in ((-3, 0), (3, 3)):                       # ice
+        cv.px[(np.maximum(np.abs(u - ix), np.abs(v - iy)) < 2.4) & drink] = C["frost"]
+    cv.px[inside & (np.abs(u + 6.3 - v * .09) < 0.9) & (v > -9) & (v < 10)] = C["white"]
+    # The straw shows above the drink, behind the front of the glass.
+    cv.px[(capsule(u, v, 3.4, -5, 5.2, -12, 1.0, 1.0) < 0) & inside] = C["rose"]
+    return cv
+
+
 def clock(angle=0.0, hand=0.0, ring=0):
     cv = Canvas(64, 64)
     u, v = turned(cv, angle)
@@ -91,6 +111,26 @@ def effects():
             cv.px[capsule(cv.x - 24, cv.y - 24, a0 * s * math.cos(a), a0 * s * math.sin(a), b0 * s * math.cos(a), b0 * s * math.sin(a),
                           0.6, max(0.5, 2.0 - i * 0.35)) < 0] = C["white"]
         out["impact"].append(cv)
+    # the glass breaks: splinters fly, the drink splashes
+    out["splash"] = []
+    for i in range(8):
+        cv, q = Canvas(48, 48), (i + 1) / 8
+        for k in range(9):
+            a = math.pi * (1.06 + 0.88 * k / 8)
+            far = (9 + 11 * ((k * 5) % 4) / 3) * q ** .6
+            x, y = 24 + far * 1.05 * math.cos(a), 34 + far * 1.2 * math.sin(a) + 15 * q * q
+            size = (3.3 if k % 2 else 2.4) * (1 - .62 * q)
+            if y > 44 or size < 1:
+                continue
+            if k % 2:
+                cv.shape(ellipse(cv.x, cv.y, x, y, size, size), [("sky", "blue", "blue_dk")], depth=3)
+            else:
+                t = a + 5 * q
+                pts = [(x + size * 1.7 * math.cos(t + b), y + size * 1.7 * math.sin(t + b)) for b in (0, 2.3, 4.0)]
+                cv.shape(polygon(cv.x, cv.y, pts, .3), [("white", "frost", "sky")], depth=3)
+        if i < 5:
+            cv.px[(ellipse(cv.x, cv.y, 24, 42, 6 + 11 * q, 2.4) < 0) & (cv.px == 0)] = C["sky"]
+        out["splash"].append(cv)
     out["sparkle"] = []
     for r in (1, 3, 5, 3, 1):
         cv = Canvas(48, 48)

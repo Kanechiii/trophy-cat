@@ -1,9 +1,9 @@
 export const MOODS: readonly { name: string; from: number; points: number; fallSeconds: number }[] = [
   { name: 'Curious', from: 0, points: 1, fallSeconds: 1.5 },
-  { name: 'Cheeky', from: 700, points: 2, fallSeconds: 1.2 },
-  { name: 'Scheming', from: 2600, points: 3, fallSeconds: 1.05 },
-  { name: 'Zoomies', from: 7000, points: 4, fallSeconds: 0.95 },
-  { name: 'Boss Cat', from: 14000, points: 5, fallSeconds: 0.9 },
+  { name: 'Cheeky', from: 600, points: 2, fallSeconds: 1.2 },
+  { name: 'Scheming', from: 2100, points: 3, fallSeconds: 1.05 },
+  { name: 'Zoomies', from: 5600, points: 4, fallSeconds: 0.95 },
+  { name: 'Boss Cat', from: 11500, points: 5, fallSeconds: 0.9 },
 ];
 
 export function moodFor(score: number): number {
@@ -20,6 +20,9 @@ export function moodFor(score: number): number {
 export const EARLY_COST = 50;
 /** Within this many seconds of paying, another early click costs nothing more, so one nervous moment is not a disaster. */
 export const EARLY_REST = 0.5;
+
+/** What a click on the falling glass costs, times what a save is worth now. */
+export const GLASS_COST = 100;
 
 export function savePoints(o: { fallShare: number; streak: number; mood: number; gold: boolean }): number {
   const fallRemaining = 1 - o.fallShare;

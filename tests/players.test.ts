@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Round, type Trophy } from '../src/game/round';
+import { Round } from '../src/game/round';
 import { makeRandom } from '../src/game/tricks';
 
 /** Pretend players: seconds to react, how much that varies, pointer speed in pixels a second, seconds between two key presses, and how often a fall goes unseen. They are guesses, not measurements of people. */
@@ -11,18 +11,24 @@ const PLAYERS = {
 const FRAME = 1 / 60;
 
 type Player = (typeof PLAYERS)['good'];
+/** A trophy's place on the shelf, or the middle one for the clock. */
+type Target = { id: number; x: number; y: number };
 
-/** Plays a round. `move` brings the hand closer to a falling trophy, and saves it once it is there. */
-function play({ react, spread, blind }: Player, seed: number, move: (round: Round, target: Trophy) => void) {
+/** Plays a round. Trophies come first, then the clock. `move` brings the hand closer to a falling trophy, and saves it once it is there. */
+function play({ react, spread, blind }: Player, seed: number, move: (round: Round, target: Target) => void) {
   const round = new Round(seed);
   const random = makeRandom(seed + 1000);
   const ready = new Map<number, number>();
+  let clockReady = Infinity;
   while (!round.state.over) {
     for (const e of round.step(FRAME)) {
       if (e.kind === 'fall') ready.set(e.id, random() < blind ? Infinity : round.state.time + react + (random() - 0.5) * spread);
+      if (e.kind === 'clockFell') clockReady = random() < blind ? Infinity : round.state.time + react + (random() - 0.5) * spread;
     }
     const target = round.state.trophies.filter((t) => t.phase === 'falling' && round.state.time >= ready.get(t.id)!).sort((a, b) => b.time - a.time)[0];
+    const { clock, time } = round.state;
     if (target) move(round, target);
+    else if (clock.phase === 'falling' && time >= clockReady) move(round, { id: 3, x: clock.x, y: clock.y });
   }
   return round.state;
 }

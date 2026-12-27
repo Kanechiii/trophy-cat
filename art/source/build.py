@@ -171,6 +171,11 @@ def nap_push(s):
                  (22, dict(reach=0, lean=0, squash=.10, tail=TAU))], 23, side=s, **DOZE)
 
 
+def leap(s):
+    """One long jump across the desk: down, off, stretched out in the air, and gathered up to land."""
+    return [("run", phase, s) for phase in (.55, .72, .88, .95, 0.0, .02, .05, .12, .3, .5)]
+
+
 def run(d):
     return [("run", i / 10, d) for i in range(10)]
 
@@ -326,6 +331,8 @@ def job(which):
             poses[f"nap_push_{tag}"], ev[f"nap_push_{tag}"] = nap_push(s), {"trophy_leaves_shelf": 13}
         for tag, s in (("right", 1), ("left", -1)):
             poses[f"run_{tag}"] = run(s)
+        for tag, s in (("right", 1), ("left", -1)):
+            poses[f"leap_{tag}"] = leap(s)
         return cat_sheet(which, poses, ["run_right", "run_left"], ev)
     if which.startswith("trophy_"):
         gauze = "_gauze" in which
@@ -348,6 +355,7 @@ def job(which):
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
         bad += sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
                                   "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
+        bad += sheet("glass", {"still": [extras.glass()], "tumble": [extras.glass(TAU * i / 16) for i in range(16)]}, 48, 48, 9, [24, 24], {"loops": ["tumble"], "click_area": {"catch_circle_radius": 20}})
         bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, i / 4, i + 1) for i in range(4)],
                                "tumble": [extras.clock(TAU * i / 16) for i in range(16)]}, 64, 64, 10, [32, 32], {"loops": ["tick", "ring", "tumble"], "click_area": {"catch_circle_radius": CATCH_RADIUS}})
         bad += sheet("effects", extras.effects(), 48, 48, 12, [24, 24], {"loops": ["zzz", "huff"]})

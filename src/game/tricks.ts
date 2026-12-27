@@ -1,19 +1,19 @@
 import { warm } from './pace';
-import { SLOTS } from './screen';
+import { PUSH_REACH, SLOTS } from './screen';
 
-export type Trick = 'push' | 'tap' | 'stare' | 'double' | 'tail' | 'nap' | 'gift' | 'clock' | 'zoomies';
+export type Trick = 'push' | 'tap' | 'stare' | 'double' | 'tail' | 'nap' | 'gift' | 'glass' | 'clock' | 'leap' | 'zoomies';
 export type Side = 'left' | 'right';
 export type CatClip =
   | 'idle' | 'purr' | 'doze_off' | 'doze' | 'wake' | 'arrive' | 'boss_rise'
-  | `${'reach' | 'hold' | 'push' | 'fake' | 'tail' | 'nap_push' | 'run'}_${Side}`;
-export type Cue = { at: number; kind: 'fall'; slot: number } | { at: number; kind: 'bluff' | 'mouse' | 'clock' };
+  | `${'reach' | 'hold' | 'push' | 'fake' | 'tail' | 'nap_push' | 'run' | 'leap'}_${Side}`;
+export type Cue = { at: number; kind: 'fall'; slot: number } | { at: number; kind: 'bluff' | 'mouse' | 'glass' | 'clock' };
 /** One thing the cat does: a clip for some seconds, maybe moving, with cues at exact times. */
-export type Beat = { clip: CatClip; seconds: number; to?: number; cues?: Cue[] };
+export type Beat = { clip: CatClip; seconds: number; to?: number; /** How high it jumps on the way. */ hop?: number; cues?: Cue[] };
 
 /** Seconds into a clip when the trophy leaves the shelf. These match `trophy_leaves_shelf` in the art. */
 export const LEAVES = { push: 0.2, tail: 0.6, nap_push: 0.65 } as const;
 /** Clip lengths in seconds. These match the art. */
-export const LENGTH = { reach: 0.5, fake: 1.1, doze_off: 0.6, arrive: 0.4, boss_rise: 0.6 } as const;
+export const LENGTH = { reach: 0.5, fake: 1.1, doze_off: 0.6, arrive: 0.4, boss_rise: 0.6, leap: 0.5 } as const;
 
 /** One number for each mood, Curious first, and one for the finale. First guesses, to be tuned with players. */
 const RUN_SPEED = [140, 170, 200, 240, 260, 280];
@@ -23,20 +23,24 @@ const REST = [0.6, 0.45, 0.35, 0.25, 0.2, 0.1];
 /** The first push of a round is held this long, so it teaches the rule. */
 const FIRST_HOLD = 1.1;
 const GOLD_TARGET_CHANCE = 0.3;
+/** A leap crosses at least this many places, so the eyes have to follow. */
+const LEAP_PLACES = 3;
+const LEAP_HEIGHT = 44;
+const LEAP_BLUFFS = 0.4;
 
 /** A trick listed twice comes up twice as often. */
 const DECKS: Trick[][] = [
   ['push'],
   ['push', 'push', 'tap', 'tap', 'double', 'gift', 'stare'],
-  ['push', 'tap', 'stare', 'double', 'tail', 'tail', 'nap', 'clock', 'gift'],
-  ['push', 'tap', 'double', 'tail', 'nap', 'clock', 'zoomies', 'zoomies'],
-  ['push', 'tap', 'stare', 'double', 'tail', 'clock', 'zoomies', 'zoomies'],
+  ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'leap', 'leap', 'glass', 'gift'],
+  ['push', 'tap', 'double', 'tail', 'nap', 'leap', 'glass', 'zoomies', 'zoomies'],
+  ['push', 'tap', 'stare', 'double', 'tail', 'leap', 'leap', 'glass', 'zoomies', 'zoomies'],
 ];
-/** The clock stays on the wall for the last seconds, and there is no time for a nap. */
-const FINALE_DECK: Trick[] = ['push', 'tap', 'double', 'double', 'tail', 'zoomies', 'zoomies'];
+/** No time for a nap or a toy. */
+const FINALE_DECK: Trick[] = ['push', 'tap', 'double', 'double', 'tail', 'leap', 'glass', 'zoomies', 'zoomies'];
 
 /** What a mood opens with: a toy to catch while its sign is up, then the trick that is new. */
-export const OPENING: readonly (readonly Trick[])[] = [[], ['gift', 'tap'], ['gift', 'tail', 'nap'], ['gift', 'zoomies'], ['zoomies']];
+export const OPENING: readonly (readonly Trick[])[] = [[], ['gift', 'tap'], ['gift', 'leap', 'glass', 'tail'], ['gift', 'zoomies', 'leap'], ['zoomies']];
 
 /** Numbers from 0 up to 1. The same seed always gives the same list (mulberry32, public domain). */
 export function makeRandom(seed: number): () => number {
@@ -69,6 +73,8 @@ export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Bea
     to === from ? [] : [{ clip: to > from ? 'run_right' : 'run_left', seconds: Math.abs(to - from) / speed, to, cues }];
 
   if (trick === 'gift') return [{ clip: 'purr', seconds: 0.8, cues: [{ at: 0.1, kind: 'mouse' }] }, rest];
+  // The glass is in the air while the cat already reaches for a real trophy, or pretends to.
+  if (trick === 'glass') return [{ clip: 'idle', seconds: 0.35, cues: [{ at: 0.1, kind: 'glass' }] }, ...planTrick(random() < 0.6 ? 'push' : 'tap', shelf, random)];
   if (trick === 'clock') return [{ clip: 'idle', seconds: 0.8, cues: [{ at: 0.5, kind: 'clock' }] }, rest];
 
   if (trick === 'zoomies') {
@@ -106,6 +112,15 @@ export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Bea
   const go = run(spot.x);
 
   switch (trick) {
+    case 'leap': {
+      // It reaches for one trophy, then jumps across the desk and goes for another one at once.
+      const far = spots.filter((there) => Math.abs(there.x - spot.x) >= LEAP_PLACES * PUSH_REACH - 1);
+      if (!far.length) break;
+      const there = pick(far, random);
+      const jump: Beat = { clip: there.x > spot.x ? 'leap_right' : 'leap_left', seconds: LENGTH.leap, to: there.x, hop: LEAP_HEIGHT };
+      const end: Beat = random() < LEAP_BLUFFS ? { clip: `fake_${there.side}`, seconds: LENGTH.fake, cues: fake.cues } : push(there.side, there.slot, now(AFTER_PUSH));
+      return [...go, reach, hold(now(HOLD)), jump, end, rest];
+    }
     case 'tap':
       return [...go, reach, hold(now(HOLD)), fake, rest];
     case 'stare':
@@ -118,7 +133,6 @@ export function planTrick(trick: Trick, shelf: Shelf, random: () => number): Bea
     case 'nap':
       return [...go, { clip: 'doze_off', seconds: LENGTH.doze_off }, { clip: 'doze', seconds: 0.5 + random() * 0.6 },
         { clip: `nap_push_${side}`, seconds: 1.15, cues: [{ at: LEAVES.nap_push, kind: 'fall', slot }] }, rest];
-    default:
-      return [...go, reach, hold(first ? FIRST_HOLD : now(HOLD)), pushed, rest];
   }
+  return [...go, reach, hold(first ? FIRST_HOLD : now(HOLD)), pushed, rest];
 }
