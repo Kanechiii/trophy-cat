@@ -2,15 +2,28 @@ import { MOODS, moodFor } from './score';
 
 /** The one place to change how long a round is. Everything else follows from it. */
 export const PACE = {
-  /** The whole round, with nothing on top. */
-  seconds: 150,
+  /** A round without a single clock caught. */
+  seconds: 120,
   /** The end of every round: no more waiting, and up to four trophies in the air. */
   finaleSeconds: 20,
   /** When each mood starts at the latest, as a share of the round, so nobody misses one. A good score brings it sooner. */
-  moodsBy: [0, 0.14, 0.31, 0.51, 0.71],
+  moodsBy: [0, 0.13, 0.3, 0.5, 0.7],
 } as const;
 
-/** When a mood starts at the latest, in seconds. */
+/**
+ * The clocks the cat knocks down: when, at the earliest, and how many seconds a catch adds. The mood on their share of
+ * the round decides: 3 for Cheeky, 5 for Scheming, 2 for Zoomies and 6 for Boss Cat.
+ */
+export const CLOCKS: readonly { at: number; seconds: number }[] = [
+  { at: 22, seconds: 3 }, { at: 31, seconds: 3 },
+  { at: 40, seconds: 5 }, { at: 51, seconds: 5 },
+  { at: 68, seconds: 2 },
+  { at: 85, seconds: 6 }, { at: 92, seconds: 6 },
+];
+/** Catching every clock makes a round this long, and nothing makes it longer. */
+export const LONGEST = PACE.seconds + CLOCKS.reduce((sum, { seconds }) => sum + seconds, 0);
+
+/** When a mood starts at the latest, in seconds. Seconds won from a clock don't count: they make the mood they are won in longer. */
 export const moodBy = (mood: number): number => PACE.moodsBy[mood]! * PACE.seconds;
 export const FINALE_AT = PACE.seconds - PACE.finaleSeconds;
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ROUND, Round, type RoundEvent } from '../src/game/round';
-import { FINALE_AT, PACE, moodBy } from '../src/game/pace';
+import { FINALE_AT, LONGEST, PACE, moodBy } from '../src/game/pace';
 import { SLOTS, TROPHY_Y } from '../src/game/screen';
-import { EARLY_COST, MOODS } from '../src/game/score';
+import { EARLY_COST, GLASS_COST, MOODS } from '../src/game/score';
 import { OPENING } from '../src/game/tricks';
 
 const FRAME = 1 / 60;
@@ -32,10 +32,10 @@ const falling = (round: Round) => round.state.trophies.find((t) => t.phase === '
 const standing = (round: Round) => round.state.trophies.find((t) => t.phase === 'standing')!;
 
 describe('time', () => {
-  it('ends at 2:30 without a click, once', () => {
+  it('ends at 2:00 without a click, once', () => {
     const round = new Round(1);
     const events = play(round);
-    expect(round.state.time).toBeCloseTo(150);
+    expect(round.state.time).toBeCloseTo(120);
     expect(count(events, 'end')).toBe(1);
     expect(round.state).toMatchObject({ left: 0, score: 0, saved: 0, mood: 4 });
     expect(round.step(FRAME)).toEqual([]);
@@ -113,7 +113,7 @@ describe('moods', () => {
     expect(rest.some((e) => e.kind === 'trick' && ['clock', 'nap', 'gift'].includes(e.trick))).toBe(false);
   });
 
-  it('adds one gold trophy at Boss Cat and never any time', () => {
+  it('adds one gold trophy at Boss Cat and never any time for points', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const round = new Round(seed);
       const moods = play(round, saver(0.2)).flatMap((e) => (e.kind === 'mood' ? [e.mood] : []));
@@ -195,7 +195,7 @@ describe('false clicks', () => {
 });
 
 describe('the toy mouse and the clock', () => {
-  it('give points when caught, and a landed clock hides for 5 seconds', () => {
+  it('are caught with a click, and a landed clock hides for 5 seconds', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
       const round = new Round(seed);
@@ -208,9 +208,89 @@ describe('the toy mouse and the clock', () => {
         if (seed % 2 && clock.phase === 'falling' && clock.time > 0.5) return r.click(clock.x, clock.y);
         return saver(0.25)(r);
       });
-      for (const e of events) if (e.kind === 'bonus') { seen.add(e.what); expect(e.points % (e.what === 'mouse' ? 150 : 100)).toBe(0); }
+      for (const e of events) {
+        if (e.kind === 'bonus') { seen.add('mouse'); expect(e.points % 150).toBe(0); }
+        if (e.kind === 'time') seen.add('clock');
+      }
     }
     expect([...seen].sort()).toEqual(['clock', 'hidden', 'mouse']);
+  });
+});
+
+describe('time from the clock', () => {
+  const clocks: Play = (r) => (r.state.clock.phase === 'falling' && r.state.clock.time > 0.5 ? r.click(r.state.clock.x, r.state.clock.y) : undefined);
+
+  it('adds 30 seconds for all of them, whatever the player does with the trophies, and leaves one finale of the same length', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const round = new Round(seed);
+      const finales: number[] = [];
+      const score = { before: 0 };
+      const events = play(round, (r) => {
+        score.before = r.state.score;
+        const caught = clocks(r);
+        if (caught?.length) expect(r.state.score).toBe(score.before);
+        if (r.state.finale && !finales.length) finales.push(r.state.left);
+        return caught ?? (seed % 2 ? saver(0.25)(r) : undefined);
+      });
+      expect(count(events, 'time')).toBe(7);
+      expect(round.state.added).toBe(30);
+      expect(round.state.time).toBeCloseTo(LONGEST);
+      expect(count(events, 'finale')).toBe(1);
+      expect(finales[0]).toBeCloseTo(PACE.finaleSeconds, 0);
+    }
+  });
+
+  it('can be won with the arrow keys from the middle and one place beside it', () => {
+    for (const slot of [2, 3, 4]) {
+      const round = new Round(1);
+      until(round, () => round.state.clock.phase === 'falling' && !falling(round));
+      expect(count(round.grab(slot), 'time')).toBe(1);
+      expect(round.state.added).toBe(3);
+    }
+  });
+});
+
+describe('the drinking glass', () => {
+  const withGlass = (seed = 1) => {
+    const round = new Round(seed);
+    until(round, () => !!round.state.glass && round.state.glass.time > 0.4 && round.state.clock.phase === 'ticking' && !falling(round));
+    return round;
+  };
+
+  it('costs points for a click right on it, once', () => {
+    const round = withGlass();
+    const { score, mood, glass, streak } = round.state;
+    const { x, y } = glass!;
+    expect(round.click(x, y)).toEqual([{ kind: 'glassHit', cost: GLASS_COST * MOODS[mood]!.points, x, y }]);
+    expect(round.state).toMatchObject({ glass: null, score: score - GLASS_COST * MOODS[mood]!.points, streak });
+    expect(round.click(x, y)).toEqual([]);
+  });
+
+  it('costs nothing when it is left alone or a click is just beside it', () => {
+    const round = withGlass();
+    const { score } = round.state;
+    expect(count(round.click(round.state.glass!.x, round.state.glass!.y + 21), 'glassHit')).toBe(0);
+    let landed = 0;
+    until(round, () => landed > 0 || !round.state.glass, () => { landed += count(round.step(FRAME), 'glassLanded'); });
+    expect(round.state.score).toBe(score);
+  });
+
+  it('never gets in the way of a falling trophy', () => {
+    const round = new Round(1);
+    until(round, () => !!falling(round));
+    const { x, y } = falling(round)!;
+    round.state.glass = { x, y, time: 0.1 };
+    const events = round.click(x, y);
+    expect(count(events, 'save')).toBe(1);
+    expect(count(events, 'glassHit')).toBe(0);
+  });
+
+  it('costs the arrow keys the same, but only right in front of it', () => {
+    const round = withGlass();
+    const near = SLOTS.findIndex((x) => Math.abs(x - round.state.glass!.x) <= 29);
+    const far = near < 3 ? 6 : 0;
+    expect(count(round.grab(far), 'glassHit')).toBe(0);
+    expect(count(round.grab(near), 'glassHit')).toBe(1);
   });
 });
 
@@ -228,7 +308,7 @@ describe('wild clicking', () => {
         const t = trophies[i % 7]!;
         return r.click(i % 3 ? i % 480 : t.x, i % 3 ? i % 270 : t.y);
       }, seed % 2 ? 1 / 30 : 0.05);
-      expect(round.state.time).toBeLessThanOrEqual(PACE.seconds + 0.001);
+      expect(round.state.time).toBeLessThanOrEqual(LONGEST + 0.001);
     }
   });
 });
@@ -268,8 +348,8 @@ describe('the arrow keys', () => {
       for (const e of play(new Round(seed), (r) => {
         i = (i * 16807) % 2147483647;
         return i % 20 ? undefined : r.grab(i % 7);
-      })) if (e.kind === 'bonus') seen.add(e.what);
+      })) if (e.kind === 'bonus' || e.kind === 'time') seen.add(e.kind);
     }
-    expect([...seen].sort()).toEqual(['clock', 'mouse']);
+    expect([...seen].sort()).toEqual(['bonus', 'time']);
   });
 });

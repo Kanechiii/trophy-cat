@@ -99,6 +99,8 @@ const scene = (seconds: number, draw: (out: Sound, random: Random) => void) => (
 
 /** The little hammer bell of the round clock. */
 const BELL: readonly Ring[] = [[1865, 1, 0.5], [2793, 0.6, 0.42], [4480, 0.5, 0.28], [6020, 0.3, 0.16]];
+/** Thin glass: high, and not in tune with itself. */
+const GLASS: readonly Ring[] = [[2480, 1, 0.16], [4310, 0.7, 0.11], [6870, 0.45, 0.07], [9150, 0.25, 0.04]];
 const semitones = (n: number) => 2 ** (n / 12);
 /** Everyday mouth shapes for "me-ow". */
 const MEOW = [[0, 420, 1500, 2900], [0.14, 520, 2300, 3300], [0.4, 1050, 1900, 3200], [0.72, 860, 1350, 2900], [1, 430, 900, 2600]] as const;
@@ -188,6 +190,18 @@ export const SOUNDS = {
     out.set(drop('metal')(random).subarray(0, out.length));
     for (let i = 0; i < 9; i++) strike(out, 0.01 + i * 0.047 + random() * 0.012, spot(BELL, random), 0.8 * 0.8 ** i);
     for (let i = 0; i < 7; i++) strike(out, 0.15 + random() * 0.6, [[3000 + random() * 3500, 1, 0.05]], 0.4 * random());
+  }) },
+
+  /** A drinking glass tips against the shelf. */
+  clink: { peak: 0.34, takes: 2, make: scene(0.5, (out, random) => {
+    strike(out, 0, spot(GLASS, random), 1);
+    strike(out, 0.07, spot(GLASS, random, 1.12), 0.45);
+  }) },
+  /** The glass in pieces: one crack, then splinters that ring on. */
+  shatter: { peak: 0.62, takes: 2, make: scene(0.9, (out, random) => {
+    noise(out, random, { seconds: 0.07, loud: 1.4, rise: 0.0004, low: 1800, high: 11000 });
+    strike(out, 0, spot(GLASS, random, 0.8), 0.9);
+    for (let i = 0; i < 16; i++) strike(out, 0.02 + random() ** 1.6 * 0.55, spot(GLASS, random, 1 + random() * 1.4), 0.55 * random());
   }) },
 
   /** Soft toe beans on wood. */

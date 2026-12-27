@@ -23,13 +23,13 @@ export const PLAIN_TROPHIES = ['trophy_silver_cup', 'trophy_star', 'trophy_yarn'
 export const GRAND_TROPHIES = ['trophy_winged_paw', 'trophy_statue', 'trophy_grand_cup', 'trophy_cat_tree'];
 export const TROPHIES = [...PLAIN_TROPHIES, ...GRAND_TROPHIES];
 /** The final score for one paw, two paws and so on. Every player meets every mood, so the paws are for points. */
-export const PAWS_FROM = [0, 8000, 16000, 26000, 38000] as const;
+export const PAWS_FROM = [0, 7000, 14000, 22000, 33000] as const;
 export const pawsFor = (score: number): number => PAWS_FROM.filter((from) => score >= from).length;
 /** Four paws win a grand trophy. */
 export const GRAND_FROM = PAWS_FROM[3];
 
-/** v2: rounds are 2:30 long. Scores from the short rounds before that can't be compared, so they are left out. */
-export const SHELF_KEY = 'trophy-cat.shelf.v2';
+/** v3: rounds are 2:00 long and clocks add time. Scores from the rounds before that can't be compared, so they are left out. */
+export const SHELF_KEY = 'trophy-cat.shelf.v3';
 const ON_SHELF = 7;
 /** Trophies of the best players that always stand on the shelf. */
 const BEST_ON_SHELF = 3;
@@ -68,14 +68,14 @@ export function makeName(taken: ReadonlySet<string>, random: () => number): stri
 
 const samples = (): Entry[] =>
   ([
-    ['Sample Rocket', 'Fastest Paws', 'trophy_winged_paw', 41230, 68, 12, 1],
-    ['Sample Comet', 'Perfect Patience', 'trophy_statue', 33840, 61, 9, 0],
-    ['Sample Biscuit', 'Cat Whisperer', 'trophy_yarn', 24610, 54, 7, 0],
-    ['Sample Pancake', 'Fastest Paws', 'trophy_silver_cup', 21950, 50, 6, 0],
-    ['Sample Tornado', 'Best Dive', 'trophy_fish', 18320, 45, 4, 2],
-    ['Sample Yeti', 'Best Dive', 'trophy_star', 14760, 38, 3, 1],
-    ['Sample Noodle', 'Most Fooled by a Cat', 'trophy_yarn', 9840, 29, 2, 3],
-    ['Sample Otter', 'Emotional Support Human', 'trophy_fish', 5210, 17, 1, 5],
+    ['Sample Rocket', 'Fastest Paws', 'trophy_winged_paw', 35870, 68, 12, 1],
+    ['Sample Comet', 'Perfect Patience', 'trophy_statue', 29440, 61, 9, 0],
+    ['Sample Biscuit', 'Cat Whisperer', 'trophy_yarn', 21410, 54, 7, 0],
+    ['Sample Pancake', 'Fastest Paws', 'trophy_silver_cup', 19100, 50, 6, 0],
+    ['Sample Tornado', 'Best Dive', 'trophy_fish', 15940, 45, 4, 2],
+    ['Sample Yeti', 'Best Dive', 'trophy_star', 12840, 38, 3, 1],
+    ['Sample Noodle', 'Most Fooled by a Cat', 'trophy_yarn', 8560, 29, 2, 3],
+    ['Sample Otter', 'Emotional Support Human', 'trophy_fish', 4530, 17, 1, 5],
   ] as const).map(([name, award, trophy, score, saved, survived, drops]) => ({ id: name, name, award, trophy, score, saved, survived, drops, sample: true }));
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;

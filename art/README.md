@@ -8,19 +8,20 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 |---|---|
 | `cat_right`, `cat_left` | idle (in `cat_right`), reach, hold, push, fake |
 | `cat_moods` | nap, wake, doze_off, doze, offended (false click), purr (gift), boss_rise, boss, arrive (landing after a run) |
-| `cat_tricks` | tail_right, tail_left, nap_push_right, nap_push_left, run_right, run_left |
+| `cat_tricks` | tail_right, tail_left, nap_push_right, nap_push_left, run_right, run_left, leap_right, leap_left |
 | `cat_..._eyes` | only the eyes, on exactly the same frames as the matching cat sheet, for lights off |
 | `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. Gold is only for Boss Cat |
 | `trophy_winged_paw`, `trophy_statue`, `trophy_grand_cup`, `trophy_cat_tree` | the same clips, taller and grander. Original cat ideas, not real event trophies |
 | `trophy_..._worn1` to `_worn4` | the same nine trophies with plasters after being dropped. See Dropped trophies |
 | `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
 | `toy_mouse` | still, wiggle, tumble |
+| `glass` | still, tumble. The drink that costs points |
 | `clock` | tick, ring, tumble. The timer the cat can push off. The game writes the time on its face |
 | `digits` | ink, red. Numbers 0 to 9 for the clock's face |
 | `digits_small` | ink. Numbers 0 to 9 and a colon, for minutes and seconds on the clock |
 | `fullscreen` | enter, leave. The full screen button |
 | `gear` | still. The settings button |
-| `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, landing_mark (a floor shadow, frame 0 far to frame 5 close) |
+| `effects` | dust, catch_ring, impact, sparkle, zzz, hearts, huff, splash (the glass breaks), landing_mark (a floor shadow, frame 0 far to frame 5 close) |
 | `letters` | 47 characters and a space, in dark and white. The order is in the JSON |
 | `panels` | white, blue, dark, red. Nine-slice, 8 pixel border |
 | `sound` | on, off. The volume button |
@@ -118,7 +119,7 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 - Test falling trophies first. If two overlap, take the nearest middle.
 - A miss within 60 pixels of a falling trophy is never a false click, even on top of its neighbour.
 - Hold a false click for 0.10 seconds before judging it. If that same trophy starts to fall in that time, ignore the click: no points and no penalty.
-- Clicks on empty space do nothing. The toy mouse uses radius 28 and the clock radius 36.
+- Clicks on empty space do nothing. The toy mouse uses radius 28, the clock radius 36 and the drinking glass radius 20, where a click costs points.
 - Do not use the sprite's outline or `pixelPerfect` input for clicks.
 
 `python source/click_check.py` compares these areas using pretend players. Those players are assumptions, so real playtests should confirm the numbers.
