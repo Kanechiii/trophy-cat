@@ -1,8 +1,9 @@
 import { comboLook } from '../game/combo';
+import { flight, landings } from '../game/aftermath';
 import type { DecoyKind } from '../game/decoys';
 import type { RoundEvent, RoundState, Trophy } from '../game/round';
 import { MOODS } from '../game/score';
-import { PUSH_REACH, SLOTS, WIDTH } from '../game/screen';
+import { PUSH_REACH, FLOOR_Y, SLOTS, WIDTH } from '../game/screen';
 import type { Material, SoundName } from './effects';
 
 /** One sound to play now. `rate` 2 is an octave higher, and `pan` runs from -1, left, to 1, right. `delay` is in seconds. */
@@ -27,14 +28,25 @@ const UNLISTED: Body = { material: 'metal', rate: 1 };
 
 /** What each thing sounds like when it leaves the shelf, when somebody clicks it, and when it lands by itself. */
 export const DECOY_SOUND: Record<DecoyKind, { leaves: SoundName; hit: readonly SoundName[]; lands: SoundName }> = {
-  yarn: { leaves: 'boing', hit: ['unravel'], lands: 'drop_soft' },
+  yarn: { leaves: 'boing', hit: ['boing'], lands: 'drop_soft' },
   glass: { leaves: 'clink', hit: ['shatter'], lands: 'shatter' },
-  cactus: { leaves: 'pot', hit: ['prick', 'pot_break'], lands: 'pot_break' },
-  fishbowl: { leaves: 'slosh', hit: ['splash', 'shatter'], lands: 'splash' },
+  cactus: { leaves: 'pot', hit: ['burst', 'pot_break'], lands: 'pot_break' },
+  fishbowl: { leaves: 'slosh', hit: ['splash', 'shatter'], lands: 'shatter' },
   papers: { leaves: 'rustle', hit: ['flutter'], lands: 'rustle' },
   alarm: { leaves: 'alarm', hit: ['sproing'], lands: 'clock_crash' },
   cardboard: { leaves: 'flap', hit: ['crumple'], lands: 'flap' },
 };
+/** What is heard after a click or a landing at `y`: water that reaches the floor, a ball and a toy that jump on. */
+export function afterwards(what: DecoyKind, y: number, pan: number): Cue[] {
+  const hits = landings(what, y);
+  const water: Cue = { sound: 'splash', delay: flight(y), volume: what === 'glass' ? 0.6 : 0.9, rate: what === 'glass' ? 1.25 : 0.9, pan };
+  switch (what) {
+    case 'glass': return [water];
+    case 'fishbowl': return [water, ...hits.map((delay, i): Cue => ({ sound: 'squeak', delay, rate: 1 + i * 0.08, volume: 0.5 - i * 0.1, pan }))];
+    case 'yarn': return [...hits.slice(0, -1).map((delay, i): Cue => ({ sound: 'drop_soft', delay, rate: 1 + i * 0.12, volume: 0.7 - i * 0.18, pan })), { sound: 'unravel', delay: hits.at(-1)!, pan }];
+    default: return [];
+  }
+}
 /** One cat hisses at the cactus, and huffs at everything else. */
 const REPLY: Partial<Record<DecoyKind, SoundName>> = { cactus: 'hiss' };
 
@@ -91,8 +103,8 @@ export class Director {
         case 'time': return [...Array.from({ length: e.seconds }, (_, i): Cue => ({ sound: 'wind', rate: 1 + i * 0.07, delay: i * 0.055, pan: panAt(e.x) })), { sound: 'ding', delay: e.seconds * 0.055, pan: panAt(e.x) }];
         case 'decoy': return [{ sound: DECOY_SOUND[e.what].leaves, pan: panAt(e.x) }];
         // Its own sound for a click, sharper than when it only lands.
-        case 'decoyHit': return [...DECOY_SOUND[e.what].hit.map((sound): Cue => ({ sound, pan: panAt(e.x) })), { sound: REPLY[e.what] ?? 'huff', delay: 0.05, pan: panAt(state.cat.x) }, ...lost(e.cost, state)];
-        case 'decoyLanded': return [{ sound: DECOY_SOUND[e.what].lands, volume: 0.55, rate: 0.85, pan: panAt(e.x) }];
+        case 'decoyHit': return [...DECOY_SOUND[e.what].hit.map((sound): Cue => ({ sound, pan: panAt(e.x) })), { sound: REPLY[e.what] ?? 'huff', delay: 0.05, pan: panAt(state.cat.x) }, ...lost(e.cost, state), ...afterwards(e.what, e.y, panAt(e.x))];
+        case 'decoyLanded': return [{ sound: DECOY_SOUND[e.what].lands, volume: 0.55, rate: 0.85, pan: panAt(e.x) }, ...afterwards(e.what, FLOOR_Y, panAt(e.x)).map((cue) => ({ ...cue, volume: (cue.volume ?? 1) * 0.7 }))];
         case 'end': return [{ sound: 'finish' }, { sound: 'ding' }];
         default: return [];
       }

@@ -1,15 +1,17 @@
 """The things the cat drops to trick people, and what is left of them after a click. None of them may look like a trophy that is worth saving."""
 import math
 import numpy as np
-from pixelkit import Canvas, C, capsule, chain, ellipse, polygon
+from pixelkit import Canvas, C, capsule, chain, ellipse, grow, polygon
 from extras import turned
 
 TAU = math.tau
 N = 16
 
 
-def yarn(angle=0.0):
+def yarn(angle=0.0, wide=1.0):
+    """`wide` presses it flat on what it lands on, or stretches it on the way up. The bottom stays where it is."""
     cv = Canvas(48, 48)
+    cv.x, cv.y = 24 + (cv.x - 24) / wide, 38 + (cv.y - 38) * wide
     u, v = turned(cv, angle)
     tail = [(8, 9), (12, 12), (15, 9), (17, 12)]
     cv.shape(chain(u, v, tail, [1.0] * 4), [("pink", "rose", "red_dk")], depth=2)
@@ -28,15 +30,14 @@ SPINES = [(-5, -13), (4, -14), (0, -7), (-6, -4), (6, -3), (0, 1), (-13, -7), (1
 
 
 def cactus(angle=0.0):
-    """Blue, because the palette has no green."""
     cv = Canvas(48, 48)
     u, v = turned(cv, angle)
-    skin = ("sky", "blue", "blue_dk")
+    skin = ("green_lt", "green", "green_dk")
     for pts in ([(-6, 1), (-12, 0), (-13, -7)], [(6, -2), (12, -4), (13, -11)]):
         cv.shape(chain(u, v, pts, [3.2, 3.2, 2.8]), [skin], depth=4)
     cv.shape(capsule(u, v, 0, 5, 0, -12, 8, 6.4), [skin], depth=6)
     for x in (-3, 3):
-        cv.px[(np.abs(u - x) < 0.55) & (v > -14) & (v < 5)] = C["blue_dk"]
+        cv.px[(np.abs(u - x) < 0.55) & (v > -14) & (v < 5)] = C["green_dk"]
     for x, y in SPINES:
         cv.px[np.maximum(np.abs(u - x), np.abs(v - y)) < 0.8] = C["white"]
     cv.shape(ellipse(u, v, 1, -19, 4.4, 3), [("pink", "rose", "red_dk")], depth=3)
@@ -77,40 +78,70 @@ def fishbowl(angle=0.0, swim=0.0):
     return cv
 
 
-def sheet_at(cv, x, y, angle, tilt=1.0, w=9.0, h=11.5, written=True):
-    """One sheet of paper, tipped by `tilt`, with lines and a blue stamp."""
-    ca, sa = math.cos(angle), math.sin(angle)
-    p, q = (cv.x - x) * ca + (cv.y - y) * sa, (-(cv.x - x) * sa + (cv.y - y) * ca)
-    squeeze = max(0.22, abs(tilt))
-    q = q / squeeze
-    cv.shape(np.maximum(np.abs(p) - w, (np.abs(q) - h) * squeeze), [("white", "white", "shade")] if tilt > 0 else [("frost", "shade", "shade")], depth=3)
-    if written and tilt > 0.45:
-        for k in range(4):
-            cv.px[(np.abs(q - (-7 + k * 3.4)) < 0.62 / squeeze) & (np.abs(p + (1.5 if k % 2 else 0)) < 6 - (1.5 if k % 2 else 0))] = C["deep"]
-        cv.px[np.hypot(p - 4, q - 7.5) < 2] = C["blue"]
+def bent_sheet(cv, x, y, roll=0.0, tip=0.0, bend=0.0, w=9.0, h=11.5, written=True):
+    """One sheet of real paper: it leans by `roll`, tips towards us by `tip`, and its two sides curl up by `bend`."""
+    s, t = np.meshgrid(np.linspace(-1, 1, 90), np.linspace(-1, 1, 110))
+    p, q = s * w * (1 - 0.12 * abs(bend)), t * h
+    z = bend * 6.5 * (s * s - 0.4) + bend * 2.2 * s * t
+    slope = 2 * bend * 6.5 * s / w
+    ct, st = math.cos(tip), math.sin(tip)
+    q, depth = q * ct - z * st, q * st + z * ct
+    cr, sr = math.cos(roll), math.sin(roll)
+    px, py = (x + p * cr - q * sr).astype(int).ravel(), (y + p * sr + q * cr).astype(int).ravel()
+    face = ct > 0
+    tone = np.where(slope > 0.55, 1, 0) if face else np.where(slope < -0.4, 1, 2)
+    if face and written:
+        line = (np.abs((t * h + 7) % 3.6 - 0.8) < 0.75) & (np.abs(s) < 0.68) & (t * h < 4.6) & (t * h > -8.4)
+        tone = np.where(line & (abs(ct) > 0.5), 3, tone)
+        tone = np.where(np.hypot(s * w - 4.4, t * h - 7.6) < 2, 4, tone)
+    colours = np.array([C["white"], C["shade"], C["frost"], C["deep"], C["blue"]])
+    ok = (px >= 0) & (px < cv.w) & (py >= 0) & (py < cv.h)
+    order = np.argsort(depth.ravel()[ok], kind="stable")
+    layer = np.zeros(cv.px.shape, np.uint8)
+    layer[py[ok][order], px[ok][order]] = colours[tone].ravel()[ok][order]
+    mask = layer > 0
+    cv.px[grow(mask) & ~mask] = C["ink"]
+    cv.px[mask] = layer[mask]
 
 
-def papers(angle=0.0):
-    """A loose stack: three sheets that never lie quite on each other."""
-    cv = Canvas(48, 48)
-    for k, (dx, dy, da) in enumerate([(-4, 3, -0.38), (3, 1, 0.3), (0, -1, -0.05)]):
-        a = angle * 0.5
-        sheet_at(cv, 24 + dx + 2 * math.sin(angle + k * 2), 24 + dy, da + 0.32 * math.sin(a * 2 + k), 0.85 + 0.15 * math.cos(angle + k), 9, 12)
+def papers(phase=0.0, still=False):
+    """A loose stack that sways: at the end of each swing it leans and curls, and in the middle it lies flat on the air."""
+    cv = Canvas(64, 56)
+    for dx, dy, turn, late in ((-5, 4, -0.34, 0.9), (4, 2, 0.28, 0.5), (0, -1, -0.04, 0.0)):
+        a = phase - late
+        swing = 0 if still else math.sin(a)
+        bent_sheet(cv, 32 + dx - 3 * swing * late, 28 + dy + 2 * abs(swing) * late, turn - 0.52 * swing, 0.35 + (0 if still else 0.42 * math.cos(2 * a)), 0.12 if still else 0.75 * swing, 10, 12.5)
     return cv
 
 
-def paper(i, n=8):
-    """One sheet that sails down."""
-    cv = Canvas(32, 32)
-    a = TAU * i / n
-    sheet_at(cv, 16, 16, 0.45 * math.sin(a), math.cos(a) if abs(math.cos(a)) > 0.2 else 0.2, 9, 12)
+def paper(phase, over=False):
+    """One sheet on its way down. `over` lets it turn over as well."""
+    cv = Canvas(40, 40)
+    bent_sheet(cv, 20, 20, -0.6 * math.sin(phase), phase if over else 0.5 + 0.6 * math.cos(2 * phase), 0.85 * math.sin(phase + 0.4), 9, 11.5)
     return cv
 
 
-def alarm(angle=0.0, ring=0):
+def paper_flat():
+    """It lies on the floor, seen from the front, with one corner still up."""
+    cv = Canvas(40, 40)
+    x, y = cv.x - 20, cv.y - 30
+    cv.shape(polygon(x, y, [(-9, -3), (12, -3), (7, 4), (-14, 4)], 0.3), [("white", "white", "shade")], depth=3)
+    for k, wide in enumerate((13, 11)):
+        cv.px[(np.abs(y + 0.9 - k * 2.4) < 0.6) & (np.abs(x + 1.4 + k * 1.6) < wide / 2)] = C["deep"]
+    cv.shape(polygon(x, y, [(12, -3), (6, -3), (11, -7)], 0.2), [("frost", "shade", "shade")], depth=2)
+    return cv
+
+
+def alarm(angle=0.0, ring=0, waves=0.0):
     """Like the good clock, but red, with hands on its face and bells that shake."""
-    cv = Canvas(56, 56)
+    cv = Canvas(88, 64)
     u, v = turned(cv, angle)
+    if waves:                                                   # the noise it makes, running out to both sides
+        for side in (-1, 1):
+            for k in range(2):
+                q = (waves + k / 2) % 1
+                r, a = 22 + 17 * q, np.arctan2(cv.y - 26, side * (cv.x - 44))
+                cv.shape(np.where(np.abs(a) < 0.62 - 0.12 * q, np.abs(np.hypot(cv.x - 44, cv.y - 26) - r) - (1.5 - 0.7 * q), 9.0), [("gold_lt", "gold", "gold_dk")], depth=2)
     j = (1 if ring % 2 else -1) if ring else 0
     for s in (-1, 1):
         cv.shape(capsule(u, v, s * 8, 14, s * 12, 19, 2.0, 1.6), [("slate", "coal", "coal")], depth=3)
@@ -194,8 +225,8 @@ def pops():
             x, y, a = thrown(k, 7, q, 25, 0.8, 24)
             s = 6.4 * (1 - 0.55 * q)
             pts = [(x + s * math.cos(a + 5 * q + b), y + s * math.sin(a + 5 * q + b)) for b in (0, 2.2, 4.1)]
-            cv.shape(polygon(cv.x, cv.y, pts, 0.4), [("tape", "tape_dk", "brown")] if k % 3 else [("sky", "blue", "blue_dk")], depth=3)
-        for k in range(9):                                      # spines shoot straight out
+            cv.shape(polygon(cv.x, cv.y, pts, 0.4), [("tape", "tape_dk", "brown")] if k % 3 else [("green_lt", "green", "green_dk")], depth=3)
+        for k in range(9):                                      # a few spines shoot straight out
             a = TAU * k / 9 + 0.2
             near, far = 6 + 21 * q ** .5, 10 + 20 * q ** .5
             if q < 0.8:
@@ -209,9 +240,6 @@ def pops():
             s = 6.4 * (1 - 0.55 * q)
             pts = [(x + s * math.cos(a + 4 * q + b), y + s * math.sin(a + 4 * q + b)) for b in (0, 2.4, 4.0)]
             cv.shape(polygon(cv.x, cv.y, pts, 0.3), [("white", "frost", "sky")], depth=3)
-        # The toy jumps out and lands with its key still turning.
-        if q < 0.95:
-            toy_fish(cv, cv.x, cv.y, 32 + 9 * q, 30 - 58 * q * (1 - q) * 1.15 + 14 * q, 1 if i % 4 < 2 else -1, 1.25)
 
     def alarm_pop(cv, q, i):
         spring = [(32 + (3 + 2 * q) * (1 if k % 2 else -1), 38 - k * (1.2 + 3.4 * q)) for k in range(9)]
@@ -240,14 +268,127 @@ def pops():
                 a = TAU * (k + 0.5) / 4
                 cv.px[ellipse(cv.x, cv.y, 32 + r * math.cos(a), 32 + r * 0.7 * math.sin(a), 3.5 * (1 - q), 3 * (1 - q)) < 0] = C["shade"]
 
-    def papers_pop(cv, q, i):
-        for k in range(4):
-            x, y, a = thrown(k, 4, q, 21, 0.9, 8, 1)
-            if q < 0.9:
-                sheet_at(cv, x, y, a + 2.6 * q, math.cos(5 * q + k) or 0.3, 7.5 * (1 - 0.3 * q), 9.5 * (1 - 0.3 * q), False)
-
-    for name, draw in (("yarn", yarn_pop), ("cactus", cactus_pop), ("fishbowl", bowl_pop), ("papers", papers_pop), ("alarm", alarm_pop), ("cardboard", cardboard_pop)):
+    for name, draw in (("yarn", yarn_pop), ("cactus", cactus_pop), ("fishbowl", bowl_pop), ("alarm", alarm_pop), ("cardboard", cardboard_pop)):
         clip(name, draw)
+    return out
+
+
+def boom():
+    """The cactus goes off: a spiky green burst, and every prickle flies."""
+    out = []
+    for i in range(10):
+        cv, q = Canvas(128, 128), (i + 1) / 10
+        x, y = cv.x - 64, cv.y - 64
+        a, r = np.arctan2(y, x), np.hypot(x, y)
+        if q <= 0.7:                                            # the burst opens, then only its rim is left
+            size = 15 + 21 * min(1, q / 0.35) ** 0.6
+            saw = np.abs(((a / TAU * 13 + 0.12 * i) % 1) - 0.5) * 2
+            star = r - size * (0.66 + 0.4 * saw ** 1.4)
+            hole = max(0, (q - 0.3) / 0.4) * size * 1.02
+            d = np.maximum(star, hole - r) if hole > 0 else star
+            if (d < -0.5).any():
+                cv.shape(d, [("green_lt", "green", "green_dk")], depth=5, cuts=(0.2, -0.3))
+            core = r - (size * 0.5 if q < 0.35 else 0)
+            if q < 0.35:
+                cv.px[core < 0] = C["white"]
+        for k in range(22):
+            b = TAU * k / 22 + 0.09 * ((k * 7) % 5)
+            speed = 0.72 + 0.28 * ((k * 5) % 7) / 6
+            near = (10 + 47 * q ** 0.5) * speed
+            long = 9 * (1 - 0.55 * q)
+            if near + long > 58 or q > 0.95:
+                continue
+            fall = 9 * q * q
+            line = capsule(x, y - fall, near * math.cos(b), near * math.sin(b), (near + long) * math.cos(b), (near + long) * math.sin(b), 1.5, 0.4)
+            cv.px[(line < 1) & (cv.px == 0)] = C["ink"]
+            cv.px[line < 0] = C["white" if k % 3 else "green_lt"]
+        for k in range(8):                                      # bits of the pot and of the plant
+            px, py, b = thrown(k, 8, q, 40, 0.95, 42, 1)
+            px, py = px + 32, py + 32
+            size = 6.4 * (1 - 0.6 * q)
+            if py < 120:
+                pts = [(px + size * math.cos(b + 6 * q + c), py + size * math.sin(b + 6 * q + c)) for c in (0, 2.2, 4.1)]
+                cv.shape(polygon(cv.x, cv.y, pts, 0.4), [("tape", "tape_dk", "brown")] if k % 2 else [("green_lt", "green", "green_dk")], depth=3)
+        out.append(cv)
+    return out
+
+
+def swimmer(i, n=8):
+    """The toy fish out of the water. It bends up and down, and the key in its back keeps turning."""
+    cv = Canvas(40, 36)
+    bend = math.sin(TAU * i / n)
+    x, y = cv.x - 20, cv.y - 20
+    y = y + bend * 3.2 * (np.abs(x) / 9) ** 1.6
+    red = [("red", "red", "red_dk")]
+    turn = math.cos(TAU * i / n)
+    cv.shape(capsule(x, y, -1, -5, -1, -10, 0.8, 0.8), [("shade", "slate", "coal")], depth=2)
+    wide = max(0.9, 5 * abs(turn))
+    cv.shape(np.maximum(np.abs(x + 1) - wide, np.abs(y + 11) - 1.6 - 0.7 * np.abs(x + 1) / 5), [("deep", "slate", "coal")], depth=3)
+    cv.shape(polygon(x, y, [(-7, 0), (-14, -6), (-12, 0), (-14, 6)], 0.6), red, depth=4)
+    body = cv.shape(ellipse(x, y, 0, 0, 10, 6.4), red, depth=5, cuts=(0.2, -0.3))
+    cv.px[body & (np.hypot(x + 3, y + 3) < 1.5)] = C["pink"]
+    cv.px[body & (np.abs(y - 2.2) < 0.55) & (x < 5)] = C["red_dk"]                  # the seam of a tin toy
+    for k in (-5, 0):
+        cv.px[body & (np.hypot(x - k, y - 4) < 0.8)] = C["shade"]                   # and its rivets
+    cv.px[np.hypot(x - 5.4, y + 1.2) < 2.1] = C["white"]
+    cv.px[np.hypot(x - 5.8, y + 1.2) < 1.1] = C["ink"]
+    return cv
+
+
+SPLAT = (160, 72)
+FLOOR = 56
+
+
+def splat(size):
+    """Water hits the floor: a crown jumps up, drops fly in arcs, and the puddle spreads and dries."""
+    out = []
+    n = 16
+    for i in range(n):
+        cv, q = Canvas(*SPLAT), (i + 1) / n
+        x, y = cv.x - 80, cv.y - FLOOR
+        wide = size * (1 - (1 - min(1, q * 1.9)) ** 2.2) * (1 if q < 0.62 else 1 - ((q - 0.62) / 0.38) ** 1.6)
+        if wide > 2:                                            # the puddle lies flat, with a wobbly edge
+            a = np.arctan2(y * 5, x)
+            edge = 1 + 0.09 * np.sin(a * 5 + 1) + 0.05 * np.sin(a * 9 + i * 0.5)
+            pool = ellipse(x, y - 2, 0, 0, wide, max(1.8, wide * 0.105)) - (edge - 1) * 4
+            cv.shape(pool, [("sky", "blue_lt", "blue")], depth=4, cuts=(0.1, -0.5), line="navy")
+            cv.px[(np.abs(y - 1) < 0.6) & (np.abs(np.abs(x + wide * 0.2) - wide * 0.2) < wide * 0.13)] = C["white"]
+        if q < 0.5:                                             # the crown
+            s = q / 0.5
+            up = size * 0.78 * math.sin(math.pi * min(1, s * 0.9 + 0.12))
+            half = size * (0.34 + 0.42 * s)
+            b = np.clip(x / half, -1.2, 1.2) + 0.05 * np.sin(y * 0.35 + i)
+            tongues = 0.5 + 0.5 * np.cos(b * math.pi * 3) ** 2          # tongues of water round a hollow middle
+            rim = up * (0.5 + 0.5 * np.abs(b) ** 1.3) * tongues * np.clip((1 - np.abs(b)) * 7, 0, 1)
+            wall = (y < 1) & (y > -rim) & (np.abs(b) < 1)
+            wall = grow(wall) & (y < 1)
+            thin = 0.25 + 0.5 * s                                       # it tears open from below as it falls back
+            hole = (y > -rim * thin) & (np.abs(b) < 0.86) & (s > 0.42)
+            wall &= ~hole
+            cv.px[grow(wall) & ~wall & (y < 1) & (cv.px == 0)] = C["navy"]
+            cv.px[wall] = C["sky"]
+            cv.px[wall & (y > -rim * 0.55)] = C["blue_lt"]
+            cv.px[wall & (y < -rim + 2.4)] = C["white"]
+        for k in range(12):                                     # drops
+            b = (k - 5.5) / 5.5
+            t = q * 1.7 - 0.05 * (k % 3)
+            if not 0 < t < 1:
+                continue
+            dx = b * size * (0.3 + 0.95 * t)
+            dy = -size * (0.75 + 0.35 * ((k * 5) % 4) / 3) * (1 - 0.35 * abs(b)) * 4 * t * (1 - t)
+            if -dy > 1.5 and abs(dx) < 77 and dy > -FLOOR + 4:
+                cv.shape(ellipse(x, y, dx, dy, 2.1, 2.4 + 0.7 * abs(1 - 2 * t)), [("white", "sky", "blue")], depth=2, line="navy")
+        out.append(cv)
+    return out
+
+
+def drops():
+    """Water on its way from the glass to the floor."""
+    out = []
+    for size, long in ((1.6, 1.0), (2.1, 2.0), (2.5, 3.2)):
+        cv = Canvas(16, 16)
+        cv.shape(np.minimum(ellipse(cv.x, cv.y, 8, 9, size, size), capsule(cv.x, cv.y, 8, 9, 8, 9 - long * 1.6, size * 0.8, 0.4)), [("white", "sky", "blue")], depth=2, line="navy")
+        out.append(cv)
     return out
 
 
@@ -287,9 +428,9 @@ def wave():
 def sheets():
     """Name, clips, width, height, columns and extras of every sheet here."""
     turn = lambda draw: [draw(TAU * i / N) for i in range(N)]
-    yield "yarn", {"still": [yarn()], "tumble": turn(yarn)}, 48, 48, 9
+    yield "yarn", {"still": [yarn()], "tumble": turn(yarn), "squash": [yarn(0.4, 1.14), yarn(0.5, 1.3), yarn(0.6, 1.14)], "stretch": [yarn(0.8, 0.9)]}, 48, 48, 9
     yield "cactus", {"still": [cactus()], "tumble": turn(cactus)}, 48, 48, 9
     yield "fishbowl", {"still": [fishbowl()], "tumble": [fishbowl(0.42 * math.sin(TAU * i / N), TAU * i / N) for i in range(N)]}, 48, 48, 9
-    yield "papers", {"still": [papers()], "tumble": turn(papers)}, 48, 48, 9
-    yield "alarm", {"still": [alarm()], "tumble": [alarm(TAU * i / N, i + 1) for i in range(N)]}, 56, 56, 9
+    yield "papers", {"still": [papers(still=True)], "tumble": turn(papers)}, 64, 56, 9
+    yield "alarm", {"still": [alarm()], "tumble": [alarm((0.24 if i % 2 else -0.24) * (1 if i % 4 < 2 else 0.6), i + 1, (i + 1) / 8) for i in range(N)]}, 88, 64, 9
     yield "cardboard", {"still": [cardboard()], "tumble": [cardboard(0.3 * math.sin(TAU * i / N), math.cos(TAU * i / N) or 0.2) for i in range(N)]}, 48, 48, 9

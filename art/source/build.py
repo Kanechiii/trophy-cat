@@ -359,7 +359,11 @@ def job(which):
         for name, clips, w, h, cols in distractions.sheets():
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": ["tumble"], "click_area": {"catch_circle_radius": 20}})
         bad += sheet("pops", distractions.pops(), 64, 64, 8, [32, 32], {"loops": []})
-        bad += sheet("paper", {"sail": [distractions.paper(i) for i in range(8)]}, 32, 32, 8, [16, 16], {"loops": ["sail"], "fps": 12})
+        bad += sheet("paper", {"sail": [distractions.paper(TAU * i / 16) for i in range(16)], "turn": [distractions.paper(TAU * i / 16, True) for i in range(16)], "flat": [distractions.paper_flat()]}, 40, 40, 11, [20, 20], {"loops": ["sail", "turn"], "fps": 14})
+        bad += sheet("boom", {"out": distractions.boom()}, 128, 128, 5, [64, 64], {"loops": [], "fps": 20})
+        bad += sheet("toy_fish", {"flop": [distractions.swimmer(i) for i in range(8)]}, 40, 36, 8, [20, 20], {"loops": ["flop"], "fps": 16})
+        bad += sheet("splat", {"small": distractions.splat(38), "large": distractions.splat(62)}, *distractions.SPLAT, 4, [distractions.SPLAT[0] / 2, distractions.FLOOR], {"loops": [], "fps": 16})
+        bad += sheet("drops", {"fall": distractions.drops()}, 16, 16, 3, [8, 8], {"loops": []})
         bad += sheet("wave", {"out": distractions.wave()}, *distractions.WAVE, 4, [distractions.WAVE[0] / 2, 24], {"loops": [], "to_edge": True, "fps": 18})
         bad += sheet("clock", {"tick": [extras.clock(0, i / 12) for i in range(12)], "ring": [extras.clock(.07 * (-1) ** i, i / 4, i + 1) for i in range(4)],
                                "tumble": [extras.clock(TAU * i / 16) for i in range(16)]}, 64, 64, 10, [32, 32], {"loops": ["tick", "ring", "tumble"], "click_area": {"catch_circle_radius": CATCH_RADIUS}})

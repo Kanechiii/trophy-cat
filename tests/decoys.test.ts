@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DECOYS, DECOY_KINDS, decoyPath, decoysFor, nextDecoy, type DecoyKind } from '../src/game/decoys';
+import { flight, landings } from '../src/game/aftermath';
 import { LONGEST } from '../src/game/pace';
 import { Round, type RoundEvent } from '../src/game/round';
 import { FLOOR_Y, SHELF_Y, WIDTH } from '../src/game/screen';
@@ -54,22 +55,51 @@ describe('which distraction falls', () => {
 
 describe('how a distraction falls', () => {
   it.each(DECOY_KINDS)('%s starts on the shelf, ends on the floor and stays beside its place', (kind) => {
-    expect(decoyPath(kind, 0)).toEqual({ x: 0, up: 0, down: 0 });
+    expect(decoyPath(kind, 0)).toMatchObject({ x: 0, up: 0, down: 0 });
     expect(decoyPath(kind, 1).down).toBeCloseTo(1);
     let down = 0;
     for (let share = 0; share <= 1; share += 0.01) {
       const at = decoyPath(kind, share);
       expect(at.down).toBeGreaterThanOrEqual(down);
-      expect(Math.abs(at.x)).toBeLessThanOrEqual(16);
+      expect(Math.abs(at.x)).toBeLessThanOrEqual(24);
       down = at.down;
     }
   });
 
-  it('lets the yarn jump once before it falls', () => {
+  it('bounces the yarn twice on the shelf, lower the second time, before it falls', () => {
     const height = (share: number) => decoyPath('yarn', share).up;
-    expect(height(0.19)).toBeGreaterThan(30);
-    expect(height(0.38)).toBeCloseTo(0);
-    expect(decoyPath('yarn', 0.38).down).toBe(0);
+    expect(height(0.165)).toBeCloseTo(34);
+    expect(height(0.33)).toBeCloseTo(0);
+    expect(height(0.43)).toBeCloseTo(15);
+    expect(decoyPath('yarn', 0.52).down).toBe(0);
+    expect(decoyPath('yarn', 0.6).down).toBeGreaterThan(0);
+  });
+
+  it('lets the papers glide, and hang for a moment at the end of each swing', () => {
+    const speed = (share: number) => decoyPath('papers', share + 0.01).down - decoyPath('papers', share - 0.01).down;
+    expect(speed(1 / 3)).toBeGreaterThan(speed(1 / 6) * 4);
+    expect(decoyPath('papers', 1 / 6).x).toBeCloseTo(24);
+    expect(decoyPath('papers', 1 / 2).x).toBeCloseTo(-24);
+  });
+});
+
+describe('after a click or a landing', () => {
+  it('water needs as long to the floor as anything that falls', () => {
+    expect(flight(FLOOR_Y)).toBe(0);
+    expect(flight(SHELF_Y)).toBeGreaterThan(0.4);
+    expect(flight(SHELF_Y)).toBeLessThan(0.6);
+    expect(flight(SHELF_Y, 100)).toBeGreaterThan(flight(SHELF_Y));
+  });
+
+  it('the ball and the toy fish bounce four times, sooner each time, and are done in three seconds', () => {
+    for (const kind of ['yarn', 'fishbowl'] as const) for (const y of [SHELF_Y - 40, FLOOR_Y]) {
+      const times = landings(kind, y);
+      expect(times).toHaveLength(4);
+      const gaps = times.slice(1).map((time, i) => time - times[i]!);
+      expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
+      expect(times.at(-1)!).toBeLessThan(3);
+    }
+    expect(landings('glass', SHELF_Y)).toEqual([]);
   });
 });
 

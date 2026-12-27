@@ -183,11 +183,20 @@ describe('distractions', () => {
     const at = { what, x: 200, y: 180 } as const;
     expect(heard({ kind: 'decoy', what, x: 200 })).toEqual([DECOY_SOUND[what].leaves]);
     expect(heard({ kind: 'decoyHit', cost: DECOYS[what].cost, ...at })).toEqual(expect.arrayContaining([...DECOY_SOUND[what].hit, 'lose']));
-    expect(heard({ kind: 'decoyLanded', what, x: 200 })).toEqual([DECOY_SOUND[what].lands]);
+    expect(heard({ kind: 'decoyLanded', what, x: 200 })).toContain(DECOY_SOUND[what].lands);
   });
 
   it('never leave the shelf or break with the sound of another one', () => {
     for (const key of ['leaves', 'hit'] as const) expect(new Set(DECOY_KINDS.map((kind) => String(DECOY_SOUND[kind][key]))).size).toBe(DECOY_KINDS.length);
+  });
+
+  it('let water reach the floor whether the glass and the bowl were clicked or not', () => {
+    for (const what of ['glass', 'fishbowl'] as const) {
+      const cues = (event: RoundEvent) => new Director().events([event], fresh(), kind).filter((c) => c.sound === 'splash').map((c) => c.delay);
+      expect(cues({ kind: 'decoyLanded', what, x: 200 })).toEqual([0]);
+      const clicked = cues({ kind: 'decoyHit', what, cost: 100, x: 200, y: 180 }).at(-1)!;
+      expect(clicked).toBeGreaterThan(0.2);
+    }
   });
 
   it('make one cat hiss at the cactus and huff at the rest', () => {

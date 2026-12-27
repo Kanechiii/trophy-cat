@@ -55,14 +55,16 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 - Toy mouse: 150 x mood. Falling clock: seconds instead of points. If the clock lands, the timer is hidden for 5 seconds.
 - Some things only fall to trick people. A click right on one costs points, and one that is left alone costs nothing. Only one is in the air at a time, a round has about nine, and a new one always comes before one the player has seen.
 
+Everything loose stays behind trophies that are falling, so an effect never hides a save.
+
 | Distraction | From | A click costs* | What makes it tricky, and what gives it away |
 | --- | --- | --- | --- |
-| Yarn ball | Cheeky | 50 x mood | Jumps up once before it falls. Has a loose thread and no stand, unlike the yarn trophy |
-| Drinking glass | Scheming | 100 x mood | Falls like a trophy. Has a red straw |
-| Cactus | Scheming | 100 x mood | The cat hisses and puffs up, and spines fly |
-| Fishbowl | Scheming | 100 x mood | Water runs along the desk. The fish is a wind-up toy with a key, and it jumps out unhurt |
-| Stack of papers | Zoomies | 75 x mood | Sways as it falls. Loose sheets sail down at both sides of the screen for a second |
-| Red alarm clock | Boss Cat | 150 x mood | Looks like the good clock, but is red, smaller, has hands and rings, and no number falls with it |
+| Yarn ball | Cheeky | 50 x mood | Bounces twice on the desk before it falls, then three times over the floor, pressed flat each time, until it comes undone. Has a loose thread and no stand, unlike the yarn trophy |
+| Drinking glass | Scheming | 100 x mood | Falls like a trophy. Has a red straw. The water splashes on the floor and leaves a puddle that dries, clicked or not |
+| Cactus | Scheming | 100 x mood | A click sets it off: a green burst with prickles in every direction, and the cat hisses and puffs up |
+| Fishbowl | Scheming | 100 x mood | A large splash on the floor, clicked or not, and along the desk after a click. The fish is a tin wind-up toy with a turning key. It jumps out, flops over the floor and hops off unhurt |
+| Stack of papers | Zoomies | 75 x mood | Swings from side to side, bends and hangs at the end of each swing, like real paper. After a click the stack comes apart, and loose sheets sail down at both sides of the screen |
+| Red alarm clock | Boss Cat | 150 x mood | Looks like the good clock, but is red, smaller, has hands, shakes and rings with waves of noise at its sides, and no number falls with it |
 | Cardboard trophy | Boss Cat | 150 x mood | A trophy cut out of a box, held by tape. It turns flat like a card, makes no metal sound and has no shadow on the floor |
 
 - A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.

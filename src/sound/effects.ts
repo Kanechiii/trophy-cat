@@ -246,6 +246,16 @@ export const SOUNDS = {
     // Loose soil.
     noise(out, random, { at: 0.04, seconds: 0.4, loud: 0.5, low: 500, high: 3800, shape: [[0, 0], [0.1, 1], [1, 0]] });
   }) },
+  /** The cactus goes off: a round pop, and prickles that patter everywhere. */
+  burst: { peak: 0.62, takes: 2, make: scene(0.75, (out, random) => {
+    noise(out, random, { seconds: 0.13, loud: 2.6, rise: 0.0006, low: 60, high: [[0, 5000], [1, 500]], shape: [[0, 1], [0.3, 0.6], [1, 0]] });
+    strike(out, 0, [[74, 1, 0.2], [121, 0.6, 0.12]], 1.6);
+    for (let i = 0; i < 20; i++) {
+      const at = 0.05 + random() ** 1.6 * 0.55;
+      strike(out, at, [[2900 + random() * 3200, 1, 0.014]], 0.5 * (1 - at));
+      noise(out, random, { at, seconds: 0.005, loud: 0.7 * (1 - at), rise: 0.0002, low: 2200, high: 9500 });
+    }
+  }) },
   /** Four spines. */
   prick: { peak: 0.5, takes: 2, make: scene(0.3, (out, random) => {
     for (let i = 0; i < 4; i++) {

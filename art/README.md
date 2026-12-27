@@ -16,10 +16,14 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `trophy_..._gauze1` to `_gauze4` | the same nine trophies wrapped in one long white strip of gauze |
 | `toy_mouse` | still, wiggle, tumble |
 | `glass` | still, tumble. The drink that costs points |
-| `yarn`, `cactus`, `fishbowl`, `papers`, `alarm`, `cardboard` | still, tumble. The other things that cost points, drawn in `distractions.py` |
-| `pops` | what a click leaves of each of those six |
+| `yarn`, `cactus`, `fishbowl`, `papers`, `alarm`, `cardboard` | still, tumble. The other things that cost points, drawn in `distractions.py`. The yarn also has squash and stretch, the papers swing in their tumble, and the alarm clock rings in its own |
+| `pops` | what is left of the yarn, cactus, fishbowl, alarm clock and cardboard |
+| `boom` | out. The cactus goes off |
+| `splat` | small, large. Water on the floor, the puddle, and how it dries. The pivot is on the floor |
+| `drops` | fall. Three sizes of water |
+| `toy_fish` | flop. The wind-up fish out of its bowl |
 | `wave` | out. The fishbowl's water runs along the desk |
-| `paper` | sail. One loose sheet |
+| `paper` | sail, turn, flat. One loose sheet that swings, turns over, or lies on the floor |
 | `clock` | tick, ring, tumble. The timer the cat can push off. The game writes the time on its face |
 | `digits` | ink, red. Numbers 0 to 9 for the clock's face |
 | `digits_small` | ink. Numbers 0 to 9 and a colon, for minutes and seconds on the clock |

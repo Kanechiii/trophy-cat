@@ -36,7 +36,7 @@ An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood st
 - Trophies sound like metal, gold, stone, wood or yarn when they wobble, are caught, are put back or hit the floor. `TROPHY_SOUND` in `director.ts` says which. A new trophy name sounds like metal until it is listed.
 - A pushed trophy scrapes. One knocked by the tail swishes. Both rush through the air.
 - A wobble sounds the same before a real push and before a bluff, so sound never gives the trick away.
-- Every distraction has its own sound when it leaves the shelf, when it is clicked and when it lands. `DECOY_SOUND` in `director.ts` lists them. The cat hisses after the cactus and huffs after the rest.
+- Every distraction has its own sound when it leaves the shelf, when it is clicked and when it lands. `DECOY_SOUND` in `director.ts` lists them. Water is heard when it reaches the floor, the yarn ball and the toy fish each time they land, and the cactus goes off with a pop and a patter of prickles. The times are in `src/game/aftermath.ts`, which the picture uses as well. The cat hisses after the cactus and huffs after the rest.
 - Points lost always play the same three falling notes, lower the more they cost. That goes for early clicks too.
 - The combo has a short run of notes when its cloud changes colour, three keys higher each time, and a small slide down when it ends.
 - A leap whooshes and lands on four paws. A clock that is caught winds up once for every second won, then rings.

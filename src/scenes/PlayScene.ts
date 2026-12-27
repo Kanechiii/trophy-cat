@@ -55,7 +55,7 @@ const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
-const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, dark: 30, eyes: 31, message: 35, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -143,7 +143,7 @@ export class PlayScene extends Phaser.Scene {
     this.trophies = SLOTS.map((x) => this.add.sprite(x, TROPHY_Y, PLAIN_TROPHIES[0]!, 'still_0').setDepth(DEPTH.trophy));
     this.marks = SLOTS.map((x) => this.add.sprite(x, FLOOR_Y + 22, 'effects', 'landing_mark_0').setDepth(DEPTH.mark).setVisible(false));
     this.mouse = this.add.sprite(0, 0, 'toy_mouse', 'still_0').setDepth(DEPTH.extras).setVisible(false);
-    this.distractions = new Distractions(this, DEPTH.extras, DEPTH.effects, this.cat);
+    this.distractions = new Distractions(this, { thing: DEPTH.extras, over: DEPTH.loose, floor: DEPTH.floor }, this.cat);
     this.clockWorth = new Points(this, 0, 0, '', 'blue', 0.5).setDepth(DEPTH.effects).setVisible(false);
     this.clock = this.add.sprite(CLOCK_AT.x, CLOCK_AT.y, 'clock').setDepth(DEPTH.extras);
 
@@ -515,7 +515,7 @@ export class PlayScene extends Phaser.Scene {
     const { mouse, decoy } = state;
     this.mouse.setVisible(!!mouse);
     if (mouse) this.mouse.setPosition(mouse.x, Math.round(mouse.y)).setFrame(tumbleFrame(mouse.time * 4));
-    this.distractions.draw(decoy);
+    this.distractions.draw(decoy, seconds);
 
     this.drawClock(seconds);
 

@@ -11,18 +11,18 @@ type Decoy = {
   from: number;
   /** How close a click has to be. Smaller than a trophy's, so only a click right on it counts. */
   radius: number;
-  /** How high it jumps first, and for which share of its time. It tempts people into an early click. */
-  hop?: { height: number; share: number };
+  /** It bounces on the shelf first: how high, and for which share of its time. It tempts people into an early click. */
+  hops?: { height: number; share: number }[];
   /** How far it sways to each side. */
   sway?: number;
 };
 
 export const DECOYS: Record<DecoyKind, Decoy> = {
-  yarn: { cost: 50, seconds: 1.9, from: 1, radius: 20, hop: { height: 34, share: 0.38 } },
+  yarn: { cost: 50, seconds: 2.2, from: 1, radius: 20, hops: [{ height: 34, share: 0.33 }, { height: 15, share: 0.2 }] },
   glass: { cost: 100, seconds: 1.5, from: 2, radius: 20 },
   cactus: { cost: 100, seconds: 1.5, from: 2, radius: 20 },
   fishbowl: { cost: 100, seconds: 1.5, from: 2, radius: 20 },
-  papers: { cost: 75, seconds: 2.1, from: 3, radius: 20, sway: 14 },
+  papers: { cost: 75, seconds: 2.4, from: 3, radius: 22, sway: 24 },
   alarm: { cost: 150, seconds: 1.4, from: 4, radius: 20 },
   cardboard: { cost: 150, seconds: 1.4, from: 4, radius: 20 },
 };
@@ -38,15 +38,23 @@ export function nextDecoy(mood: number, seen: readonly DecoyKind[], random: () =
   return choices[Math.floor(random() * choices.length)] ?? null;
 }
 
-/** Where it is, as pixels from its start and a share of the way down. `share` runs from 0 to 1. */
-export function decoyPath(kind: DecoyKind, share: number): { x: number; up: number; down: number } {
-  const { hop, sway = 0 } = DECOYS[kind];
+/** Swings of the papers on the way down, counted in half circles. */
+const SWINGS = 3;
+export const swingAt = (share: number) => share * Math.PI * SWINGS;
+
+/** Where it is, as pixels from its start and a share of the way down. `share` runs from 0 to 1. `touch` says how long ago it last touched the shelf, as a share, while it still bounces there. */
+export function decoyPath(kind: DecoyKind, share: number): { x: number; up: number; down: number; touch?: number } {
+  const { hops = [], sway } = DECOYS[kind];
   const now = Math.min(1, Math.max(0, share));
-  if (hop && now < hop.share) {
-    const jump = now / hop.share;
-    return { x: 0, up: hop.height * 4 * jump * (1 - jump), down: 0 };
+  let from = 0;
+  for (const hop of hops) {
+    const jump = (now - from) / hop.share;
+    if (jump < 1) return { x: 0, up: hop.height * 4 * jump * (1 - jump), down: 0, touch: Math.min(now - from, from + hop.share - now) };
+    from += hop.share;
   }
-  const fall = hop ? (now - hop.share) / (1 - hop.share) : now;
-  // Paper sails, and everything else drops.
-  return { x: sway * Math.sin(fall * Math.PI * 3), up: 0, down: sway ? fall ** 1.25 : fall ** 1.8 };
+  const fall = (now - from) / (1 - from);
+  if (!sway) return { x: 0, up: 0, down: fall ** 1.8 };
+  // Paper glides through the middle of each swing, and nearly stops in the air at its ends.
+  const angle = swingAt(fall);
+  return { x: sway * Math.sin(angle), up: 0, down: fall + (0.85 * Math.sin(2 * angle)) / (2 * SWINGS * Math.PI) };
 }

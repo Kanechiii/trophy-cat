@@ -1,0 +1,40 @@
+{
+ "image": "drops.png",
+ "cell": [
+  16,
+  16
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  8,
+  8
+ ],
+ "clips": {
+  "fall": {
+   "first": 0,
+   "frames": 3,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "drops.png",
+  "size": {
+   "w": 64,
+   "h": 9
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "fall",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"fall_0","frame":{"x":14,"y":0,"w":6,"h":6},"rotated":false,"trimmed":true,"sourceSize":{"w":16,"h":16},"spriteSourceSize":{"x":5,"y":6,"w":6,"h":6},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"fall_1","frame":{"x":7,"y":0,"w":6,"h":7},"rotated":false,"trimmed":true,"sourceSize":{"w":16,"h":16},"spriteSourceSize":{"x":5,"y":5,"w":6,"h":7},"duration":50,"pivot":{"x":0.5,"y":0.5}},
+  {"filename":"fall_2","frame":{"x":0,"y":0,"w":6,"h":9},"rotated":false,"trimmed":true,"sourceSize":{"w":16,"h":16},"spriteSourceSize":{"x":5,"y":3,"w":6,"h":9},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}
