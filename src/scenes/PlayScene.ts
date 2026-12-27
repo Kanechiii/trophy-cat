@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
-import { PLACES, lightOf, placeInAddress } from '../art/places';
+import { PLACES, lightOf, placeInAddress, type PlaceId } from '../art/places';
 import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../art/signs';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor } from '../game/award';
+import { clockText, recordOf } from '../game/records';
+import { record } from '../records';
 import { clockFace } from '../game/clockface';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
 import { controls } from '../game/controls';
@@ -74,6 +76,9 @@ export class PlayScene extends Phaser.Scene {
   /** The landing page is in front. The cat naps on, and no click gets through. */
   covered = true;
   private round = new Round(1);
+  /** For the booth database: when this round began, and where. */
+  private began = new Date();
+  private place: PlaceId = PLACES[0]!;
   private cat!: Phaser.GameObjects.Sprite;
   private eyes!: Phaser.GameObjects.Sprite;
   /** Burns around Boss Cat. */
@@ -314,11 +319,12 @@ export class PlayScene extends Phaser.Scene {
       names: this.shelf.list().map(({ id, name }) => ({ id, name })), saving: this.shelf.saving,
       onClear: () => {
         this.shelf.clear();
+        record({ kind: 'clear', day: today(), at: clockText(new Date()) });
         this.nap();
       },
       onRename: (id) => {
         const entry = this.shelf.list().find((e) => e.id === id);
-        if (entry) this.shelf.rename(entry, makeName(this.shelf.names(), Math.random));
+        if (entry) this.rename(entry, makeName(this.shelf.names(), Math.random), false);
         this.nap();
       },
     });
@@ -360,6 +366,7 @@ export class PlayScene extends Phaser.Scene {
   private travel() {
     const named = new URLSearchParams(window.location.search).get('place');
     const place = PLACES.some((p) => p === named) ? placeInAddress(window.location.search) : this.places.next();
+    this.place = place;
     this.room.show(place);
     this.room.cameras.main.fadeIn(300, 4, 18, 28);
     // The cat and everything it can push share the light of the place.
@@ -369,6 +376,7 @@ export class PlayScene extends Phaser.Scene {
   private begin() {
     this.travelNext = true;
     controls.begin();
+    this.began = new Date();
     this.aim = 3;
     this.start('round', 0);
     gameSound.begin();
@@ -451,6 +459,7 @@ export class PlayScene extends Phaser.Scene {
       score: state.score, saved: state.saved, survived: 0, drops: 0, sample: false,
     };
     this.shelf.add(player);
+    record({ kind: 'round', round: recordOf(state, player, { started: this.began, ended: new Date(), controls: controls.now, place: this.place }) });
     this.tidy();
     this.clearPrompt();
     this.setDarkness(0.6);
@@ -484,7 +493,7 @@ export class PlayScene extends Phaser.Scene {
   /** Back to the result, now with the new name on it. */
   private nameChosen(name: string | null) {
     this.closeName();
-    if (name) this.shelf.rename(this.player!, name);
+    if (name) this.rename(this.player!, name, true);
     this.named ||= !!name;
     this.mode = 'result';
     this.modeTime = RESULT_SECONDS - NAMED_SECONDS;
@@ -492,6 +501,11 @@ export class PlayScene extends Phaser.Scene {
     this.readyAt = this.modeTime + 0.6;
     this.focus = 1;
     this.drawResult();
+  }
+
+  private rename(entry: Entry, name: string, typed: boolean) {
+    this.shelf.rename(entry, name);
+    record({ kind: 'name', round_id: entry.id, name: entry.name, typed });
   }
 
   private closeName() {

@@ -10,7 +10,7 @@ The game is playable from start to finish, with music and sound. What comes next
 
 ## Run it
 
-You need [Node.js](https://nodejs.org/) 22.12 or newer.
+You need [Node.js](https://nodejs.org/) 22.18 or newer.
 
 ```
 npm install
@@ -24,6 +24,7 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | `npm run dev` | Opens the game in your browser |
 | `npm run sounds` | Opens a page that plays every sound and music level one at a time |
 | `npm test` | Runs the tests |
+| `npm run booth` | Runs the game and writes every round into a database for organisers |
 | `npm run build` | Checks the code and makes the final files in `dist` |
 
 ## Where things are
@@ -32,6 +33,7 @@ In VS Code, open the folder, run `npm install` once in the terminal, then press 
 | --- | --- |
 | `src/game` | Rules and measurements, with no drawing code |
 | `src/scenes` | What appears on screen |
+| `booth` | The program and the tables of the booth database |
 | `src/sound` | Music, sound effects and volumes. See [docs/sound.md](docs/sound.md) |
 | `src/art` | Loads the sprites |
 | `public/assets/sprites` | The sprite sheets |
@@ -78,7 +80,11 @@ A web page cannot move the taskbar. Answer any app whose taskbar icon is lit up 
 
 ## Names
 
-Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. No filter knows every word, so staff can also replace one name with Shift + C.
+Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start. Names stay in the browser on that computer until the day ends or staff clear the shelf. With `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
+
+## A database for organisers
+
+`npm run booth` runs the game at `http://localhost:4180` and writes every finished round into `data/trophy-cat.db`: name, score, award, accuracy, reaction time and more. Open the file in DataGrip to see leaderboards, daily totals and busy hours. It works without Wi-Fi. [docs/database.md](docs/database.md) has the steps, every column and the privacy notes.
 
 ## Without Wi-Fi
 

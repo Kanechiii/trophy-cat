@@ -1,0 +1,61 @@
+# The booth database
+
+Every finished round becomes one row in a small database file on the booth computer, `data/trophy-cat.db`. Organisers and judges can open it in [DataGrip](https://www.jetbrains.com/datagrip/), or in any program that reads SQLite. It needs no Wi-Fi, no account and no server on the internet.
+
+## Start it
+
+```
+npm run booth
+```
+
+This builds the game and prints its address, `http://localhost:4180`. Play there, and keep the window with the program open. Each round is in the file as soon as it ends. If the program stops, the game goes on and the rounds wait in the browser. They are written once the program runs again.
+
+The one-file offline game and `npm run dev` do not write to the database. They keep their leaderboard in the browser only.
+
+## Open it in DataGrip
+
+1. Play one round, so there is something to see.
+2. In the Database Explorer, press **+**, then **Data Source**, then **SQLite**.
+3. Beside **File**, choose `data/trophy-cat.db` from this folder.
+4. If DataGrip shows *Download missing driver files*, click it. This needs the internet once.
+5. Press **Test Connection**, then **OK**.
+6. Open **main**. Double-click `rounds` under *tables*, or a list under *views*. Press the refresh button to see new rounds.
+
+[booth/queries.sql](../booth/queries.sql) has ready-made questions. To give somebody the numbers, right-click a table or view and choose **Export Data**, for example as CSV.
+
+DataGrip can also change the data, so anybody who only looks should tick **Read-only** in the data source's **Options**.
+
+## What is in it
+
+| Table or view | What it shows |
+| --- | --- |
+| `rounds` | Everything below, one row for each finished round |
+| `leaderboard_by_day` | The places of every day, ranked like the game |
+| `leaderboard_all_days` | The best of the whole event |
+| `daily_summary` | Rounds, best and average score, trophies, reaction time and minutes played for each day |
+| `rounds_by_hour` | When the booth was busy |
+
+| Columns of `rounds` | Meaning |
+| --- | --- |
+| `round_id`, `day`, `started_at`, `ended_at` | Which round, and when, in the booth computer's time |
+| `player_name`, `made_up_name`, `nickname_typed` | The name on the leaderboard, the one the game made up, and 1 if the player typed a nickname |
+| `score`, `paws`, `trophy`, `award`, `skill_title` | What the result screen shows |
+| `trophies_saved`, `trophies_dropped`, `best_combo` | How the round went |
+| `early_clicks`, `bluffs_seen`, `bluffs_spotted` | How often the cat fooled the player |
+| `tries`, `hits`, `accuracy_percent` | Clicks, or presses of the save key, and how many caught something |
+| `fastest_ms`, `typical_ms` | Time from the start of a fall to the save, in thousandths of a second. It includes the way to the trophy, so it is longer than a pure reaction test |
+| `seconds_played`, `seconds_won` | Length without pauses, and what the falling clocks added |
+| `controls`, `place` | Mouse or arrow keys, and the scenery |
+| `cleared_at` | When staff cleared the leaderboard. Empty otherwise |
+
+## What to know before using the numbers
+
+- A row is a round, not a person. Nobody signs in, so somebody who plays twice counts twice.
+- Only finished rounds are saved. The demo, the sample scores and rounds that were left or restarted are not.
+- Clearing the leaderboard with Shift + C takes those rounds off both leaderboards and replaces their nicknames with made-up names. The rounds still count in `daily_summary`.
+
+## Privacy
+
+The database holds nothing that the game does not show, apart from times. It has no real names, contact details, addresses or device details. A nickname is optional, but somebody may still type their own name. After the event, run the last question in `booth/queries.sql` to remove every typed nickname, or delete the `data` folder. Git ignores that folder, so real players never end up in the repository.
+
+The program answers only this computer, and refuses other websites.

@@ -10,6 +10,7 @@ import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
 import { setView } from './scenes/view';
 import { gameSound, speaker, startSound } from './sound';
+import { startRecords } from './records';
 import { watchForFreeze } from './watch';
 
 const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio);
@@ -40,6 +41,7 @@ if (crowd) document.title = "Trophy Cat - Today's Best";
 else {
   listenForKeys(game);
   startSound();
+  startRecords();
 }
 
 // Lets a test in the browser read the round. Left out of the real build.
