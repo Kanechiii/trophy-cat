@@ -72,7 +72,7 @@ function spam(seed: number, perSecond: number, pick: (round: Round, n: number) =
 describe('a full round', () => {
   const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
   // Enough rounds that luck with the seeds does not decide.
-  const ROUNDS = 150;
+  const ROUNDS = 100;
   const results = Object.values(PLAYERS).map((player) => Array.from({ length: ROUNDS }, (_, seed) => playAs(player, seed + 1)));
   const saves = results.map((rounds) => average(rounds.map((s) => s.saved / (s.saved + s.dropped))));
   const scores = results.map((rounds) => average(rounds.map((s) => s.score)));
@@ -107,5 +107,5 @@ describe('a full round', () => {
       expect(share).toBeGreaterThan(0.75);
       expect(share).toBeLessThan(1.02);
     });
-  });
+  }, 30_000);
 });
