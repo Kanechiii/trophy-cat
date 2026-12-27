@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Real scores and nicknames from the booth
+data/
 __pycache__/
 *.log
 .env*

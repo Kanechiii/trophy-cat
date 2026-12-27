@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "vite --open",
@@ -15,6 +15,7 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "build:offline": "npm run build && node tools/offline.mjs",
+    "booth": "npm run build && node booth/start.ts",
     "preview": "vite preview --open"
   },
   "dependencies": {
