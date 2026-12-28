@@ -75,6 +75,7 @@ jobs:
           test "$(trophy-cat/node -p "new (require('node:sqlite').DatabaseSync)(process.argv[1]).prepare('SELECT count(*) AS n FROM rounds').get().n" "$DATA/trophy-cat.db")" = 2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures-linux
           path: linux-*.png
@@ -118,6 +119,7 @@ jobs:
       - run: PICTURE=mac-tab.png tools/check-app.sh tab "$HOME/Library/Application Support/Trophy Cat" open --env TROPHY_CAT_BROWSER=default "/Applications/Trophy Cat.app"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures-${{ matrix.computer }}
           path: mac-*.png
@@ -168,6 +170,7 @@ jobs:
         run: npm run check:browser -- ${{ matrix.browser }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures-play-${{ matrix.computer }}-${{ matrix.browser }}
           path: release/browser-check/*.png
@@ -191,6 +194,7 @@ jobs:
       - run: npm run check:page
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures-page
           path: release/page-check/*.png
@@ -217,6 +221,7 @@ jobs:
       - run: npm run check:card
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
+        continue-on-error: true
         with:
           name: pictures-card-${{ matrix.computer }}
           path: release/card-check/*.png
