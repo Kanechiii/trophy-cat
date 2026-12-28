@@ -36,6 +36,7 @@ ASSETS = {
     "cat-tail": (1, CAT, "frost", [("cat_tricks", "tail_right_14", 0, 0)]),
     "cat-leap": (1, CAT, "frost", [("cat_tricks", "leap_right_4", 0, 0)]),
     "cat-nap": (1, CAT, "frost", [("cat_moods", "nap_0", 0, 0)]),
+    "cat-front": (1, CAT, "frost", [("cat_front", "come_4", 0, 0)]),
     "cat-offended": (1, CAT, "frost", [("cat_moods", "offended_12", 0, 0)]),
     "cat-eyes": (1, CAT, "ink", [("cat_right_eyes", "idle_0", 0, 0)]),
     "cat-boss": (1, CAT, "coal", [("boss_aura", "burn_0", 0, 0), ("cat_moods_boss", "boss_0", 0, 0)]),

@@ -29,6 +29,7 @@ import type { RoomScene } from './RoomScene';
 import { today } from '../today';
 import { Points } from './Points';
 import { Score } from './Score';
+import { FrontCat } from './FrontCat';
 import { followView } from './view';
 import { Waiting } from './Waiting';
 import { Recovery } from '../recovery';
@@ -57,7 +58,7 @@ const SIGN_Y = 220;
 const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
-const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, front: 33, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -96,6 +97,8 @@ export class PlayScene extends Phaser.Scene {
   private entries: Entry[] = [];
   /** The leaderboard and the trophy cards while the cat naps. */
   private waiting: Waiting | null = null;
+  /** The cat close up, when it plays at the glass while nobody else does. */
+  private front!: FrontCat;
   private readonly kindOf = (id: number) => this.entries[id]!.trophy;
   private glitter = 0;
   private savedFrom: number[] = [];
@@ -142,6 +145,7 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     this.cat = this.add.sprite(SLOTS[3]!, SHELF_Y, 'cat_moods').setDepth(DEPTH.cat);
+    this.front = new FrontCat(this, this.cat, DEPTH.front);
     this.aura = this.add.sprite(0, SHELF_Y, AURA).setDepth(DEPTH.aura).setVisible(false);
     this.eyes = this.add.sprite(0, SHELF_Y, 'cat_moods_eyes').setDepth(DEPTH.eyes).setAlpha(0);
     this.dark = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x04121c).setOrigin(0).setDepth(DEPTH.dark).setAlpha(0);
@@ -167,7 +171,10 @@ export class PlayScene extends Phaser.Scene {
 
     this.ring = new Ring(this, DEPTH.aim);
 
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, () => this.namePage?.stay());
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
+      this.namePage?.stay();
+      this.front.follow(p.worldX);
+    });
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
     const left = [this.score.box, this.combo.box].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
@@ -212,7 +219,10 @@ export class PlayScene extends Phaser.Scene {
     else if (this.mode === 'nap') {
       if (this.modeTime >= this.waiting!.seconds && !document.getElementById('staff')) this.demo();
       else {
-        this.waiting!.update(this.modeTime);
+        const { show, age } = this.waiting!.update(this.modeTime);
+        if (show.kind === 'visit') this.front.update(show.visit, age, seconds);
+        else if (this.front.away) this.front.clear();
+        this.snore.setVisible(show.kind !== 'visit');
         // Somebody may have chosen other controls in the settings.
         const sign = START_SIGNS[controls.wanted];
         if (this.prompt?.texture.key !== sign) this.announce(sign, null);
@@ -353,6 +363,7 @@ export class PlayScene extends Phaser.Scene {
     this.entries = this.shelf.pick(Math.random);
     this.tidy();
     this.hud.forEach((part) => part.setVisible(false));
+    this.front.clear();
     this.cat.anims.timeScale = 1;
     // Asleep, the cat lies in front of the shelf's middle trophy so its face shows.
     this.cat.setPosition(SLOTS[3]!, SHELF_Y).setDepth(DEPTH.trophy + 1).play('cat_moods/nap');
@@ -375,7 +386,7 @@ export class PlayScene extends Phaser.Scene {
     this.room.show(place);
     this.room.cameras.main.fadeIn(300, 4, 18, 28);
     // The cat and everything it can push share the light of the place.
-    for (const thing of [this.cat, this.mouse, this.distractions, ...this.trophies]) thing.setTint(lightOf(place));
+    for (const thing of [this.cat, this.front, this.mouse, this.distractions, ...this.trophies]) thing.setTint(lightOf(place));
   }
 
   private begin() {
@@ -384,7 +395,7 @@ export class PlayScene extends Phaser.Scene {
     this.began = new Date();
     this.aim = 3;
     this.start('round', 0);
-    gameSound.begin();
+    gameSound.begin(this.front.leave());
     this.hud.forEach((part) => part.setVisible(true));
     this.announce(FALL_SIGNS[controls.now], 3.2);
     this.draw(0);
@@ -393,6 +404,7 @@ export class PlayScene extends Phaser.Scene {
   /** Nobody is here, so the cat causes trouble and a pointer shows how to play. Nothing is scored or damaged. */
   private demo() {
     controls.forget();
+    this.front.clear();
     this.start('demo', DEMO_MOOD);
     this.hand = new DemoHand();
     this.pointer.setVisible(true);
@@ -580,6 +592,7 @@ export class PlayScene extends Phaser.Scene {
       if (cat.clip === BOSS_ENTRANCE) this.boss = true;
       this.cat.play(`${catSheet(sheetWith(cat.clip), this.boss ? BOSS_MOOD : 0)}/${cat.clip}`);
     }
+    if (this.front.land(seconds)) this.cat.play('cat_moods/arrive');
     const running = cat.clip.startsWith('run_');
     const speed = seconds > 0 ? Math.abs(cat.x - this.lastCatX) / seconds : RUN_CLIP_SPEED;
     this.cat.anims.timeScale = running ? Phaser.Math.Clamp(speed / RUN_CLIP_SPEED, 0.5, 2.5) : 1;
