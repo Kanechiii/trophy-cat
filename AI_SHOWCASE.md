@@ -10,7 +10,7 @@
 | --- | --- |
 | **JetBrains tool** | Junie CLI |
 | **Task** | Scoring and the five moods of the cat |
-| **Result** | 25 lines of game code and 6 tests |
+| **What Junie did** | Wrote the tests, wrote the game code, ran the checks, corrected its own mistake and updated the project's notes |
 | **Fixes the game code needed** | None |
 | **Time** | Committed 14 minutes after the project setup was merged |
 | **Still in the game** | Yes. Both functions are unchanged and run in every round |
@@ -92,7 +92,7 @@ Only the work of JetBrains tools counts for this story, so here is the whole pic
 
 | TOOL | WHAT IT DID |
 | --- | --- |
-| **Junie CLI** (JetBrains) | Wrote the scoring and mood rules and their first tests |
+| **Junie CLI** (JetBrains) | **Test writing:** the first tests for the scoring and mood rules<br>**Code editing:** the scoring and mood rules<br>**Code checks:** ran the tests before and after the code, then the type check and the build<br>**Fixing:** noticed that its test file was missing and corrected it<br>**Notes:** ticked off the task in the plan and logged its work, with the mistake |
 | **DataGrip** (JetBrains) | The program the booth database is designed for. Its leaderboards, daily totals and queries are made for organisers to open there. It was not used to write code |
 | **Claude** (Anthropic) | Helped to write the design and the spec, and wrote most of the other code, the art and the sound under Kanechiii's direction |
 
@@ -102,4 +102,4 @@ Only the work of JetBrains tools counts for this story, so here is the whole pic
 2. **Ask to see the failure.** A test that has never failed proves nothing.
 3. **Say what not to touch.** The limits in the prompt kept the change to two new files and two notes.
 4. **Ask for the mistakes.** The missing test file is in this story only because the prompt asked for it.
-5. **Start with the part that everything stands on.** Twenty-five careful lines at the bottom were worth more than a quick demo.
+5. **Start with the part that everything stands on.** Careful rules at the bottom were worth more than a quick demo.

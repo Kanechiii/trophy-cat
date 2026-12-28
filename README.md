@@ -261,14 +261,14 @@ Then we built it from the rules outwards. Each rule was written down with exact 
 
 1. **Kanechiii decided.** One idea out of four, one small task, and a written spec with exact names, numbers and examples.
 2. **Junie wrote six tests first.** They failed, as they should, because the code did not exist yet.
-3. **Junie wrote 25 lines of code.** All 74 tests and the build passed, and the code needed no fixes.
+3. **Junie wrote the scoring code and checked it.** It ran the full test suite and the build itself. Everything passed, and the code needed no fixes.
 4. **Kanechiii stayed in charge.** Junie was not allowed to commit. Kanechiii reviewed the work, committed it, and GitHub tested it again before the merge.
 
 Those two functions, `moodFor` and `savePoints`, still run in every round, exactly as Junie wrote them. The rounds, music, signs and balance were all built on top of them.
 
 | TOOL | WHAT IT DID |
 | --- | --- |
-| **Junie CLI** (JetBrains) | Wrote the scoring and mood rules and their tests, in `src/game/score.ts` and `tests/score.test.ts` |
+| **Junie CLI** (JetBrains) | **Test writing:** the tests for the scoring and mood rules, in `tests/score.test.ts`<br>**Code editing:** the rules themselves, in `src/game/score.ts`<br>**Code checks:** ran the tests before and after the code, then the build<br>**Fixing and notes:** corrected its own missing test file and wrote down what happened |
 | **DataGrip** (JetBrains) | The booth database is designed to be read in it, with views and queries for organisers. It wrote no code |
 | **Claude** (Anthropic) | Helped to write the spec, and wrote most of the other code, the art and the sound under Kanechiii's direction |
 
