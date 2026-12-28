@@ -121,6 +121,7 @@ Every asset was drawn for this game, on one pixel grid and with one palette of 2
 | <img src="docs/media/assets/cat-tail.png" width="160" alt="The cat stretches its tail out to one side"><br>**The tail sweep** | Knocks off a trophy on one side while the cat looks to the other |
 | <img src="docs/media/assets/cat-leap.png" width="160" alt="The cat jumps with all four legs stretched"><br>**The leap** | Moves the danger across the shelf in half a second. Runs in Zoomies drop up to three trophies |
 | <img src="docs/media/assets/cat-nap.png" width="160" alt="The cat sleeps with closed eyes"><br>**The nap** | Shows that the booth is free. In a round, it is sometimes a trap |
+| <img src="docs/media/assets/cat-front.png" width="160" alt="The cat jumps at the player with both paws up"><br>**The visitor** | While nobody plays, it jumps off the desk to the glass of the screen, follows the mouse pointer and slaps at it. A click sends it back to the desk, and the round begins |
 | <img src="docs/media/assets/cat-offended.png" width="160" alt="The cat frowns with flat ears"><br>**The offended cat** | Tells the player that the click came too early |
 | <img src="docs/media/assets/cat-eyes.png" width="160" alt="Two blue eyes in the dark"><br>**The glowing eyes** | Stay bright when the room goes dark, so the cat can still be read |
 | <img src="docs/media/assets/cat-boss.png" width="160" alt="The cat with red eyes, a crown, a spiked collar and a red aura"><br>**Boss Cat** | The final boss, with a crown, red eyes and an aura that surges in the finale |
@@ -258,7 +259,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 768 automatic tests cover the rules, the booth program and the database.
+- 786 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on Linux and on a real Windows machine. There the setup file is installed, opened from its icon, updated and removed again, and a saved round has to survive all of it.
 - A full round was played with the network cut off, and it was saved in the database.
 - The difficulty was tuned with simulated players of different skill.

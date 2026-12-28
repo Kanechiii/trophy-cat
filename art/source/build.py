@@ -9,7 +9,7 @@ import cat, distractions, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import arena, aura, board, bold, landing, ruins, stages
+import arena, aura, board, bold, front, landing, ruins, stages
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -419,6 +419,11 @@ def job(which):
         for name, w, h, cols, clips, loops in stages.sheets():
             bad += sheet(name, clips, w, h, cols, [0, 0], {"loops": loops, "to_edge": True})
         return bad
+    if which in front.SHEETS:                          # the game picks the frames of `come` and `back` by how near the cat is
+        clips = front.SHEETS[which]()
+        return sheet(which, clips, front.W, front.H, 12, [front.CX, front.BASE], {"loops": [k for k in clips if k.startswith("watch_")]})
+    if which == "marks":
+        return [b for name, clips, w, h in front.marks() for b in sheet(name, clips, w, h, 12, [w / 2, h / 2], {"loops": [], "fps": 10})]
     if which == "final":
         (name, w, h, cols, clips, loops, pivot), = aura.sheets()
         bad = sheet(name, clips, w, h, cols, list(pivot), {"loops": loops, "to_edge": True})
@@ -453,7 +458,7 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
 CATS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"]
-JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "final", "landing", *signs.SIGNS]
+JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "final", *front.SHEETS, "marks", "landing", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:

@@ -4,7 +4,7 @@ import { GOAL_PANEL } from '../art/goal';
 import { SLOTS } from '../game/screen';
 import { goalAt } from '../game/boothgoal';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
-import { showingAt, waitingSeconds } from '../game/waiting';
+import { showingAt, waitingSeconds, type Showing } from '../game/waiting';
 import { GoalFill } from './GoalBar';
 import { RED_INK, pointsText } from './Points';
 
@@ -15,7 +15,7 @@ const MOST_SAVED = 99;
 
 const savedText = (entry: Entry) => (entry.saved === null ? '-' : String(Math.min(MOST_SAVED, entry.saved)));
 
-/** What stands in the room while the cat naps: today's best players, the booth goal, then a card for each trophy. */
+/** What stands in the room while the cat naps: today's best players, the booth goal, then a card for each trophy. In between, the cat plays at the glass and the room is free. */
 export class Waiting {
   private boxes: Phaser.GameObjects.Container[] = [];
   /** Words and medals, in the order they appear. */
@@ -38,21 +38,24 @@ export class Waiting {
     return waitingSeconds(this.slots.length);
   }
 
-  update(time: number) {
-    const { part, age, closing } = showingAt(time, this.slots.length);
+  update(time: number): Showing {
+    const showing = showingAt(time, this.slots.length);
+    const { part, show, age, closing } = showing;
     if (part !== this.part) {
       this.destroy();
       this.part = part;
-      if (part === 0) this.board();
-      else if (part === 1) this.boothGoal();
-      else this.card(this.slots[part - 2]!);
+      if (show.kind === 'board') this.board();
+      else if (show.kind === 'goal') this.boothGoal();
+      else if (show.kind === 'card') this.card(this.slots[show.card]!);
     }
+    if (!this.picture) return showing;
     if (closing && !this.closing) this.play('close');
     this.closing = closing;
-    if (this.openAt === null && this.picture!.sprite.anims.getName().includes('/still')) this.openAt = age;
+    if (this.openAt === null && this.picture.sprite.anims.getName().includes('/still')) this.openAt = age;
     const { openAt } = this;
     if (openAt !== null) this.goal?.grow(age - openAt - ROW_EVERY);
     this.steps.forEach((step, i) => step.setVisible(!closing && openAt !== null && age >= openAt + i * ROW_EVERY));
+    return showing;
   }
 
   destroy() {
