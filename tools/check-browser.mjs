@@ -161,7 +161,7 @@ async function check() {
   await browser.open(server.address);
   if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) return;
   const drawnBy = await run(() => (window.checked.renderer.gl ? 'WebGL' : 'the simple renderer'));
-  // GitHub's Macs with an Intel chip have no graphics card, so WebGL is missing there or comes too late. The game must do without it.
+  // GitHub's Macs with an Intel chip have no graphics card, so WebGL is missing there, or Phaser does not get it. The game must do without it.
   const free = process.platform === 'darwin' && process.arch === 'x64';
   expect(free || (name === 'simple') === (drawnBy !== 'WebGL'), `it is drawn by ${drawnBy}`);
   const before = await size();
