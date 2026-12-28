@@ -1,5 +1,6 @@
 import { comboLook } from '../game/combo';
 import { flight, landings } from '../game/aftermath';
+import { CUT_IN, FINALE_FORCE, forceOf, type Force } from '../game/cutin';
 import type { DecoyKind } from '../game/decoys';
 import type { RoundEvent, RoundState, Trophy } from '../game/round';
 import { MOODS } from '../game/score';
@@ -66,6 +67,18 @@ const panAt = (x: number) => Math.max(-1, Math.min(1, (x - WIDTH / 2) / (WIDTH /
 const lost = (cost: number, { mood }: Pick<RoundState, 'mood'>): Cue[] =>
   cost ? [{ sound: 'lose', delay: 0.05, rate: Math.max(0.65, 1.1 - cost / MOODS[mood]!.points / 500) }] : [];
 
+/** The manga page as it is seen: a slash, the word that hits, and the second slash that cuts it in two. Each mood hits higher and harder. */
+export function cutInSounds(force: Force): Cue[] {
+  return [
+    { sound: 'slash', pan: -0.4 },
+    { sound: 'slam', delay: CUT_IN.slam, volume: 0.75 + force * 0.05 },
+    { sound: 'sting', delay: CUT_IN.slam, rate: 2 ** ((force - 1) / 12) },
+    { sound: 'slash', delay: CUT_IN.cut, rate: 1.2, volume: 0.8, pan: 0.4 },
+  ];
+}
+/** The cat speaks up while its new name can be read. */
+const VOICE_DELAY = CUT_IN.slam + 0.25;
+
 /** Decides which sounds the round makes. It plays nothing itself, so tests can read its answers. */
 export class Director {
   private phases: Trophy['phase'][] = [];
@@ -94,8 +107,8 @@ export class Director {
         case 'false': return [{ sound: 'tap', pan: panAt(SLOTS[e.id]!) }, { sound: 'huff', pan: panAt(state.cat.x) }, ...lost(e.cost, state), ...this.comboStep(0)];
         case 'golden': return [{ sound: 'glitter', pan: panAt(SLOTS[e.id]!) }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
-        case 'mood': return [{ sound: 'rise' }, ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: 0.25 } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: 0.3, pan: panAt(state.cat.x) }];
-        case 'finale': return [{ sound: 'rise', rate: 1.2 }, { sound: 'rumble' }, { sound: 'boss', delay: 0.5, pan: panAt(state.cat.x) }];
+        case 'mood': return [...cutInSounds(forceOf(e.mood)), ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: CUT_IN.end } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: VOICE_DELAY, pan: panAt(state.cat.x) }];
+        case 'finale': return [...cutInSounds(FINALE_FORCE), { sound: 'rumble', delay: CUT_IN.end }, { sound: 'boss', delay: VOICE_DELAY, pan: panAt(state.cat.x) }];
         case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];
@@ -160,7 +173,7 @@ export class Director {
     return cues;
   }
 
-  /** The combo cloud gets a new colour, or there was one and it is over. */
+  /** The combo gets a new colour, or there was one and it is over. */
   private comboStep(streak: number): Cue[] {
     const [before, now] = [comboLook(this.combo), comboLook(streak)];
     this.combo = streak;

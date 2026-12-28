@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { CUT_IN } from '../src/game/cutin';
 import { describe, expect, it } from 'vitest';
 import { Round, type RoundEvent, type RoundState } from '../src/game/round';
 import { SLOTS } from '../src/game/screen';
@@ -76,7 +77,7 @@ describe('the cat', () => {
   };
 
   it('has its own voice for each mood', () => {
-    const voices = [1, 2, 3, 4].map((mood) => heard({ kind: 'mood', mood }).filter((s) => s !== 'rise').join());
+    const voices = [1, 2, 3, 4].map((mood) => heard({ kind: 'mood', mood }).filter((s) => !['slash', 'slam', 'sting'].includes(s)).join());
     expect(new Set(voices).size).toBe(4);
     expect(voices.every(Boolean)).toBe(true);
   });
@@ -169,6 +170,14 @@ describe('the boss', () => {
   it('keeps an even beat, whatever the cat is doing', () => {
     const at = beats({ mood: 4, heat: 0 });
     for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeCloseTo(heartSeconds({ heat: 0, finale: false }), 1);
+  });
+
+  it('hears the manga page as it is seen, and shakes the ground only when the game is back', () => {
+    const cues = new Director().events([{ kind: 'finale' }], fresh(), kind);
+    const at = (sound: string) => cues.filter((c) => c.sound === sound).map((c) => c.delay ?? 0);
+    expect(at('slash')).toEqual([0, CUT_IN.cut]);
+    expect(at('slam')).toEqual([CUT_IN.slam]);
+    expect(at('rumble')).toEqual([CUT_IN.end]);
   });
 
   it('lands with a stomp, and the finale shakes the ground', () => {

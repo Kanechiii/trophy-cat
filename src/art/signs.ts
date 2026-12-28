@@ -1,10 +1,10 @@
 import type { Controls } from '../game/controls';
 import { MOODS } from '../game/score';
 
-/** The sheet with the sign for this mood. The cat starts out curious, so the first mood has none. */
+/** The sheet with the word on the manga page for this mood. The cat starts out curious, so the first mood has none. */
 export const signFor = (mood: number): string => `sign_${MOODS[mood]!.name.split(' ')[0]!.toLowerCase()}`;
 
-/** Bursts in for the last seconds of every round. */
+/** The word for the last seconds of every round. */
 export const FINALE_SIGN = 'sign_finale';
 
 /** What to do, for the chosen controls: before a round, and as it begins. */

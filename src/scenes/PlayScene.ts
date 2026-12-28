@@ -9,6 +9,7 @@ import { record } from '../records';
 import { clockFace } from '../game/clockface';
 import { LAST_SECONDS, clockSize } from '../game/countdown';
 import { controls } from '../game/controls';
+import { FINALE_FORCE, forceOf, type Force } from '../game/cutin';
 import { fallCue } from '../game/cue';
 import { DemoHand } from '../game/demo';
 import { ROUND, Round, type RoundEvent, type Trophy } from '../game/round';
@@ -21,6 +22,7 @@ import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
 import { showProblem } from '../problem';
 import { Combo } from './Combo';
+import { CutIn } from './CutIn';
 import { Distractions } from './Distractions';
 import { NamePage } from './NamePage';
 import { RESULT_BUTTONS, Result } from './Result';
@@ -52,12 +54,11 @@ const RUN_CLIP_SPEED = 140;
 const HINT_SECONDS = 1.5;
 const CLOCK_JUMP_SECONDS = 0.5;
 const HINT_Y = 92;
-/** The middle of the sign for a tougher cat, just below the shelf, and how long it stays. */
+/** The middle of a message on its cloud, just below the shelf. */
 const SIGN_Y = 220;
-const SIGN_SECONDS = 2.4;
 const QUAKE = { milliseconds: 280, share: 0.004 };
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
-const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72 };
+const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72, cutIn: 80 };
 
 const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
 function sheetWith(clip: string): CatSheet {
@@ -122,6 +123,9 @@ export class PlayScene extends Phaser.Scene {
   private pointer!: Phaser.GameObjects.Sprite;
   private hud: Phaser.GameObjects.Components.Visible[] = [];
   private prompt: Phaser.GameObjects.Sprite | null = null;
+  /** The manga page for a tougher cat. The round waits behind it. */
+  private cutIn!: CutIn;
+  private afterCutIn: (() => void) | null = null;
   private result: Result | null = null;
   /** The player whose result is on screen. */
   private player: Entry | null = null;
@@ -166,18 +170,24 @@ export class PlayScene extends Phaser.Scene {
     this.hud = [this.score.box, this.clock, ...this.digits];
 
     this.ring = new Ring(this, DEPTH.aim);
+    this.cutIn = new CutIn(this, DEPTH.cutIn);
 
     this.input.on(Phaser.Input.Events.POINTER_MOVE, () => this.namePage?.stay());
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.safely(() => this.press(p.worldX, p.worldY)));
     const left = [this.score.box, this.combo.box].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
+      this.cutIn.resize(view);
       for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
     });
     // Another window on this computer has saved a player, so the leaderboard here follows.
     const saved = (event: StorageEvent) => event.key === SHELF_KEY && this.mode === 'nap' && this.safely(() => this.nap());
     window.addEventListener('storage', saved);
     this.events.once('shutdown', () => window.removeEventListener('storage', saved));
+    // The pages of the pause menu move, also when the manga page behind them stands still.
+    const [paused, resumed] = [() => void (this.anims.globalTimeScale = 1), () => this.hold(this.cutIn.up)];
+    this.events.on('pause', paused).on('resume', resumed);
+    this.events.once('shutdown', () => this.events.off('pause', paused).off('resume', resumed));
     this.nap();
   }
 
@@ -203,6 +213,10 @@ export class PlayScene extends Phaser.Scene {
 
   private advance(seconds: number) {
     if (this.covered) return;
+    if (this.cutIn.up) {
+      if (this.cutIn.update(seconds)) this.resume();
+      return;
+    }
     this.modeTime += seconds;
     this.ring.show(this.aimedAt(), this.modeTime, this.mode === 'round');
     if (this.mode === 'round') {
@@ -234,7 +248,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private press(x: number, y: number) {
-    if (this.covered) return;
+    // Nobody can see the shelf behind the manga page, so a click on it costs nothing.
+    if (this.covered || this.cutIn.up) return;
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') {
       if (controls.now === 'mouse') this.hit(this.round.click(x, y));
@@ -286,12 +301,17 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'nap' || this.mode === 'demo') return action === 'press' ? this.begin() : undefined;
     if (this.mode === 'name') return this.namePage!.key(action);
     if (this.mode === 'round') {
-      if (controls.now === 'mouse') this.wrongControls('USE THE MOUSE');
-      else if (action === 'press') this.hit(this.round.grab(this.aim));
+      if (controls.now === 'mouse') this.cutIn.up || this.wrongControls('USE THE MOUSE');
+      else if (action === 'press') this.cutIn.up || this.hit(this.round.grab(this.aim));
       else if (action === 'left' || action === 'right') this.aim = Phaser.Math.Clamp(this.aim + (action === 'left' ? -1 : 1), 0, SLOTS.length - 1);
     } else if (this.modeTime < this.readyAt) return;
     else if (action === 'press') this.leaveResult(this.focus);
     else if (action === 'left' || action === 'right' || action === 'up' || action === 'down') this.focus = moveFocus(RESULT_BUTTONS, this.focus, action);
+  }
+
+  /** The manga page covers everything. */
+  get cuttingIn() {
+    return this.cutIn.up;
   }
 
   get playing() {
@@ -387,6 +407,7 @@ export class PlayScene extends Phaser.Scene {
     gameSound.begin();
     this.hud.forEach((part) => part.setVisible(true));
     this.announce(FALL_SIGNS[controls.now], 3.2);
+    this.cutIn.prepare(1);
     this.draw(0);
   }
 
@@ -434,6 +455,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Puts every trophy back on the shelf and clears the air. */
   private tidy() {
+    if (this.cutIn.up) this.resume(false);
     this.trophies.forEach((sprite, id) => {
       sprite.stop().setTexture(this.sheetFor(id, 0), 'still_0').setPosition(SLOTS[id]!, TROPHY_Y).setDepth(DEPTH.trophy);
     });
@@ -709,13 +731,11 @@ export class PlayScene extends Phaser.Scene {
         this.distractions.landed(e.what, e.x);
       } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
       else if (e.kind === 'mood' && this.mode === 'round') {
-        this.announce(signFor(e.mood));
+        this.interrupt(signFor(e.mood), forceOf(e.mood), e.mood === BOSS_MOOD ? () => this.quake() : null);
         this.room.toughen(e.mood);
-        if (e.mood === BOSS_MOOD) this.quake();
       } else if (e.kind === 'finale' && this.mode === 'round') {
-        this.announce(FINALE_SIGN);
+        this.interrupt(FINALE_SIGN, FINALE_FORCE, () => this.quake(AFTERSHOCK));
         this.room.toughen(state.mood, true);
-        this.quake(AFTERSHOCK);
       } else if (e.kind === 'end') return this.finish();
     }
   }
@@ -743,8 +763,34 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
-  /** A comic sign bursts out of a cloud, stays a moment, or until the next one, and goes. Every step is drawn, so nothing is scaled. */
-  private announce(sheet: string, seconds: number | null = SIGN_SECONDS) {
+  /** The manga page slams in, and the round, the cat and the place stand still until it has gone. Then `after` happens. */
+  private interrupt(sheet: string, force: Force, after: (() => void) | null) {
+    this.clearPrompt();
+    this.cutIn.start(sheet, force);
+    this.afterCutIn = after;
+    this.hold(true);
+  }
+
+  private resume(played = true) {
+    this.cutIn.clear();
+    this.hold(false);
+    const after = this.afterCutIn;
+    this.afterCutIn = null;
+    if (!played) return;
+    after?.();
+    this.cutIn.prepare(Math.min(FINALE_FORCE, this.round.state.mood + 1) as Force);
+  }
+
+  private hold(still: boolean) {
+    this.time.paused = still;
+    // Of every scene, so the place stands still as well.
+    this.anims.globalTimeScale = still ? 0 : 1;
+    if (still) this.tweens.pauseAll();
+    else this.tweens.resumeAll();
+  }
+
+  /** A comic message bursts out of a cloud, stays a moment, or until the next one, and goes. Every step is drawn, so nothing is scaled. */
+  private announce(sheet: string, seconds: number | null) {
     this.clearPrompt();
     const sign = this.add.sprite(WIDTH / 2, SIGN_Y, sheet).setDepth(DEPTH.message);
     this.prompt = sign;
