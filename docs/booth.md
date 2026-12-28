@@ -63,6 +63,7 @@ The game looks after itself where it can, so staff rarely have to do anything.
 | It cannot start, or a file is missing | Says so and tries again after 15 seconds |
 | Something breaks during a round | Goes back to the sleeping cat, or starts again if it keeps happening |
 | The graphics drop out, for example after the computer slept | Pauses the round, and starts again if the picture is not back in 5 seconds |
+| Hardware acceleration is off in the browser | Draws everything in a simpler way. It can move less smoothly, so turn it on if you can |
 | The sound fails | Goes on without it, and tries again at a click 10 seconds later |
 | The browser refuses to save scores | Goes on from memory. Settings says *Scores are not being saved*, and closing the page would lose them |
 
