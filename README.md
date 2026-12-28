@@ -46,7 +46,9 @@ Everyone who has met a cat knows the rule already, so the booth needs no tutoria
 
 ## PLAY IT
 
-Press **Download the game** above and take the file for your computer. Nothing else has to be installed.
+**[Play it in the browser now](https://kanechiii.github.io/trophy-cat/)**, best on a computer with a mouse. Nothing is installed, no score leaves your computer, and the page always has the newest version.
+
+To keep the game, press **Download the game** above and take the file for your computer. Nothing else has to be installed.
 
 | COMPUTER | FILE | HOW TO OPEN IT |
 | --- | --- | --- |
@@ -80,6 +82,7 @@ npm run dev
 | `npm run sounds` | Opens a page that plays every sound one at a time |
 | `npm run build:offline` | Makes one HTML file that plays without a server or internet |
 | `npm test` | Runs all tests |
+| `npm run check:page` | Plays a whole round in Chrome on the finished build, after `npm run build` |
 
 ## HOW TO PLAY
 
@@ -275,6 +278,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 - 799 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
+- Before the web page changes, Chrome plays a whole round on the new files, also with a bad connection. Afterwards it plays the round again on the live page.
 - On Windows the setup file is also updated and removed, and a saved round has to survive that. The Mac app is checked on an Apple chip and on an Intel chip.
 - The Mac and Linux apps are also checked in Safari and Firefox, for computers without Chrome or Edge.
 - A full round was played with the network cut off, and it was saved in the database.
@@ -305,6 +309,7 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 | Node.js, inside the apps | nodejs.org | MIT, with the licences of its parts in the app |
 | NSIS, which makes the Windows setup file | nsis.sourceforge.io | zlib/libpng |
 | obscenity, the word filter for nicknames | `obscenity` on npm | MIT |
+| Playwright, which tests the web page and is not part of the game | `playwright-core` on npm | Apache 2.0 |
 | Cloud9 logo | Cloud9's own unchanged file, see `third-party/cloud9` | Cloud9's trademark, not covered by MIT |
 | GitHub mark | GitHub's own unchanged file, see `third-party/github` | GitHub's trademark, not covered by MIT |
 
