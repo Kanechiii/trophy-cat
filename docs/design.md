@@ -37,6 +37,7 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 
 - Once in every round, at a random moment* between 40 and 84 seconds, one trophy turns to gold and sparkles. The cat goes for it at once, and half of the time it bluffs first. The trophy falls once, and then the player's own trophy is back in its place, without any new damage.
 - Inside a mood the cat warms up: falls, pauses and its running slide toward the next line of the table, so it gets harder all the time.
+- A manga page with speed lines announces every new mood and the finale: the name, what a save is worth now and one short line. It is gone after 1.1 seconds*. The round, the cat and the clock stand still behind it, and clicks cost nothing, so nobody loses a trophy they could not see. Each page hits harder than the one before. It never flashes more than three times in a second, which `tests/cutin.test.ts` measures. The times are in `src/game/cutin.ts`.
 - Each mood opens with a toy mouse to catch, then shows its new trick.
 - From Scheming to the end the cat leaps*: it reaches for one trophy, jumps at least three places across the desk in half a second, and at once pushes another one there or bluffs.
 - Seven clocks fall in a round, at fixed moments. A catch adds 3 seconds in Cheeky (two clocks), 5 in Scheming (two), 2 in Zoomies (one) and 6 as Boss Cat (two). The number falls with the clock. All seven make exactly 30, and none falls in the finale, so there is one finale of 20 seconds.
@@ -70,7 +71,7 @@ Everything loose stays behind trophies that are falling, so an effect never hide
 - A falling trophy in the same spot is saved first, and the combo goes on. The arrow keys only hit it when they stand in front of it and nothing else falls.
 - A click on a trophy that is not falling costs 50 x mood and ends the streak. The score may go below zero, and is then red. After paying, half a second of early clicks costs nothing more. A click up to 0.10 seconds before the fall is forgiven. The arrow keys pay the same.
 - Pretend players who click seven times a second without looking end far below zero, so spamming never pays.
-- From three saves in a row, a small cloud under the score shows the combo for 1.3 seconds. It turns pink at 8, red at 15 and gold at 25.
+- From three saves in a row, comic letters under the score show the combo for 1.3 seconds. It turns pink at 8, red at 15 and gold at 25.
 - A trophy that lands ends the streak and comes back more battered. It gets plasters or a long gauze wrap, fitted to its own shape, and more of it with every few drops.
 
 Click areas are in [art/README.md](../art/README.md#click-areas).

@@ -1,14 +1,15 @@
-"""The signs that pop up when the cat gets tougher: tilted comic lettering on a puffy cloud.
+"""The words of the manga page that slams in when the cat gets tougher, and the lettering of the combo.
 
 Every frame is drawn at its real size, also while the sign grows, so nothing is ever scaled."""
 import math
 import numpy as np
-from extras import LETTERS, rect
-from pixelkit import Canvas, C, capsule, chain, ellipse, grow, tidy
+import bold
+from pixelkit import Canvas, C, chain, shift, tidy
 
 TAU = math.tau
-W, H = 248, 104
-CX, CY = 124, 47
+W, H = 520, 256
+WORD = 408                                                               # the longest word is this wide
+SLOPE = .13                                                              # words climb to the right
 SIGNS = {   # sheet: (word, how much a point is worth, the short line, letter colour, its shade)
     "sign_cheeky": ("CHEEKY!", "X2", "NOW IT BLUFFS!", "blue", "navy"),
     "sign_scheming": ("SCHEMING!", "X3", "WATCH THE DARK!", "blue_dk", "navy"),
@@ -54,7 +55,7 @@ GLYPHS = {
     "9": [[(.12, 0), (.64, .04), (1, .5), (1, .74), (.72, 1), (.28, 1), (0, .72), (.28, .44), (.9, .5)]],
 }
 SLIM = {"I": .34, "!": .34, " ": .5, "M": 1.25}
-# The cloud's puffs: across, down and radius. No two are alike, so it reads as a burst and not as a badge.
+# The puffs of the messages in landing.py: across, down and radius. No two are alike, so it reads as a burst and not as a badge.
 PUFFS = [(-94, 5, 11), (-82, -10, 12), (-60, -18, 15), (-33, -24, 13), (-6, -25, 16), (24, -23, 12), (48, -21, 16), (74, -14, 13), (94, -3, 12),
          (97, 11, 9), (81, 17, 13), (55, 22, 14), (29, 25, 11), (3, 26, 14), (-26, 25, 12), (-50, 21, 15), (-77, 16, 12)]
 BITS = [(-110, -16, 5), (-105, 29, 4), (-78, -36, 4), (107, 28, 5), (74, -37, 4)]
@@ -76,14 +77,6 @@ def word(x, y, text, high, wide, gap, thick, slope):
     return d
 
 
-def small(cv, text, x, y, colour):
-    for k, ch in enumerate(text):
-        for j, row in enumerate(LETTERS[ch]):
-            for i in range(5):
-                if int(row, 32) >> (4 - i) & 1:
-                    cv.dot(x + k * 6 + i, y + j, colour)
-
-
 def comic(cv, t, colour, dark, size=1.0, core=1.2):
     """Thick letters with a dark edge, from the distance to their strokes."""
     deep = t
@@ -96,89 +89,127 @@ def comic(cv, t, colour, dark, size=1.0, core=1.2):
     cv.px[shine] = C["white"]
 
 
-def draw(name, size=1.0, puff=0.0, spread=1.0, text=True):
-    """size: how big. puff: breathing, as an angle. spread: how far the loose bits have flown."""
+def manga(cv, t, colour, dark, size=1.0, deep=7):
+    """Heavy letters for a full page: a white line round a dark one, a thick side, and dots that shade the lower half."""
+    side = t
+    for k in range(1, deep + 1):                                         # the letters are thick, down and to the left
+        side = np.minimum(side, np.roll(np.roll(t, k, 0), -(k * 2 // 3), 1))
+    cv.px[tidy(side < 7)] = C["ink"]
+    cv.px[tidy(side < 5.4)] = C["white"]
+    cv.px[tidy(side < 2.6)] = C["ink"]
+    cv.px[np.minimum(t, np.roll(np.roll(t, 3, 0), -2, 1)) < 0] = C[dark]
+    cv.px[t < 0] = C[colour]
+    low = (cv.y - H / 2 + (cv.x - W / 2) * SLOPE) / size                 # how far below the middle of the word
+    col, row = cv.x.astype(int), cv.y.astype(int)
+    a, b = (col + row) % 6 - 2.5, (col - row) % 6 - 2.5
+    cv.px[(t < -1) & (np.hypot(a, b) < np.clip(low / 9, 0, 2.6))] = C[dark]
+    shine = (t < -2.6 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -2.6 * size) & (low < 8)
+    cv.px[shine] = C["white"]
+
+
+def star(x, y, rx, ry, points, turn=0.0):
+    """Distance to a burst with uneven spikes, good enough for an edge of a few pixels."""
+    a = (np.arctan2(y / ry, x / rx) + turn) / TAU * points
+    spike = np.abs(a - np.round(a)) * 2                                  # 0 at a tip, 1 between two
+    reach = 1.12 - .4 * spike + .09 * np.cos(np.round(a) * 2.4)
+    return (np.hypot(x / rx, y / ry) - reach) * min(rx, ry) * .8
+
+
+def draw(name, size=1.0, glint=None):
+    """size: how big. glint: how far a light has run over the letters, from 0 to 1."""
     title, worth, line, colour, dark = SIGNS[name]
     cv = Canvas(W, H)
-    x, y = (cv.x - CX) / size, (cv.y - CY) / size
-    d = ellipse(x, y, 0, 0, 90, 25)
-    for k, (a, b, r) in enumerate(PUFFS):
-        d = np.minimum(d, np.hypot(x - a, y - b) - r - 1.1 * math.sin(puff + k * 2.4))
-    for k, (a, b, r) in enumerate(BITS):
-        d = np.minimum(d, np.hypot(x - a * spread, y - b * spread) - r - .7 * math.sin(puff + k * 1.7))
-    d = d * size
-    edge = np.minimum(d, np.roll(np.roll(d, 3, 0), -2, 1))               # a heavier line below and to the left
-    cv.px[tidy(edge < 2.4)] = C["ink"]
-    body = tidy(d < 0)
-    cv.px[body] = C["white"]
-    lift = np.roll(np.roll(d, -5, 0), 2, 1)                              # the light comes from the upper left
-    cv.px[body & (lift > 0)] = C["sky"]
-    cv.px[body & (np.roll(np.roll(d, -2, 0), 1, 1) > 0)] = C["blue_lt"]
-    if not text:
-        return cv
-    n = len(title)
-    wide, gap, thick = (11.4, 8.4, 2.7) if n > 8 else (12.6, 8.8, 2.9) if n > 7 else (14.6, 9.2, 3.2)
-    t = word(x + 6, y + 1, title, 21, wide, gap, thick, .1) * size
-    comic(cv, t, colour, dark, size)
-    # what a save is worth now, on its own small puff
-    bx, by = x - 95, y + 22
-    b = np.minimum.reduce([np.hypot(bx - 13 * math.cos(a), (by - 9 * math.sin(a)) * 1.05) - 6.4 for a in np.arange(9) / 9 * TAU] + [ellipse(bx, by, 0, 0, 14, 10)]) * size
-    cv.px[tidy(np.minimum(b, np.roll(np.roll(b, 2, 0), -1, 1)) < 2)] = C["ink"]
-    cv.px[tidy(b < 0)] = C["coal"]
-    w = word(bx, by, worth, 13, 8.4, 4.6, 1.6, .1) * size
+    x, y = (cv.x - W / 2) / size, (cv.y - H / 2) / size
+    gap, thick = 21.5, 7.2
+    wide = min(36, (WORD - 2 * thick - gap * (len(title) - 1)) / sum(SLIM.get(ch, 1) for ch in title))
+    t = word(x, y, title, 62, wide, gap, thick, SLOPE) * size
+    manga(cv, t, colour, dark, size)
+    if glint is not None:
+        run = cv.x + cv.y * .5 - (glint * (W + 200) - 60)
+        cv.px[(t < -1) & ((np.abs(run) < 9) | (np.abs(run - 18) < 3))] = C["white"]
+    # the short line, on a slanted strip under the end of the word
+    long, tall = len(line) * 8 + 26, 23
+    left, top = W - 50 - long, H // 2 + 27
+    if size == 1:
+        lean = (cv.y - top) * -.5
+        inside = lambda m: (cv.x - lean > left - m) & (cv.x - lean < left + long + m) & (cv.y > top - m) & (cv.y < top + tall + m)
+        cv.px[inside(3)], cv.px[inside(2)], cv.px[inside(0)] = C["ink"], C["white"], C["ink"]
+        bold.words(cv, line, left + 8, top + 6, "white")
+    # what a save is worth now, in a burst of its own
+    bx, by = x + W / 2 - 66, y - 76
+    b = star(bx, by, 44, 33, 13) * size
+    cv.px[tidy(b < 5)], cv.px[tidy(b < 3.4)], cv.px[tidy(b < 1)] = C["ink"], C["white"], C["ink"]
+    w = word(bx, by, worth, 27, 18, 11, 3.6, .1) * size
+    cv.px[np.minimum(w, np.roll(np.roll(w, 3, 0), -2, 1)) < 0] = C["slate"]
     cv.px[w < 0] = C["white"]
-    if size == 1:                                                        # the short line, on a straight caption
-        long = len(line) * 6 + 13
-        left = CX - long // 2
-        rect(cv, left - 1, 77, long + 2, 17, "ink"), rect(cv, left, 78, long, 15, "coal"), rect(cv, left, 78, long, 1, "slate")
-        small(cv, line, left + 7, 82, "white")
     return cv
 
 
+def cut(cv, slip, gap):
+    """The finished word, sliced along the page's diagonal. The halves slip along the cut and come apart."""
+    out = Canvas(W, H)
+    upper = cv.y - H / 2 + (cv.x - W / 2) / 2 < 0
+    for half, way in ((upper, -1), (~upper, 1)):
+        part = shift(np.where(half, cv.px, 0), way * (gap - 2 * slip), way * (2 * gap + slip))
+        out.px[part > 0] = part[part > 0]
+    return out
+
+
 def clips(name):
-    pop = [draw(name, .30, 0, .4, False), draw(name, .74, .5, .7), draw(name, 1.04, 1, .98), draw(name, 1.02, 1.4), draw(name, .97, 1.8)]
-    hold = [draw(name, 1, 2 + TAU * i / 20) for i in range(20)]
-    gone = [draw(name, .86, 3, 1.1), draw(name, .5, 3.4, 1.5, False), draw(name, .2, 3.8, 2.2, False)]
-    return {"pop": pop, "hold": hold, "gone": gone}
+    still = draw(name)
+    return {"pop": [draw(name, 1.22), draw(name, 1.1), draw(name, .94), draw(name, 1.03)],
+            "hold": [still] + [draw(name, 1, i / 6) for i in range(1, 6)],
+            "gone": [cut(still, 3, 1), cut(still, 9, 5), cut(still, 17, 13), cut(still, 27, 25)]}
 
 
-# ---------- the combo: a small cloud at the top left, with room for the number ----------
-COMBO = (156, 66)
-COMBO_LOOKS = {   # letters, their shade, and the light and dark underside of the cloud
-    "blue": ("blue", "navy", "blue_lt", "sky"),
-    "pink": ("pink", "rose", "rose", "pink"),
-    "red": ("red", "red_dk", "red", "pink"),
-    "gold": ("gold", "gold_dk", "gold_dk", "gold"),
-}
-COMBO_PUFFS = [(-52, 3, 9), (-42, -8, 10), (-24, -12, 11), (-4, -13, 9), (16, -13, 12), (36, -10, 11), (52, -2, 10), (47, 8, 9), (30, 12, 10), (10, 13, 9), (-10, 12, 11), (-30, 11, 9), (-45, 9, 8)]
-COMBO_BITS = [(-66, -12, 3.4), (-62, 17, 3), (66, 15, 3.6), (62, -19, 3)]
+# ---------- the two clouds in the corners of the page ----------
+CORNER = (190, 92)
+HEAP = [(4, 78, 30), (34, 62, 23), (62, 70, 19), (84, 82, 20), (112, 84, 15), (134, 92, 17), (160, 94, 9)]
 
 
-def combo(look, size=1.0, puff=0.0, spread=1.0, words=True):
-    colour, dark, under, lit = COMBO_LOOKS[look]
+def corner(left):
+    """A heap of cloud that comes out of a corner: lower left, or upper right."""
+    w, h = CORNER
+    big = Canvas(w + 40, h + 40)                                          # drawn with room to spare, so the screen's edge gets no outline
+    x, y = (big.x - 20, big.y - 20) if left else (w + 20 - big.x, h + 20 - big.y)
+    d = np.minimum.reduce([np.hypot(x - a, y - b) - r for a, b, r in HEAP])
+    big.px[tidy(np.minimum(d, np.roll(np.roll(d, 3, 0), -2, 1)) < 3)] = C["ink"]
+    body = tidy(d < 0)
+    big.px[body] = C["white"]
+    big.px[body & (np.roll(np.roll(d, -5, 0), 2, 1) > 0)] = C["shade"]     # light from the upper left
+    for a, b, r in HEAP[1:6]:                                             # a short stroke where one puff rolls over the next
+        ring = np.abs(np.hypot(x - a, y - b) - r) < 1.1
+        angle = np.arctan2(y - b, x - a)
+        big.px[body & ring & (np.abs(angle + 2.75) < .5)] = C["ink"]
+    cv = Canvas(w, h)
+    cv.px = big.px[20:20 + h, 20:20 + w].copy()
+    return cv
+
+
+# ---------- the combo: loose lettering at the top left, with room for the number ----------
+COMBO = (176, 72)
+COMBO_LOOKS = {"blue": ("blue", "navy"), "pink": ("pink", "rose"), "red": ("red", "red_dk"), "gold": ("gold", "gold_dk")}   # letters and their shade
+
+
+def combo(look, size=1.0, glint=None, fall=0.0):
+    """fall: how far the letters have dropped apart, from 0 to 1."""
     w, h = COMBO
     cv = Canvas(w, h)
-    x, y = (cv.x - w / 2) / size, (cv.y - h / 2) / size
-    d = ellipse(x, y, 0, 0, 52, 14)
-    for k, (a, b, r) in enumerate(COMBO_PUFFS):
-        d = np.minimum(d, np.hypot(x - a, y - b) - r - .9 * math.sin(puff + k * 2.4))
-    for k, (a, b, r) in enumerate(COMBO_BITS):
-        d = np.minimum(d, np.hypot(x - a * spread, y - b * spread) - r - .6 * math.sin(puff + k * 1.7))
-    d = d * size
-    cv.px[tidy(np.minimum(d, np.roll(np.roll(d, 2, 0), -1, 1)) < 1.9)] = C["ink"]
-    body = tidy(d < 0)
-    cv.px[body] = C["white"]
-    cv.px[body & (np.roll(np.roll(d, -4, 0), 1, 1) > 0)] = C[lit]
-    cv.px[body & (np.roll(np.roll(d, -1, 0), 1, 1) > 0)] = C[under]
-    if words:
-        comic(cv, word(x + 16, y, "COMBO", 13, 8.6, 6, 2, .08) * size, colour, dark, size, 1.6)
+    x, y = (cv.x - w / 2) / size + 16, (cv.y - h / 2) / size
+    if fall:
+        k = np.clip(((x + 38) // 15.2), 0, 4)                             # which of the five letters
+        y = y - fall * (9 + 7 * (k % 2) + 3 * (k == 2))
+    t = word(x, y, "COMBO", 17, 9.6, 6.4, 2.4, .08) * size
+    comic(cv, t, *COMBO_LOOKS[look], size, 1.7)
+    if glint is not None:
+        cv.px[(t < 0) & (np.abs(cv.x + cv.y * .5 - glint * 150) < 3)] = C["white"]
     return cv
 
 
 def combo_digit(n, look):
-    colour, dark, *_ = COMBO_LOOKS[look]
-    cv = Canvas(30, 36)
-    comic(cv, word(cv.x - 15.5, cv.y - 17, str(n), 16, 8.6, 6, 2.2, 0), colour, dark, core=1.7)
+    colour, dark = COMBO_LOOKS[look]
+    cv = Canvas(36, 44)
+    comic(cv, word(cv.x - 18.5, cv.y - 21, str(n), 20, 9.4, 6, 2.6, 0), colour, dark, core=1.7)
     return cv
 
 
@@ -186,8 +217,8 @@ def combo_sheets():
     w, h = COMBO
     clips = {}
     for look in COMBO_LOOKS:
-        clips |= {f"pop_{look}": [combo(look, .4, 0, .5, False), combo(look, .8, .5, .8), combo(look, 1.04, 1)],
-                  f"hold_{look}": [combo(look, 1, TAU * i / 12) for i in range(12)],
-                  f"gone_{look}": [combo(look, .8, 3, 1.15, False), combo(look, .4, 3.4, 1.6, False)]}
+        clips |= {f"pop_{look}": [combo(look, 1.4), combo(look, 1.18), combo(look, .92), combo(look, 1.05)],
+                  f"hold_{look}": [combo(look)] * 6 + [combo(look, 1, i / 5) for i in range(1, 6)] + [combo(look)] * 9,
+                  f"gone_{look}": [combo(look, 1, None, .3), combo(look, .85, None, .8), combo(look, .6, None, 1.2)]}
     yield "combo", w, h, 8, clips, [f"hold_{look}" for look in COMBO_LOOKS]
-    yield "combo_digits", 30, 36, 10, {look: [combo_digit(n, look) for n in range(10)] for look in COMBO_LOOKS}, []
+    yield "combo_digits", 36, 44, 10, {look: [combo_digit(n, look) for n in range(10)] for look in COMBO_LOOKS}, []

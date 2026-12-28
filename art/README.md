@@ -43,13 +43,14 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `result_goal` | the gold ribbon over the heading of today's best, for the points to the next place |
 | `result_report` | the other side of the result card, with room for four numbers, their bars and the skill title |
 | `result_card`, `result_board`, `result_row` | after a round: the player's card in the colour of the rank, today's best, and the strip behind the player's row |
-| `combo`, `combo_digits` | the cloud for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
+| `combo`, `combo_digits` | the lettering for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
 | `points_edge`, `points_gold`, `points_red`, `points_blue` | chunky numbers, 9 pixels apart, with `, - + X` and a star (`*`). The edge lies behind the coloured one |
 | `card`, `card_tail` | the card beside a trophy: open, still and close in gold, silver, bronze and plain. The pointer is separate, so the card can stay off the cat |
 | `medals`, `medals_small`, `icons` | medals with room for the rank, and points, saved, combo, reaction, paw_on, paw_off |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
 | `place_<name>_...` | the other places. See Places |
-| `sign_...` | the comic signs for a tougher cat: `pop`, `hold`, `gone`. The words are part of the picture, drawn in `source/signs.py` |
+| `sign_...` | the words on the manga page for a tougher cat: `pop`, `hold`, `gone` (cut in two along the page's slant). The words are part of the picture, drawn in `source/signs.py`. The page itself is drawn by `src/art/page.ts`, because it fills any window |
+| `page_clouds` | left, right. The two corners of that page |
 | `sign_start`, `sign_demo`, `sign_fall` | the messages on the waiting screen and at the start of a round, with the same clips |
 | `bold_ink`, `bold_white`, `bold_blue` | heavy letters, 8 pixels apart, with the same characters as `letters` |
 | `title`, `puff`, `menu_...`, `page_...` | the landing page: the title, a loose cloud to click, the buttons, and the pages for Credits and help. `src/art/landing.ts` has every position |

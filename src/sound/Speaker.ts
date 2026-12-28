@@ -228,7 +228,7 @@ export class Speaker {
       this.made.delete(key);
     }
     // Tunes stay in key. Everything else shifts a little, so repeats sound alive.
-    const inTune = sound === 'blip' || sound === 'rise' || sound === 'finish';
+    const inTune = sound === 'blip' || sound === 'rise' || sound === 'sting' || sound === 'finish';
     const source = new AudioBufferSourceNode(context, { buffer, playbackRate: rate * (inTune ? 1 : 0.97 + Math.random() * 0.06) });
     const size = new GainNode(context, { gain: volume });
     const side = new StereoPannerNode(context, { pan });
@@ -237,7 +237,7 @@ export class Speaker {
     this.playing++;
     source.onended = () => { this.playing = Math.max(0, this.playing - 1); side.disconnect(); };
 
-    if (sound === 'rise' || sound === 'finish') {
+    if (sound === 'rise' || sound === 'sting' || sound === 'finish') {
       // The music steps back so the big moments are clear.
       this.duck.gain.setTargetAtTime(0.35, now, 0.03);
       this.duck.gain.setTargetAtTime(1, now + 0.9, 0.25);
