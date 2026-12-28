@@ -273,7 +273,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 798 automatic tests cover the rules, the booth program and the database.
+- 799 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - On Windows the setup file is also updated and removed, and a saved round has to survive that. The Mac app is checked on an Apple chip and on an Intel chip.
 - The Mac and Linux apps are also checked in Safari and Firefox, for computers without Chrome or Edge.

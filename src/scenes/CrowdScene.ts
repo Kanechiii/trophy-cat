@@ -2,13 +2,13 @@ import * as Phaser from 'phaser';
 import { CROWD_BOARD, CROWD_CARD, CROWD_CAT, CROWD_LINE, PAWS, rankLook } from '../art/leaderboard';
 import { PLACES, lightOf } from '../art/places';
 import { enterFull, isFull } from '../fullscreen';
-import { crowdLook } from '../game/crowd';
+import { crowdLook, crowdScore } from '../game/crowd';
 import { SHELF_Y } from '../game/screen';
 import { SHELF_KEY, Shelf, pawsFor, type Entry } from '../game/shelf';
 import { Turns } from '../game/turns';
 import { today } from '../today';
 import { GoalBar } from './GoalBar';
-import { Points, RED_INK, pointsText } from './Points';
+import { Points } from './Points';
 import type { RoomScene } from './RoomScene';
 import { followView } from './view';
 
@@ -111,15 +111,13 @@ export class CrowdScene extends Phaser.Scene {
     const picture = this.add.sprite(x, y, 'crowd_board').play('crowd_board/open').chain('crowd_board/still');
     return [picture, ...this.shelf.board(CROWD_BOARD.rows).map((entry, i) => {
       const filled = pawsFor(entry.score);
-      const score = this.letters(points, 0, pointsText(entry.score)).setOrigin(1, 0.5);
-      if (entry.score < 0) score.setTint(RED_INK).setTintMode(Phaser.TintModes.FILL);
       const row = this.add.container(x, y + firstRow + i * rowHeight + 8, [
         ...(entry === this.shelf.newest ? [this.add.image(0, 0, 'crowd_row', 'still_0')] : []),
         this.add.image(medal, 0, 'medals_small', `${this.rankLook(entry)}_0`),
         this.add.bitmapText(medal, 0, 'letters_ink', entry.sample ? '-' : String(this.shelf.rank(entry))).setLetterSpacing(-2).setOrigin(0.5),
         this.letters(name, 0, entry.name.toUpperCase()).setOrigin(0, 0.5),
         ...Array.from({ length: PAWS }, (_, k) => this.add.image(paws + k * pawStep, 0, 'icons', k < filled ? 'paw_on_0' : 'paw_off_0')),
-        score,
+        this.letters(points, 0, crowdScore(entry)).setOrigin(1, 0.5),
       ]).setAlpha(0);
       this.tweens.add({ targets: row, alpha: 1, y: row.y - 8, duration: 180, delay: 160 + i * ROW_EVERY * 1000, ease: 'Cubic.easeOut' });
       return row;
@@ -141,7 +139,7 @@ export class CrowdScene extends Phaser.Scene {
     card.add([
       this.thin(head.x, head.y, 'LAST PLAYER'),
       this.thin(name.x, name.y - (rest.length ? 4 : 0), first!), ...(rest.length ? [this.thin(name.x, name.y + 6, rest.join(' '))] : []),
-      new Points(this, name.x, points + 3, pointsText(newest.score), newest.score < 0 ? 'red' : 'gold', 0.5),
+      newest.score < 0 ? this.letters(name.x, points, crowdScore(newest)) : new Points(this, name.x, points + 3, crowdScore(newest), 'gold', 0.5),
       this.thin(name.x, rank, `RANK ${this.shelf.rank(newest)} OF ${this.shelf.count}`),
     ]);
     return [card];
