@@ -17,13 +17,14 @@ function probe() {
   window.faults = [];
   const fault = (what) => window.faults.push(`${Math.round(performance.now() / 1000)} s: ${what}`);
   window.addEventListener('error', (event) => fault(event.message || `no answer for ${event.target?.src}`), true);
-  window.addEventListener('unhandledrejection', ({ reason }) => fault(`${reason} ${reason?.stack ?? ''}`));
+  window.addEventListener('unhandledrejection', ({ reason }) => fault(`${reason} ${reason?.stack ?? ''} ${[reason?.sourceURL, reason?.line, reason?.column]}`));
   Object.defineProperty(Object.prototype, 'isBooted', {
     configurable: true,
     set(value) {
       delete Object.prototype.isBooted;
       this.isBooted = value;
       window.checked = this;
+      window.faults.push(`booted ${performance.now()}`);
     },
   });
   const connect = AudioNode.prototype.connect;
@@ -158,8 +159,13 @@ async function play(seconds, enough) {
 }
 
 async function check() {
+  await browser.open('about:blank');
+  await run(() => { window.f = []; window.addEventListener('unhandledrejection', (e) => window.f.push(String(e.reason))); });
+  await wait(5000);
+  console.log('note control', await run(() => window.f.join() + performance.now()));
   await browser.open(server.address);
   if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) return;
+  console.log('note ready', await run(() => `${performance.now()} ${window.faults}`));
   const drawnBy = await run(() => (window.checked.renderer.gl ? 'WebGL' : 'the simple renderer'));
   // GitHub's Macs with an Intel chip have no WebGL in any browser.
   const offered = await run(() => !!document.createElement('canvas').getContext('webgl'));
@@ -212,7 +218,6 @@ async function check() {
   // What a browser does when headphones are pulled out or the sound device goes away.
   await run(() => void window.ear.context.close());
   await wait(300);
-  for (const at of ['before', 'after']) { console.log('note', at, await run(() => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 9, 9); const s = document.querySelector('img.cursor')?.src; return [c.toDataURL().length, s?.length, JSON.stringify(window.checked.registry.get('view')), window.faults.join(' | ')].join(' ; '); })); await wait(500); }
   await click({ x: 240, y: 101 });
   await soon('Resume goes on', () => !window.checked.scene.isPaused('play'));
   await hears('the sound comes back after its device was gone');
