@@ -101,13 +101,26 @@ describe('the app', () => {
   const settings = () => ({ folder: join(place, 'dist'), file: join(place, 'data', 'test.db'), port });
   const answers = () => fetch(`http://localhost:${port}/`).then((answer) => answer.ok, () => false);
 
+  const isFree = (wanted: number) => new Promise<boolean>((done) => {
+    const probe = createServer().once('error', () => done(false));
+    probe.listen(wanted, '127.0.0.1', () => probe.close(() => done(true)));
+  });
+  /**
+   * One that is free, and the next one too. Asking the system for any port is not enough: Windows hands them out in order,
+   * so another test that runs at the same moment could get the next one. No system hands out these low ones by itself.
+   */
+  async function freePort() {
+    for (;;) {
+      const wanted = 20_000 + Math.floor(Math.random() * 10_000);
+      if ((await isFree(wanted)) && (await isFree(wanted + 1))) return wanted;
+    }
+  }
+
   beforeEach(async () => {
     place = mkdtempSync(join(tmpdir(), 'trophy-cat-app-'));
     mkdirSync(join(place, 'dist'));
     writeFileSync(join(place, 'dist', 'index.html'), '<head></head>');
-    const probe = createServer();
-    port = await new Promise((done) => probe.listen(0, '127.0.0.1', () => done((probe.address() as { port: number }).port)));
-    await new Promise((done) => probe.close(done));
+    port = await freePort();
   });
   afterEach(async () => {
     await booth?.close();
