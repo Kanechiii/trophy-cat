@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress, type PlaceId } from '../art/places';
-import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../art/signs';
+import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, TIME_SIGN, signFor } from '../art/signs';
 import { RESULT_BUTTONS } from '../art/leaderboard';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
@@ -8,7 +8,7 @@ import { awardFor } from '../game/award';
 import { clockText, recordOf } from '../game/records';
 import { record } from '../records';
 import { clockFace } from '../game/clockface';
-import { LAST_SECONDS, clockSize } from '../game/countdown';
+import { LAST_SECONDS, TIME_UP_SECONDS, clockSize } from '../game/countdown';
 import { controls } from '../game/controls';
 import { FINALE_FORCE, forceOf, type Force } from '../game/cutin';
 import { fallCue } from '../game/cue';
@@ -73,12 +73,15 @@ function sheetWith(clip: string): CatSheet {
   return clip.endsWith('_left') ? 'cat_left' : 'cat_right';
 }
 
+/** How fast the lights come back on when time is up, in shares of full light a second. */
+const LIGHTS_ON = 3;
+
 type Panel = Phaser.GameObjects.NineSlice;
 type Letters = Phaser.GameObjects.BitmapText;
 
 /** Nap, round and result. The rules live in `Round`; this only passes in time and clicks and draws the answer. */
 export class PlayScene extends Phaser.Scene {
-  private mode: 'nap' | 'demo' | 'round' | 'result' | 'name' = 'nap';
+  private mode: 'nap' | 'demo' | 'round' | 'over' | 'result' | 'name' = 'nap';
   private modeTime = 0;
   /** The landing page is in front. The cat naps on, and no click gets through. */
   covered = true;
@@ -236,7 +239,8 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
       if (this.mode === 'round') this.draw(seconds);
-    } else if (this.mode === 'demo') this.playDemo(seconds);
+    } else if (this.mode === 'over') this.runOut(seconds);
+    else if (this.mode === 'demo') this.playDemo(seconds);
     else if (this.mode === 'nap') {
       if (this.modeTime >= this.waiting!.seconds && !document.getElementById('staff')) this.demo();
       else {
@@ -266,7 +270,8 @@ export class PlayScene extends Phaser.Scene {
 
   private press(x: number, y: number) {
     // Nobody can see the shelf behind the manga page, so a click on it costs nothing.
-    if (this.covered || this.cutIn.up) return;
+    // When time is up, a click meant for the last trophy does nothing either.
+    if (this.covered || this.cutIn.up || this.mode === 'over') return;
     if (this.mode === 'nap' || this.mode === 'demo') this.begin();
     else if (this.mode === 'round') {
       if (controls.now === 'mouse') this.hit(this.round.click(x, y));
@@ -290,7 +295,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.modeTime < this.nextHint) return;
     this.nextHint = this.modeTime + HINT_SECONDS;
     gameSound.no();
-    this.float(WIDTH / 2, HINT_Y, hint, true);
+    this.float(WIDTH / 2, HINT_Y, hint);
   }
 
   private pressResult(button: number) {
@@ -312,7 +317,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** What the keys do here. */
   get where(): Where {
-    return this.mode === 'nap' || this.mode === 'demo' ? 'waiting' : this.mode;
+    return this.mode === 'nap' || this.mode === 'demo' ? 'waiting' : this.mode === 'over' ? 'round' : this.mode;
   }
 
   /** Arrow keys, Space and Enter, and everything typed into a name. */
@@ -321,6 +326,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private act(action: KeyAction) {
+    if (this.mode === 'over') return;
     if (this.mode === 'nap' || this.mode === 'demo') return action === 'press' ? this.begin() : undefined;
     if (this.mode === 'name') return this.namePage!.key(action);
     if (this.mode === 'round') {
@@ -498,10 +504,11 @@ export class PlayScene extends Phaser.Scene {
     this.score.reset();
   }
 
-  private finish() {
-    this.mode = 'result';
+  /** The clock rings and everything stops where it is, also in the air. The round is saved now, so nothing after this can lose it. */
+  private timeUp() {
+    this.mode = 'over';
     this.modeTime = 0;
-    gameSound.finish();
+    gameSound.timeUp();
     const { state } = this.round;
     for (const t of state.trophies) {
       this.shelf.record(this.entries[t.id]!, t.saves, t.drops);
@@ -512,6 +519,27 @@ export class PlayScene extends Phaser.Scene {
     };
     this.shelf.add(player);
     record({ kind: 'round', round: recordOf(state, player, { started: this.began, ended: new Date(), controls: controls.now, place: this.place }) });
+    this.player = player;
+    this.combo.end();
+    this.warnings.forEach(({ box }) => box.setVisible(false));
+    this.announce(TIME_SIGN, null);
+    // In front of a trophy that stopped right there.
+    this.prompt!.setDepth(DEPTH.result);
+  }
+
+  /** The points finish counting and the lights come back on. Then the result opens. */
+  private runOut(seconds: number) {
+    if (this.modeTime >= TIME_UP_SECONDS) return this.finish();
+    this.score.update(seconds, this.round.state.score, MOODS[this.round.state.mood]!.points);
+    this.combo.update(seconds);
+    this.drawClock(seconds);
+    this.setDarkness(Math.max(0, this.darkness - seconds * LIGHTS_ON));
+  }
+
+  private finish() {
+    this.mode = 'result';
+    this.modeTime = 0;
+    gameSound.finish();
     this.tidy();
     this.clearPrompt();
     this.setDarkness(0.6);
@@ -520,7 +548,6 @@ export class PlayScene extends Phaser.Scene {
     this.cat.anims.timeScale = 1;
     this.cat.play('cat_moods/purr');
 
-    this.player = player;
     this.named = false;
     this.readyAt = RESULT_LOCK;
     this.leaveAt = RESULT_SECONDS;
@@ -599,7 +626,8 @@ export class PlayScene extends Phaser.Scene {
   private drawClock(seconds: number) {
     const { clock, left } = this.round.state;
     const ticking = clock.phase === 'ticking';
-    const last = ticking && left <= LAST_SECONDS && this.mode === 'round';
+    const timed = this.mode === 'round' || this.mode === 'over';
+    const last = ticking && left <= LAST_SECONDS && timed;
     this.clockJump = Math.max(0, this.clockJump - seconds / CLOCK_JUMP_SECONDS);
     const size = last ? clockSize(left) : 1 + 0.45 * this.clockJump ** 2;
     this.clockWorth.setVisible(clock.phase === 'falling').setPosition(clock.x, Math.round(clock.y) - 36);
@@ -611,7 +639,7 @@ export class PlayScene extends Phaser.Scene {
     // The dot on the rim goes round once a second.
     else this.clock.stop().setFrame(ticking ? `tick_${Math.floor((Math.ceil(left) - left) * 12) % 12}` : tumbleFrame(clock.time * 2));
 
-    const face = ticking && this.mode === 'round' ? clockFace(left) : [];
+    const face = ticking && timed ? clockFace(left) : [];
     this.digits.forEach((digit, i) => {
       const mark = face[i];
       digit.setVisible(!!mark);
@@ -725,8 +753,8 @@ export class PlayScene extends Phaser.Scene {
       } else if (e.kind === 'golden') {
         const { x, y } = state.trophies[e.id]!;
         this.effect('catch_ring', x, y);
-        this.float(x, y - 66, 'GOLDEN TROPHY!', true);
-      } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!', true);
+        this.float(x, y - 66, 'GOLDEN TROPHY!');
+      } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!');
       else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
         this.effect('catch_ring', e.x, e.y);
@@ -735,15 +763,15 @@ export class PlayScene extends Phaser.Scene {
         if (this.mode === 'round') this.combo.show(state.streak);
         if (e.gold) {
           for (const [dx, dy] of [[-24, -10], [24, -10], [0, -28], [-14, 16], [14, 16]] as const) this.effect('sparkle', e.x + dx, e.y + dy);
-          this.float(e.x, e.y - 54, 'PURE GOLD!', true);
-        } else if (e.close) this.float(e.x, e.y - 42, 'SO CLOSE!');
+          this.float(e.x, e.y - 54, 'PURE GOLD!');
+        } else if (e.close) this.float(e.x, e.y - 52, 'SO CLOSE!', 'dark');
       } else if (e.kind === 'drop') {
         this.combo.end();
         this.effect('impact', state.trophies[e.id]!.x, FLOOR_Y + 14);
       } else if (e.kind === 'false') {
         this.combo.end();
         this.effect('huff', state.cat.x, SHELF_Y - 96, 0.8);
-        this.float(state.trophies[e.id]!.x, TROPHY_Y - 46, 'TOO EARLY!');
+        this.float(state.trophies[e.id]!.x, TROPHY_Y - 60, 'TOO EARLY!', 'dark');
         if (e.cost) this.floatPoints(state.trophies[e.id]!.x, TROPHY_Y - 38, -e.cost);
       } else if (e.kind === 'bonus') {
         this.effect('hearts', e.x, e.y);
@@ -751,20 +779,20 @@ export class PlayScene extends Phaser.Scene {
       } else if (e.kind === 'time') {
         this.effect('catch_ring', e.x, e.y);
         this.clockJump = 1;
-        this.float(e.x, e.y - 24, `+${e.seconds} SECONDS!`, true);
+        this.float(e.x, e.y - 24, `+${e.seconds} SECONDS!`);
       } else if (e.kind === 'decoyHit') {
-        this.float(e.x, e.y - 34, this.distractions.hit(e.what, e.x, e.y));
+        this.float(e.x, e.y - 42, this.distractions.hit(e.what, e.x, e.y), 'dark');
         this.floatPoints(e.x, e.y - 20, -e.cost);
       } else if (e.kind === 'decoyLanded') {
         this.distractions.landed(e.what, e.x);
-      } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK', true);
+      } else if (e.kind === 'clockLanded') this.float(CLOCK_AT.x, CLOCK_AT.y + 10, 'THERE GOES YOUR CLOCK');
       else if (e.kind === 'mood' && this.mode === 'round') {
         this.interrupt(signFor(e.mood), forceOf(e.mood), e.mood === BOSS_MOOD ? () => this.quake() : null);
         this.room.toughen(e.mood);
       } else if (e.kind === 'finale' && this.mode === 'round') {
         this.interrupt(FINALE_SIGN, FINALE_FORCE, () => this.quake(AFTERSHOCK));
         this.room.toughen(state.mood, true);
-      } else if (e.kind === 'end') return this.finish();
+      } else if (e.kind === 'end') return this.timeUp();
     }
   }
 
@@ -786,8 +814,11 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: label, y: y + way, duration: 900, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 
-  private float(x: number, y: number, text: string, bubble = false) {
-    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, 56, WIDTH - 56)), y, bubble ? [this.panel(0, 0, text.length * 8 + 16, 22), this.letters(0, 0, text, 'ink')] : [this.letters(0, 0, text, 'white')]).setDepth(DEPTH.effects + 1);
+  /** News is on white. What the player just did, well or badly, is on a dark strip. Bare letters got lost in front of the cat. */
+  private float(x: number, y: number, text: string, colour: 'white' | 'dark' = 'white') {
+    const width = text.length * 8 + 16;
+    const edge = Math.max(56, width / 2);
+    const label = this.add.container(Math.round(Phaser.Math.Clamp(x, edge, WIDTH - edge)), y, [this.panel(0, 0, width, 22, colour), this.letters(0, 0, text, colour === 'dark' ? 'white' : 'ink')]).setDepth(DEPTH.effects + 1);
     this.tweens.add({ targets: label, y: y - 18, duration: 800, ease: 'Cubic.easeOut', onComplete: () => label.destroy() });
   }
 

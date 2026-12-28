@@ -67,8 +67,10 @@ async function wholeRound() {
     const { state } = window.checked.scene.getScene('play').round;
     return { saved: state.saved, score: state.score, times: window.waits.sort((a, b) => a - b) };
   });
+  await page.screenshot({ path: `${PICTURES}/3-time.png` });
+  await until(page, 'result', 10);
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: `${PICTURES}/3-result.png` });
+  await page.screenshot({ path: `${PICTURES}/4-result.png` });
   expect((await mode(page)) === 'result', `a round ran to its result after ${Math.round((Date.now() - began) / 1000)} seconds, with ${saved} saved and ${score} points`);
   expect(moods.size >= 4, `the cat went through ${moods.size} of its 5 moods`);
   const at = (share) => Math.round(times[Math.floor((times.length - 1) * share)]);

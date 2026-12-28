@@ -41,6 +41,7 @@ An 8-bit tune of 16 bars that repeats. It has ten levels: one where each mood st
 - The combo has a short run of notes when it changes colour, three keys higher each time, and a small slide down when it ends.
 - A leap whooshes and lands on four paws. A clock that is caught winds up once for every second won, then rings.
 - The golden trophy glitters when it appears and gets a fanfare when it is saved.
+- When time is up, the clock rings three times and the last tune follows. The music stops there, and the quiet tune comes back with the result.
 - The result ticks while the points count, then the ribbon, the trophies going into the booth goal, the card turning over, the lines of the skill report and the stamp of the title are heard as they are seen. First place gets a fanfare. The times are in `result.ts`, which the picture uses as well.
 - Pages open and close with two notes. Letters of a nickname click like keys, and a name that is refused, or a press with the wrong controls, gives a low double note. The two choices of controls sound like keys and like a mouse.
 - The manga page of a new mood is heard as it is seen: a blade, a deep hit with a power chord as the word lands, and a second blade that cuts the page in two. The chord climbs with every mood. The times are in `src/game/cutin.ts`, which the picture uses as well.

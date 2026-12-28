@@ -376,6 +376,9 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
         if keys and size == 1:                                           # left and right choose the trophy
             key(cv, "left", 30, 40, 2 <= i < 8), key(cv, "right", w - 45, 40, 14 <= i < 20)
         line, colour = "ONLY WHEN ONE FALLS", None
+    elif name == "sign_time":
+        signs.comic(cv, signs.word(x, y + 4, "TIME!", 24, 17, 10.4, 3.4, .1) * size, "red", "red_dk", size)
+        line, colour = "PAWS OFF!", None
     else:
         signs.comic(cv, signs.word(x + 2, y + 17, "SAVE THE TROPHIES!", 14, 7.6, 6.2, 2.1, .02) * size, "blue", "navy", size)
         line, colour = "DON'T TRUST THE CAT", "PRESS SPACE TO PLAY" if keys else "CLICK TO START" if name == "sign_start" else "CLICK TO PLAY"
@@ -666,7 +669,7 @@ def sheets():
         yield f"menu_{name}", *size, 5, menu_clips(name), [] if name in LINKS else ["over"]
     for name in ("page_credits", "page_help"):
         yield name, *PAGE, 3, page_clips(name), []
-    for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys"):
+    for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys", "sign_time"):
         yield name, *SIGN, 6, message_clips(name), ["hold"]
 
 

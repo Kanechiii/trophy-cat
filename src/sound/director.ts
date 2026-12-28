@@ -118,7 +118,7 @@ export class Director {
         // Its own sound for a click, sharper than when it only lands.
         case 'decoyHit': return [...DECOY_SOUND[e.what].hit.map((sound): Cue => ({ sound, pan: panAt(e.x) })), { sound: REPLY[e.what] ?? 'huff', delay: 0.05, pan: panAt(state.cat.x) }, ...lost(e.cost, state), ...afterwards(e.what, e.y, panAt(e.x))];
         case 'decoyLanded': return [{ sound: DECOY_SOUND[e.what].lands, volume: 0.55, rate: 0.85, pan: panAt(e.x) }, ...afterwards(e.what, FLOOR_Y, panAt(e.x)).map((cue) => ({ ...cue, volume: (cue.volume ?? 1) * 0.7 }))];
-        case 'end': return [{ sound: 'finish' }, { sound: 'ding' }];
+        case 'end': return [...[0, 0.13, 0.26].map((delay): Cue => ({ sound: 'ding', delay })), { sound: 'finish', delay: 0.3 }];
         default: return [];
       }
     });
