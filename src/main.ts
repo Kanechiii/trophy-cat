@@ -8,6 +8,7 @@ import { RoomScene } from './scenes/RoomScene';
 import { LandingScene } from './scenes/LandingScene';
 import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
+import { drawPanelsWithoutWebGL } from './scenes/panels';
 import { setView } from './scenes/view';
 import { gameSound, speaker, startSound } from './sound';
 import { startRecords } from './records';
@@ -18,6 +19,7 @@ const first = fit();
 /** The second screen, for the people in the queue. It has no round, no keys and no sound. */
 const crowd = isCrowdScreen(window.location.search);
 
+drawPanelsWithoutWebGL();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
