@@ -161,7 +161,8 @@ describe('the database', () => {
     expect(db.all('SELECT count(*) AS rounds FROM rounds')).toEqual([{ rounds: 30 }]);
     db.close();
     rmSync(place, { recursive: true });
-  });
+    // Over 60 real writes to the disk. GitHub's Windows computers have needed from 1 to 5 seconds for them.
+  }, 30_000);
 
   it('still clears the leaderboard while another program is reading', () => {
     const place = mkdtempSync(join(tmpdir(), 'trophy-cat-read-'));
