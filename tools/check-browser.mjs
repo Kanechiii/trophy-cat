@@ -15,8 +15,9 @@ mkdirSync(PICTURES, { recursive: true });
 /** Runs in the page before the game. It takes hold of the game while Phaser makes it, and listens to the sound on its way to the loudspeakers. */
 function probe() {
   window.faults = [];
-  window.addEventListener('error', (event) => window.faults.push(event.message || `no answer for ${event.target?.src}`), true);
-  window.addEventListener('unhandledrejection', (event) => window.faults.push(String(event.reason)));
+  const fault = (what) => window.faults.push(`${Math.round(performance.now() / 1000)} s: ${what}`);
+  window.addEventListener('error', (event) => fault(event.message || `no answer for ${event.target?.src}`), true);
+  window.addEventListener('unhandledrejection', ({ reason }) => fault(`${reason} ${reason?.stack ?? ''}`));
   Object.defineProperty(Object.prototype, 'isBooted', {
     configurable: true,
     set(value) {
@@ -125,7 +126,10 @@ async function loudest(seconds) {
 /** Anything quieter than this is silence. The quiet music of the waiting screen is far above it. */
 const SILENT = -70;
 const HEARD = -45;
+/** GitHub's Windows computers have no sound device. Chrome and Edge pretend to have one, but Firefox then plays nothing on any page. */
+let deaf = false;
 const hears = async (what, seconds = 4) => {
+  if (deaf) return;
   const level = await loudest(seconds);
   expect(level > HEARD && level <= 0, `${what}: ${level} dB`);
 };
@@ -157,11 +161,20 @@ async function check() {
   await browser.open(server.address);
   if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) return;
   const drawnBy = await run(() => (window.checked.renderer.gl ? 'WebGL' : 'the simple renderer'));
-  expect((name === 'simple') === (drawnBy !== 'WebGL'), `it is drawn by ${drawnBy}`);
+  // GitHub's Macs with an Intel chip have no WebGL in any browser.
+  const offered = await run(() => !!document.createElement('canvas').getContext('webgl'));
+  expect((drawnBy === 'WebGL') === offered && !(name === 'simple' && offered), `it is drawn by ${drawnBy}, and the browser has ${offered ? '' : 'no '}WebGL`);
   const before = await size();
   expect(before.covered && !before.full, `it fills its window of ${before.width} x ${before.height}`);
   await click({ x: 240, y: 153 });
   await soon('Play opens the waiting screen', () => window.checked.scene.getScene('landing').state === 'gone');
+  if (name === 'firefox' && process.platform === 'win32') {
+    // A sound context that has nothing to do with the game. Without a sound device it never starts.
+    await run(() => void (window.plain = new AudioContext()));
+    for (let i = 0; i < 50 && !(await run(() => window.plain.state === 'running')); i++) await wait(100);
+    deaf = await run(() => window.plain.state !== 'running');
+    if (deaf) console.log('note  Firefox can play no sound at all on this computer, so only the rest is checked');
+  }
   await hears('its quiet music plays');
 
   await key('m');
@@ -199,6 +212,7 @@ async function check() {
   // What a browser does when headphones are pulled out or the sound device goes away.
   await run(() => void window.ear.context.close());
   await wait(300);
+  for (const at of ['before', 'after']) { console.log('note', at, await run(() => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 9, 9); const s = document.querySelector('img.cursor')?.src; return [c.toDataURL().length, s?.length, JSON.stringify(window.checked.registry.get('view')), window.faults.join(' | ')].join(' ; '); })); await wait(500); }
   await click({ x: 240, y: 101 });
   await soon('Resume goes on', () => !window.checked.scene.isPaused('play'));
   await hears('the sound comes back after its device was gone');
@@ -216,7 +230,7 @@ async function check() {
     expect(level > HEARD, `the sound reached the sound card: ${level} dB`);
   }
   const faults = await run(() => window.faults);
-  expect(!faults.length, `nothing failed on the way ${faults.slice(0, 5).join(', ')}`);
+  expect(!faults.length, `nothing failed on the way ${faults.slice(0, 5).join('\n      ')}`);
 }
 
 try {
