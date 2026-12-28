@@ -9,7 +9,7 @@ import cat, distractions, extras, places, signs, trophy
 from click_check import CATCH_RADIUS, EARLY, NEAR_MISS, TRAIL
 from cat import Pose
 from pixelkit import C, RGBA
-import arena, aura, board, bold, front, landing, ruins, stages
+import arena, aura, board, bold, front, landing, ruins, stages, takehome
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "assets" / "sprites"
 FPS = 20
@@ -379,6 +379,8 @@ def job(which):
         bad += sheet("digits", {c: extras.digits(c) for c in ("ink", "red")}, 9, 13, 10, [4.5, 6.5], {"loops": []})
         bad += sheet("digits_small", {"ink": extras.small_digits("ink")}, 7, 11, 11, [3.5, 5.5], {"loops": []})
         return bad
+    if which == "takehome":
+        return [b for name, w, h, cols, clips, loops in takehome.sheets() for b in sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops, "to_edge": True, "fps": 12 if loops else FPS})]
     if which in signs.SIGNS:
         return sheet(which, signs.clips(which), signs.W, signs.H, 4, [signs.W // 2, signs.H // 2], {"loops": ["hold"], "to_edge": True})
     if which == "landing":
@@ -458,7 +460,7 @@ CLICK = {"catch_circle_radius": CATCH_RADIUS, "catch_trail_seconds": TRAIL, "ear
 KINDS = {"trophy_silver_cup": "cup", "trophy_star": "star", "trophy_yarn": "yarn", "trophy_fish": "fish", "trophy_gold_cup": "gold_cup",
          "trophy_winged_paw": "winged_paw", "trophy_statue": "statue", "trophy_cat_tree": "cat_tree", "trophy_grand_cup": "grand_cup"}
 CATS = ["cat_moods", "cat_right", "cat_tricks", "cat_left"]
-JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "final", *front.SHEETS, "marks", "landing", *signs.SIGNS]
+JOBS = CATS + [f"{name}_boss" for name in CATS] + [k + t for k in KINDS for t in [""] + [f"_{w}{n}" for w in ("worn", "gauze") for n in (1, 2, 3, 4)]] + ["objects", "room", "places", "final", *front.SHEETS, "marks", "landing", "takehome", *signs.SIGNS]
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:

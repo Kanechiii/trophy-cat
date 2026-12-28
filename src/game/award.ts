@@ -10,6 +10,12 @@ export function typicalReaction(reactions: readonly number[]): number | null {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
+/** The same in whole thousandths of a second. */
+export function typicalMs(reactions: readonly number[]): number | null {
+  const seconds = typicalReaction(reactions);
+  return seconds === null ? null : Math.round(seconds * 1000);
+}
+
 /** Everyone wins something, and every award is kind. */
 export function awardFor(r: Result): string {
   const reaction = typicalReaction(r.reactions);

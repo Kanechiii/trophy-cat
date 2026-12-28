@@ -16,7 +16,8 @@ The landing page comes first: a sky with the title, Play, Settings, Credits and 
 2. The first push is slow and obvious, so it teaches the rule.
 3. The round lasts 2 minutes, and catching the falling clock adds time: up to 30 seconds, so never more than 2:30. With the start and the result it stays under three minutes. Every player meets all five moods, and the last 20 seconds are a finale.
 4. Results: the trophy with a silly award, points, trophies saved, the best combo and the typical reaction time, beside today's best six. A gold ribbon over the list says how many points were missing to the next place, or that the player is first. Samples are not on this list. After five seconds* the card turns over and shows the skill report: the fastest and the typical reaction, the accuracy, the bluffs spotted, and a skill title such as Ice Cold Paws. There are nine titles, all of them kind. Below both cards, the trophies of this player go into the booth goal, a bar of 1,000* that everybody fills together. When it is full, confetti falls and the next thousand starts. Accuracy is the share of clicks, or presses of the save key, that caught a trophy or the clock.
-5. After 14 seconds*, or a click, the cat goes back to sleep for the next player.
+5. **Take it home** turns today's best over and shows a QR code for 45 seconds*. A phone that scans it opens the player's card on the game's website, where it can be kept as a picture. Nobody has to: it is one of three buttons.
+6. After 16 seconds*, or a click, the cat goes back to sleep for the next player. While the code shows, only a button does that.
 
 While the cat naps, today's five best players stay up for 8 seconds*. Then the cat wakes up, jumps off the desk to the glass of the screen and plays there for about 11 seconds*: it follows the mouse pointer with its eyes, taps on the glass, slaps at the pointer and presses its nose flat. With a mouse that lies still, it looks around by itself. The booth goal comes next, then a second visit, and then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 7,000, 14,000, 22,000 and 33,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time. If the cat is at the glass then, it turns round and is back on the desk in 0.4 seconds, before it does anything in the round.
 
@@ -88,10 +89,16 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - Damage stays on a trophy all day, for every player who plays after it.
 - A second window, opened from Settings, shows the crowd today's eight best, the last player with their trophy, and the cat. A score below zero is not shown there, only how many trophies that player saved. It reads what the game saves, so it needs no Wi-Fi, and it never plays a round or a sound. The place changes every 90 seconds*. The arena is left out, because the list would cover the Cloud9 logo there.
 
+## The card for the phone
+
+The whole card is inside the link: trophy, award, points, place, the three numbers, the skill title and the name. The game makes the QR code itself, without a network, so it works at a booth without Wi-Fi. Only the phone needs internet. Everything about the player stands behind the `#` of the link, and a browser never sends that part to a website, so nothing about a player is sent or stored online.
+
+`src/game/takehome.ts` writes and reads the link. Its lists of trophies, awards and titles may only grow at the end, or cards that people took home would change. It accepts only names that the game itself makes or takes, so nobody can write a message on a card by hand. The page for phones is `card/index.html` with `src/card`, about 50 KB of code without the game engine.
+
 ## Look
 
 The game is 480 x 270 pixels at the largest whole-number zoom that fits. The room carries on to every edge of the window, so there are no empty bars. There are six places: the first room, an aquarium, a sunset rooftop, a space ship, a snow train and an esports arena with two teams of five and a crowd. The place for the next game is picked at random when the waiting screen opens, never the same one more than twice in a row. It stays through the demo, the click, the round, Restart and the result. The game uses 26 colours led by C9 Blue `#00AEEF`, white and black. The cat is white and black with a plain blue collar.
 
 ## Not included
 
-Logins, online play, a camera, microphones, phones, real players' likenesses, betting or chance-based prizes.
+Logins, online play, a camera, microphones, real players' likenesses, betting or chance-based prizes.

@@ -82,6 +82,7 @@ npm run dev
 | `npm run sounds` | Opens a page that plays every sound one at a time |
 | `npm run build:offline` | Makes one HTML file that plays without a server or internet |
 | `npm test` | Runs all tests |
+| `npm run check:card` | Reads the QR code from the screen and opens the card on pretend phones, after `npm run build:offline` |
 | `npm run check:page` | Plays a whole round in Chrome on the finished build, after `npm run build` |
 
 ## HOW TO PLAY
@@ -108,6 +109,8 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | **The finale.** Twenty seconds in which everything falls | **The result.** A trophy, an award and today's best |
 | ![The skill report with reaction times, accuracy and bluffs spotted](docs/media/skill-report.png) | ![The second screen with today's eight best](docs/media/second-screen.png) |
 | **The skill report.** Reaction, accuracy and bluffs spotted | **The second screen.** A live leaderboard for the queue |
+| ![The result with a QR code in place of today's best](docs/media/take-home.png) | ![The same card with its trophy on the page for phones](docs/media/trophy-card.png) |
+| **Take it home.** The booth needs no Wi-Fi to make the code | **The trophy card.** On the player's phone, to keep or to share |
 
 ## THE CAT GETS TOUGHER
 
@@ -218,6 +221,7 @@ The game picks one of the six places at random for each round, so the queue sees
 | <img src="docs/media/assets/cursor.png" width="328" alt="A white arrow inside a golden ring"><br>**Pointer and click ring** | Shows where the mouse is and that a click was seen. The demo uses it too |
 | <img src="docs/media/assets/controls.png" width="328" alt="Two small pictures: a mouse, and arrow keys with the space bar"><br>**Controls** | Let the player choose between the mouse and the arrow keys |
 | <img src="docs/media/assets/card.png" width="328" alt="An empty white card with a golden medal"><br>**Trophy card** | Stands beside a trophy on the waiting screen, with the rank, name, points and saves of its player |
+| <img src="docs/media/assets/take-home.png" width="328" alt="Three steps on a phone: it scans a code, the card slides up, and the card is there"><br>**Take it home** | Shows how to get the trophy card onto a phone, beside a QR code that the game draws for each player |
 | <img src="docs/media/assets/medals.png" width="328" alt="A gold, a silver and a bronze medal"><br>**Medals** | Mark the first three places on every leaderboard |
 | <img src="docs/media/assets/paws.png" width="328" alt="Four blue paws and one pale paw"><br>**Paws** | Rate a round from one to five |
 | <img src="docs/media/assets/goal.png" width="328" alt="A white bar with a small trophy and the word Goal"><br>**Booth goal** | Fills up as all visitors together save 1,000 trophies |
@@ -229,7 +233,8 @@ The arena also shows the Cloud9 logo, as the official file and unchanged. All mu
 - **Something to watch.** The cat plays a demo when nobody is there, and the second screen keeps the queue entertained.
 - **Trouble-free for staff.** The game recovers from a crash, lost graphics or missing sound by itself.
 - **Kind to shy visitors.** No sign-in, no talking and no forced name. Every award and skill title is friendly.
-- **Private.** Names and scores stay on the booth computer, and staff can clear them at any time.
+- **A trophy to take home.** A QR code opens the player's card on their phone. No app, no sign-up, and the booth stays offline.
+- **Private.** Names and scores stay on the booth computer, and staff can clear them at any time. A card taken home is only in the link on that phone, and no website is told what is on it.
 - **A reason to come back.** All visitors work towards 1,000 saved trophies together, and the shelf remembers every drop all day.
 
 Staff keys, the second screen and troubleshooting are explained in `docs/booth.md`.
@@ -276,9 +281,10 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 799 automatic tests cover the rules, the booth program and the database.
+- 814 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - Before the web page changes, Chrome plays a whole round on the new files, also with a bad connection. Afterwards it plays the round again on the live page.
+- On all three systems the QR code is read from the screen while the network is off. The card then opens in Chrome as an Android phone and in WebKit, the engine of Safari, as an iPhone. These are pretend phones, not real ones.
 - On Windows the setup file is also updated and removed, and a saved round has to survive that. The Mac app is checked on an Apple chip and on an Intel chip.
 - The Mac and Linux apps are also checked in Safari and Firefox, for computers without Chrome or Edge.
 - A full round was played with the network cut off, and it was saved in the database.
@@ -292,6 +298,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 | `src/scenes` | What appears on the screen |
 | `src/sound` | Music, effects and volumes |
 | `src/art` | Loads and places the sprites |
+| `src/card`, `card` | The page that shows a trophy card on a phone |
 | `public/assets/sprites` | The sprite sheets |
 | `art` | How the art is made, and the scripts that draw it |
 | `booth` | The app, the booth program and the database |
@@ -309,6 +316,8 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 | Node.js, inside the apps | nodejs.org | MIT, with the licences of its parts in the app |
 | NSIS, which makes the Windows setup file | nsis.sourceforge.io | zlib/libpng |
 | obscenity, the word filter for nicknames | `obscenity` on npm | MIT |
+| uqr, which makes the QR codes | `uqr` on npm | MIT |
+| jsQR, which reads them in the tests and is not part of the game | `jsqr` on npm | Apache 2.0 |
 | Playwright, which tests the web page and is not part of the game | `playwright-core` on npm | Apache 2.0 |
 | Cloud9 logo | Cloud9's own unchanged file, see `third-party/cloud9` | Cloud9's trademark, not covered by MIT |
 | GitHub mark | GitHub's own unchanged file, see `third-party/github` | GitHub's trademark, not covered by MIT |
@@ -316,6 +325,6 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 ## DISCLAIMER
 
 - This is an unofficial hackathon entry. It is not owned or endorsed by Cloud9 or JetBrains.
-- Names of products and companies belong to their owners. Every trophy, team, place and award in the game is made up.
+- Names of products and companies belong to their owners. QR Code is a registered trademark of DENSO WAVE. Every trophy, team, place and award in the game is made up.
 - The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
 - The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.

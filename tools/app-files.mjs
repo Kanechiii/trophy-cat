@@ -57,6 +57,7 @@ export function addLicences(folder) {
     ['LICENSE', 'Trophy Cat.txt'],
     ['node_modules/phaser/LICENSE.md', 'Phaser.txt'],
     ['node_modules/obscenity/LICENSE.md', 'obscenity.txt'],
+    ['node_modules/uqr/LICENSE', 'uqr.txt'],
     ['third-party/cloud9/README.md', 'Cloud9 logo.txt'],
     ['third-party/github/README.md', 'GitHub mark.txt'],
   ]) cpSync(from, `${folder}/${to}`);

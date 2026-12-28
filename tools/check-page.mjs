@@ -1,32 +1,17 @@
 // Plays the finished web page in a real browser, the way a visitor would. Run it with: npm run check:page
 // It checks the files in dist from a folder like the one on GitHub Pages, or a page that is online: npm run check:page -- https://...
 // It uses Chrome from this computer. CHROME=/path/to/chrome names another one.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname } from 'node:path';
-import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import { click, expect, finish, holdGame, launch, mode, ready, servePage, until } from './browser.mjs';
 
-const FOLDER = '/trophy-cat/';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const PICTURES = 'release/page-check';
 const online = process.argv[2];
 
-const server = createServer((request, response) => {
-  const { pathname } = new URL(request.url, 'http://page');
-  const file = `dist/${pathname.slice(FOLDER.length) || 'index.html'}`;
-  if (!pathname.startsWith(FOLDER) || pathname.includes('..') || !existsSync(file)) return void response.writeHead(404).end();
-  response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(readFileSync(file));
-});
-if (!online) await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
-const address = online ?? `http://127.0.0.1:${server.address().port}${FOLDER}`;
+const server = online ? null : await servePage();
+const address = online ?? server.address;
 mkdirSync(PICTURES, { recursive: true });
 
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
-const wrong = [];
-const expect = (fine, what) => {
-  console.log(`${fine ? 'ok   ' : 'WRONG'} ${what}`);
-  if (!fine) wrong.push(what);
-};
+const browser = await launch();
 
 /** A new visitor. Nothing in the page is changed: this only takes hold of the game while Phaser makes it. */
 async function visit(size = { width: 1280, height: 720 }) {
@@ -36,29 +21,11 @@ async function visit(size = { width: 1280, height: 720 }) {
   page.on('pageerror', (error) => faults.push(error.message));
   page.on('response', (response) => response.status() >= 400 && faults.push(`${response.status()} ${response.url()}`));
   page.on('requestfailed', (request) => faults.push(`no answer for ${request.url()}`));
-  await page.addInitScript(() => {
-    Object.defineProperty(Object.prototype, 'isBooted', {
-      configurable: true,
-      set(value) {
-        delete Object.prototype.isBooted;
-        this.isBooted = value;
-        window.checked = this;
-      },
-    });
-  });
+  await holdGame(page);
   return { context, page, faults };
 }
 
 const problem = (page) => page.evaluate(() => document.getElementById('problem')?.textContent ?? '');
-const mode = (page) => page.evaluate(() => window.checked.scene.getScene('play').mode);
-const ready = (page, seconds = 60) => page.waitForFunction(() => window.checked?.scene.getScene('landing')?.ready, null, { timeout: seconds * 1000 });
-const until = (page, wanted, seconds) => page.waitForFunction((name) => window.checked.scene.getScene('play').mode === name, wanted, { timeout: seconds * 1000 });
-
-/** Clicks with the real mouse at a place given in the game's own pixels. */
-async function click(page, { x, y }) {
-  const { left, top, zoom } = await page.evaluate(() => window.checked.registry.get('view'));
-  await page.mouse.click((x - left) * zoom, (y - top) * zoom, { delay: 30 });
-}
 
 async function wholeRound() {
   const { context, page, faults } = await visit();
@@ -166,9 +133,6 @@ try {
   await run(wholeRound);
 } finally {
   await browser.close();
-  server.close();
+  server?.close();
 }
-if (wrong.length) {
-  console.error(`${wrong.length} of the checks failed.`);
-  process.exitCode = 1;
-}
+finish();
