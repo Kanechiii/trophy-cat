@@ -66,14 +66,12 @@ jobs:
           name: setup
       - run: sudo apt-get update && sudo apt-get install -y ./Trophy-Cat-Linux.deb xvfb imagemagick dbus-x11
       - run: PICTURE=linux-window.png xvfb-run -a tools/check-app.sh window "$DATA" trophy-cat
-      # The folder for other systems, on a computer that has only Firefox. An update must keep the scores.
+      # The folder for other systems, in Firefox as the usual browser. An update must keep the scores.
       - run: |
-          which firefox xdg-open xdg-settings || true; ls -l /usr/bin/firefox /usr/bin/x-www-browser /usr/share/applications | head -40 || true; xdg-settings get default-web-browser || true
-          (BROWSER=firefox xvfb-run -a timeout 15 bash -x /usr/bin/xdg-open http://example.com 2>&1 | tail -60) || true
-          (xvfb-run -a timeout 12 firefox --new-window http://example.com 2>&1 | tail -20) || true
           tar -xzf Trophy-Cat-Linux.tar.gz
           sudo apt-get remove -y trophy-cat
-          PICTURE=linux-tab.png TROPHY_CAT_BROWSER=default BROWSER=firefox xvfb-run -a tools/check-app.sh tab "$DATA" trophy-cat/trophy-cat
+          xdg-mime default firefox.desktop x-scheme-handler/http
+          PICTURE=linux-tab.png TROPHY_CAT_BROWSER=default xvfb-run -a tools/check-app.sh tab "$DATA" trophy-cat/trophy-cat
           test "$(trophy-cat/node -p "new (require('node:sqlite').DatabaseSync)(process.argv[1]).prepare('SELECT count(*) AS n FROM rounds').get().n" "$DATA/trophy-cat.db")" = 2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
