@@ -162,4 +162,11 @@ if __name__ == "__main__":
         top += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(data), offset)
         offset += len(data)
     (ROOT / "booth/trophy-cat.ico").write_bytes(top + b"".join(pictures))
+    (ROOT / "booth/trophy-cat.png").write_bytes(pictures[-1])
+    # A Mac wants its own container, and each size has a fixed name in it.
+    parts = b""
+    for name, size in (("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256), ("ic09", 512), ("ic10", 1024)):
+        data = png(sized(icon, size))
+        parts += name.encode() + struct.pack(">I", len(data) + 8) + data
+    (ROOT / "booth/trophy-cat.icns").write_bytes(b"icns" + struct.pack(">I", len(parts) + 8) + parts)
     gif(story(), ROOT / "docs/media/icon.gif")

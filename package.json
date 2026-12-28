@@ -1,6 +1,6 @@
 {
   "name": "trophy-cat",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "description": "A pixel art reaction game for event booths. Save the trophies, don't trust the cat.",
   "license": "MIT",
@@ -18,6 +18,9 @@
     "app": "npm run build && node booth/app.ts",
     "app:install": "npm run build && node booth/shortcut.ts",
     "app:setup": "npm run build && node tools/windows-setup.mjs",
+    "app:linux": "npm run build && node tools/linux-app.mjs",
+    "app:mac": "npm run build && node tools/mac-app.mjs",
+    "judge-kit": "npm run build:offline && node tools/judge-kit.mjs",
     "booth": "npm run build && node booth/start.ts",
     "preview": "vite preview --open"
   },
