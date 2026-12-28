@@ -37,7 +37,8 @@ round='{"kind":"round","round":{"round_id":"check-'$RANDOM$RANDOM'","day":"2026-
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Origin: $address" -H 'Content-Type: application/json' -d "$round" "$address/records")" = 204 ]
 echo 'ok: a round is saved'
 
-close_game
+# macOS sometimes answers at first that the window is not there.
+wait_until 'its window can be closed' close_game
 wait_until 'closing the game stops the program' silent
 if [ "$kind" = window ]; then wait_until 'its browser is gone as well' no_window; fi
 [ -s "$data/trophy-cat.db" ] && echo 'ok: the scores are in the folder of this user'
