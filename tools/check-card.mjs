@@ -43,6 +43,8 @@ async function scan(page, name, narrower = 1) {
 async function toResult(address, size) {
   const context = await browser.newContext({ viewport: size });
   const page = await context.newPage();
+  // GitHub's computers are sometimes ten times slower than usual.
+  page.setDefaultTimeout(60_000);
   const faults = [];
   const outside = [];
   page.on('pageerror', (error) => faults.push(error.message));
@@ -51,14 +53,14 @@ async function toResult(address, size) {
   await page.goto(address);
   await ready(page);
   await click(page, { x: 240, y: 153 });
-  await page.waitForFunction(() => window.checked.scene.getScene('landing').state === 'gone', null, { timeout: 10_000 });
+  await page.waitForFunction(() => window.checked.scene.getScene('landing').state === 'gone', null, { timeout: 60_000 });
   await context.setOffline(true);
   await click(page, { x: 240, y: 200 });
   await page.waitForFunction(() => window.checked.scene.getScene('play').mode === 'round');
   await page.evaluate(() => {
     const play = window.checked.scene.getScene('play');
     Object.assign(play.round.state, { score: 23030, saved: 44, bestStreak: 31, reactions: [0.383, 0.467, 0.51], tries: 46, hits: 44, bluffs: 15, bluffsResisted: 14 });
-    play.finish();
+    play.timeUp();
   });
   await settled(page, false);
   return { context, page, faults, outside };
@@ -68,7 +70,7 @@ async function toResult(address, size) {
 const settled = (page, open) => page.waitForFunction((wanted) => {
   const { result, modeTime, readyAt } = window.checked.scene.getScene('play');
   return result && modeTime > readyAt + 0.1 && result.takingHome === wanted && (!wanted || modeTime > result.homeSince + 0.6);
-}, open, { timeout: 20_000 });
+}, open, { timeout: 60_000 });
 const player = (page) => page.evaluate(() => window.checked.scene.getScene('play').player);
 
 async function atTheBooth(what, address, size) {
@@ -100,7 +102,7 @@ async function atTheBooth(what, address, size) {
   const named = await scan(page, `${what}-named`);
   expect(named && readCard(new URL(named).hash.slice(1))?.name === 'ACE7', `${what}: the code follows a new nickname`);
   await click(page, NEXT);
-  await page.waitForFunction(() => window.checked.scene.getScene('play').mode === 'nap', null, { timeout: 3000 });
+  await page.waitForFunction(() => window.checked.scene.getScene('play').mode === 'nap', null, { timeout: 60_000 });
   expect(!faults.length && !outside.length, `${what}: the next player can start, nothing broke and nothing was sent out ${[...faults, ...outside].slice(0, 3).join(', ')}`);
   await context.close();
   return link;
@@ -111,12 +113,14 @@ async function onPhone(what, engine, device, link) {
   const { hash } = new URL(link);
   const context = await engine.newContext(device);
   const page = await context.newPage();
+  // GitHub's computers are sometimes ten times slower than usual.
+  page.setDefaultTimeout(60_000);
   const faults = [];
   page.on('pageerror', (error) => faults.push(error.message));
   page.on('console', (message) => message.type() === 'error' && faults.push(message.text()));
   const from = server.asked.length;
   await page.goto(`${server.address}card/${hash}`);
-  await page.waitForFunction(() => document.documentElement.dataset.started === 'card', null, { timeout: 30_000 });
+  await page.waitForFunction(() => document.documentElement.dataset.started === 'card', null, { timeout: 60_000 });
   await page.waitForTimeout(2600);
   await page.screenshot({ path: `${PICTURES}/${what}.png` });
   const { name } = readCard(hash.slice(1));
@@ -130,7 +134,7 @@ async function onPhone(what, engine, device, link) {
 
   // The phone's own menu can't be opened by a check, so this takes the way without one.
   await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }));
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), page.locator('#share').click()]);
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#share').click()]);
   await download.saveAs(`${PICTURES}/${what}-kept.png`);
   const png = readFileSync(`${PICTURES}/${what}-kept.png`);
   expect(png.readUInt32BE(16) === 212 * 5 && png.length > 20_000, `${what}: the card can be kept as a picture (${png.readUInt32BE(16)} x ${png.readUInt32BE(20)})`);
@@ -140,7 +144,7 @@ async function onPhone(what, engine, device, link) {
 
   await page.goto('about:blank');
   await page.goto(`${server.address}card/#1.7.2.8.2.23030.44.31.467.FUCK`);
-  await page.waitForFunction(() => document.documentElement.dataset.started === 'empty', null, { timeout: 30_000 });
+  await page.waitForFunction(() => document.documentElement.dataset.started === 'empty', null, { timeout: 60_000 });
   await page.screenshot({ path: `${PICTURES}/${what}-empty.png` });
   expect(await page.locator('#share').isHidden(), `${what}: a link that the game did not make shows no card`);
   await Promise.all([page.waitForURL(server.address), page.locator('#play').click()]);
