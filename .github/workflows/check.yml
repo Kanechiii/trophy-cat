@@ -132,6 +132,68 @@ jobs:
           name: setup
       - run: ./tools/check-setup.ps1 -Setup (Resolve-Path Trophy-Cat-Setup.exe)
         shell: pwsh
+  # The page that anyone can play. Chrome plays a whole round on exactly the files that go online.
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      index: ${{ steps.build.outputs.index }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: build
+        run: |
+          npm run build
+          echo "index=$(sha256sum < dist/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - run: npm run check:page
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pictures-page
+          path: release/page-check/*.png
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+  # Every merge puts the new game online, but only after the tests and the round above. If one fails, the old page stays.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, page]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Two merges in a row go online one after the other.
+    concurrency:
+      group: pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The same round again, now on the page that visitors get.
+      - env:
+          PAGE: ${{ steps.deploy.outputs.page_url }}
+          INDEX: ${{ needs.page.outputs.index }}
+        run: |
+          for i in $(seq 40); do
+            if [ "$(curl -fsSL "$PAGE?check=$i" | sha256sum | cut -d ' ' -f 1)" = "$INDEX" ]; then echo "The new page is online."; npm run check:page -- "$PAGE"; exit; fi
+            sleep 10
+          done
+          echo "The new page did not come online."
+          exit 1
   # A new version in package.json becomes a new release, with exactly the files that were checked.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -7,9 +7,10 @@
 // Load sheets.json first (for example in a small boot scene): this.load.json('sheets', 'assets/sprites/sheets.json').
 // Every pivot is in the sheet data, so a sprite's x and y are the cat's spot on the shelf or a trophy's middle.
 
-export function loadSprites(scene, folder, index) {
-  for (const name of index.sheets) scene.load.atlas(name, `${folder}/${name}.png`, `${folder}/${name}.json`);
-  for (const name of index.pictures) scene.load.image(name, `${folder}/${name}.png`);
+// `version` ends every address, so a browser that kept older art asks for the new one.
+export function loadSprites(scene, folder, index, version = '') {
+  for (const name of index.sheets) scene.load.atlas(name, `${folder}/${name}.png${version}`, `${folder}/${name}.json${version}`);
+  for (const name of index.pictures) scene.load.image(name, `${folder}/${name}.png${version}`);
 }
 
 // Sheet facts such as click_area, trophy_pivot_offset_x and each clip's events.

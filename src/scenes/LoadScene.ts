@@ -7,8 +7,17 @@ import { showProblem } from '../problem';
 import type { LandingScene } from './LandingScene';
 
 const FOLDER = 'assets/sprites';
+/** Changes with the art, so a browser never mixes art it kept from an earlier visit with a newer game. */
+const VERSION = `?v=${ART_VERSION}`;
 /** Nothing arrived for this long, so something is stuck. */
 const STUCK_SECONDS = 20;
+
+/** Phaser asks again when no answer comes, but gives up at once on a wrong one, such as a busy server's. This treats both alike. */
+const { onLoad } = Phaser.Loader.File.prototype;
+Phaser.Loader.File.prototype.onLoad = function (xhr, event) {
+  if (xhr.status >= 400) this.onError(xhr, event);
+  else onLoad.call(this, xhr, event);
+};
 
 /** Loads the landing page first and shows it, then everything else behind it. */
 export class LoadScene extends Phaser.Scene {
@@ -22,9 +31,10 @@ export class LoadScene extends Phaser.Scene {
     // Tells the script in index.html that the game runs and can speak for itself.
     document.documentElement.dataset.started = '';
     this.waitForMore();
-    this.load.on(Phaser.Loader.Events.PROGRESS, () => this.waitForMore());
+    // Also counts parts of a file, because a large one can take long on a slow connection.
+    for (const more of [Phaser.Loader.Events.PROGRESS, Phaser.Loader.Events.FILE_PROGRESS]) this.load.on(more, () => this.waitForMore());
     this.events.once('shutdown', () => clearTimeout(this.stuck));
-    if (!packedArt()) this.load.json('sheets', `${FOLDER}/sheets.json`);
+    if (!packedArt()) this.load.json('sheets', `${FOLDER}/sheets.json${VERSION}`);
   }
 
   create() {
@@ -33,6 +43,7 @@ export class LoadScene extends Phaser.Scene {
       addPackedArt(this, pack)
         .then(() => {
           this.prepare(pack.index);
+          this.showGame();
           if (!isCrowdScreen(window.location.search)) this.scene.launch('landing');
           this.scene.start('room');
         })
@@ -45,8 +56,14 @@ export class LoadScene extends Phaser.Scene {
       sheets: index.sheets.filter((name) => !LANDING_ART.sheets.includes(name)),
       pictures: index.pictures.filter((name) => !LANDING_ART.pictures.includes(name)),
     };
-    if (isCrowdScreen(window.location.search)) return this.fetch(index, () => this.scene.start('room'));
+    if (isCrowdScreen(window.location.search)) {
+      return this.fetch(index, () => {
+        this.showGame();
+        this.scene.start('room');
+      });
+    }
     this.fetch(LANDING_ART, () => {
+      this.showGame();
       this.scene.launch('landing');
       const landing = this.scene.get<LandingScene>('landing');
       this.load.on(Phaser.Loader.Events.PROGRESS, (share: number) => landing.showLoading(share));
@@ -70,8 +87,13 @@ export class LoadScene extends Phaser.Scene {
         this.fail([String(error)]);
       }
     });
-    loadSprites(this, FOLDER, art);
+    loadSprites(this, FOLDER, art, VERSION);
     this.load.start();
+  }
+
+  /** The sign from index.html has done its job. */
+  private showGame() {
+    document.getElementById('loading')?.remove();
   }
 
   private prepare(art: SheetIndex) {

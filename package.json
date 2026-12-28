@@ -14,6 +14,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
+    "check:page": "node tools/check-page.mjs",
     "build:offline": "npm run build && node tools/offline.mjs",
     "app": "npm run build && node booth/app.ts",
     "app:install": "npm run build && node booth/shortcut.ts",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "playwright-core": "1.63.0",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"
