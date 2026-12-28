@@ -228,7 +228,10 @@ async function check() {
     const level = Math.round(20 * Math.log10(Math.max(peak, 1) / 32768));
     expect(level > HEARD, `the sound reached the sound card: ${level} dB`);
   }
-  const faults = await run(() => window.faults);
+  // Safari on GitHub's Mac with an Apple chip cannot read any canvas back. Phaser tries it once at the start and copes without.
+  const blind = await run(() => document.createElement('canvas').toDataURL() === 'data:,');
+  if (blind) console.log('note  this browser cannot read a canvas back, on any page');
+  const faults = (await run(() => window.faults)).filter((fault) => !(blind && fault.includes('getImageData')));
   expect(!faults.length, `nothing failed on the way ${faults.slice(0, 5).join('\n      ')}`);
 }
 
