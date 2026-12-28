@@ -10,7 +10,7 @@ it('starts a combo at three saves and gets hotter', () => {
   expect([0, 1, 2, 3, 7, 8, 14, 15, 24, 25, 120].map(comboLook)).toEqual([null, null, null, 'blue', 'blue', 'pink', 'pink', 'red', 'red', 'gold', 'gold']);
 });
 
-it('has a cloud and ten numbers in every colour', () => {
+it('has a word and ten numbers in every colour', () => {
   for (const look of ['blue', 'pink', 'red', 'gold']) {
     for (const clip of ['pop', 'hold', 'gone']) expect(sheet('combo').clips[`${clip}_${look}`]!.frames).toBeGreaterThan(1);
     expect(sheet('combo_digits').clips[look]!.frames).toBe(10);

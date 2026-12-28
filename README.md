@@ -85,8 +85,8 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | **The arena.** One of six places, with a crowd that cheers | **Too early.** The cat was bluffing, and that cost 100 points |
 | ![A dark train carriage where only the cat's eyes glow](docs/media/lights-out.png) | ![A golden trophy is saved for 2,679 points](docs/media/golden-trophy.png) |
 | **Lights out.** The room dims, and the eyes give the cat away | **Pure gold.** One golden trophy in every round, worth thousands |
-| ![The cat runs through the space ship under the sign Zoomies](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
-| **Zoomies.** The cat runs the shelf and drops up to three | **Boss Cat.** Red eyes, a crown and faster falls |
+| ![A manga page with speed lines and the word Zoomies in heavy pink letters](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
+| **A new mood.** Manga pages announce each one. In Zoomies the cat runs the shelf | **Boss Cat.** Red eyes, a crown and faster falls |
 | ![The finale in a ruined train carriage with three seconds left](docs/media/finale.png) | ![The result card beside today's best scores](docs/media/result.png) |
 | **The finale.** Twenty seconds in which everything falls | **The result.** A trophy, an award and today's best |
 | ![The skill report with reaction times, accuracy and bluffs spotted](docs/media/skill-report.png) | ![The second screen with today's eight best](docs/media/second-screen.png) |
@@ -181,8 +181,8 @@ The game picks one of the six places at random for each round, so the queue sees
 
 | ASSET | WHAT IT IS FOR |
 | --- | --- |
-| <img src="docs/media/assets/sign.png" width="328" alt="A comic cloud with the words Boss Cat, x5 and Guard the gold"><br>**Mood signs** | Announce a new mood and what a save is worth now |
-| <img src="docs/media/assets/combo.png" width="328" alt="A small cloud with the golden word Combo"><br>**Combo cloud** | Counts saves in a row, from three on. It turns pink, red and gold |
+| <img src="docs/media/assets/sign.png" width="328" alt="Heavy red comic letters with the words Boss Cat, x5 and Guard the gold"><br>**Mood titles** | Slam into a manga page that announces a new mood and what a save is worth now |
+| <img src="docs/media/assets/combo.png" width="328" alt="The golden word Combo with the number 27"><br>**Combo** | Counts saves in a row, from three on. It turns pink, red and gold |
 | <img src="docs/media/assets/points.png" width="328" alt="The golden number +2,679"><br>**Points** | Rise in gold when points are won, and sink in red when they are lost |
 | <img src="docs/media/assets/catch-ring.png" width="328" alt="A white ring behind a tilted star trophy"><br>**Catch ring** | Confirms a save the moment it happens |
 | <img src="docs/media/assets/landing-mark.png" width="328" alt="Three shadows that grow from small to large"><br>**Landing mark** | Grows on the floor below a falling trophy, so the game works without sound |
@@ -259,7 +259,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 750 automatic tests cover the rules, the booth program and the database.
+- 786 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on Linux and on a real Windows machine. There the setup file is installed, opened from its icon, updated and removed again, and a saved round has to survive all of it.
 - A full round was played with the network cut off, and it was saved in the database.
 - The difficulty was tuned with simulated players of different skill.

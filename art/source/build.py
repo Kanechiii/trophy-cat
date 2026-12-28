@@ -353,6 +353,7 @@ def job(which):
             bad += sheet(f"points_{look}", {look: bold.points(look)}, *bold.POINT_CELL, len(bold.POINT_CHARS), [0, 0], {"loops": [], "order": bold.POINT_CHARS, "to_edge": True})
         for name, w, h, cols, clips, loops in signs.combo_sheets():
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
+        bad += sheet("page_clouds", {"left": [signs.corner(True)], "right": [signs.corner(False)]}, *signs.CORNER, 2, [0, 0], {"loops": [], "to_edge": True})
         bad += sheet("toy_mouse", {"still": [extras.mouse()], "wiggle": [extras.mouse(0, TAU * i / 8) for i in range(8)],
                                   "tumble": [extras.mouse(TAU * i / 16) for i in range(16)]}, 56, 56, 10, [28, 28], {"loops": ["wiggle", "tumble"], "click_area": {"catch_circle_radius": 28}})
         bad += sheet("glass", {"still": [extras.glass()], "tumble": [extras.glass(TAU * i / 16) for i in range(16)]}, 48, 48, 9, [24, 24], {"loops": ["tumble"], "click_area": {"catch_circle_radius": 20}})
@@ -379,7 +380,7 @@ def job(which):
         bad += sheet("digits_small", {"ink": extras.small_digits("ink")}, 7, 11, 11, [3.5, 5.5], {"loops": []})
         return bad
     if which in signs.SIGNS:
-        return sheet(which, signs.clips(which), signs.W, signs.H, 8, [signs.W // 2, signs.H // 2], {"loops": ["hold"]})
+        return sheet(which, signs.clips(which), signs.W, signs.H, 4, [signs.W // 2, signs.H // 2], {"loops": ["hold"], "to_edge": True})
     if which == "landing":
         bad = []
         for look in bold.LOOKS:

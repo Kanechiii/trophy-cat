@@ -26,7 +26,7 @@ def points(text):
     return [(f"points_{look}", f"{look}_{order.index(c)}", i * 9, 0) for look in ("edge", "gold") for i, c in enumerate(text)]
 
 
-# name: (screen pixels for each game pixel, width in the README, background, parts).
+# name: (screen pixels for each game pixel, half a one for what is as wide as the game, width in the README, background, parts).
 # A part is a sheet, a frame, and how far its pivot is from the pivot of the first one.
 CAT, SMALL, WIDE = 160, 144, 328
 ASSETS = {
@@ -54,8 +54,8 @@ ASSETS = {
     "papers": (2, SMALL, "frost", [("papers", "still_0", 0, 0)]),
     "alarm": (2, SMALL, "frost", [("alarm", "tumble_0", 0, 0)]),
     "cardboard": (2, SMALL, "frost", [("cardboard", "still_0", 0, 0)]),
-    "sign": (1, WIDE, "navy", [("sign_boss", "hold_0", 0, 0)]),
-    "combo": (1, WIDE, "navy", [("combo", "hold_gold_0", 0, 0)]),
+    "sign": (.5, WIDE, "navy", [("sign_boss", "hold_0", 0, 0)]),
+    "combo": (2, WIDE, "navy", [("combo", "hold_gold_0", 0, 0), ("combo_digits", "gold_2", 42, -5), ("combo_digits", "gold_7", 56, -6)]),
     "catch-ring": (2, WIDE, "navy", [("effects", "catch_ring_2", 0, 0), ("trophy_star", "tumble_2", 0, 0)]),
     "landing-mark": (2, WIDE, "blue", [("effects", "landing_mark_1", 0, 0), ("effects", "landing_mark_3", 34, 0), ("effects", "landing_mark_5", 72, 0)]),
     "splash": (1, WIDE, "blue", [("splat", "large_3", 0, 0)]),
@@ -109,7 +109,7 @@ def tile(scale, width, background, parts):
     for name, frame, x, y in parts:
         put(canvas, name, frame, 300 + x, 200 + y)
     drawing = canvas.crop(canvas.getbbox())
-    w, h = width // scale, max(LOWEST, drawing.height * scale + 2 * MARGIN) // scale
+    w, h = int(width / scale), int(max(LOWEST, drawing.height * scale + 2 * MARGIN) / scale)
     if drawing.width > w:
         raise SystemExit(f"{parts[0]} is {drawing.width} wide, and the tile only {w}")
     result = Image.new("RGBA", (w, h), PALETTE[background])
@@ -118,7 +118,7 @@ def tile(scale, width, background, parts):
     for x in (0, w - 1):
         for y in (0, h - 1):
             result.putpixel((x, y), (0, 0, 0, 0))
-    return enlarge(result, scale * DENSE)
+    return enlarge(result, int(scale * DENSE))
 
 
 def save(image, path):

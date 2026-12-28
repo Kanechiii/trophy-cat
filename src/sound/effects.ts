@@ -423,9 +423,32 @@ export const SOUNDS = {
   /** Console sounds that belong to the music: a save, a new mood, the end of a round. */
   blip: { peak: 0.24, takes: 1, make: scene(0.17, (out) => { pulse(out, 0, 0.06, 880, 0.25, 1); pulse(out, 0.055, 0.11, 1318.5, 0.25, 1); }) },
   rise: { peak: 0.34, takes: 1, make: scene(0.55, (out) => [0, 4, 7, 12, 16, 19].forEach((n, i) => pulse(out, i * 0.06, i === 5 ? 0.24 : 0.07, 440 * semitones(n), 0.25, 1))) },
+  /** The manga page: a blade runs across the window. */
+  slash: { peak: 0.62, takes: 2, make: scene(0.5, (out, random) => {
+    noise(out, random, { seconds: 0.15, loud: 2.4, rise: 0.002, low: [[0, 900], [0.5, 3200], [1, 1600]], high: [[0, 3500], [0.4, 11000], [1, 5000]], shape: [[0, 0], [0.25, 1], [1, 0]] });
+    // The steel sings on after the cut.
+    strike(out, 0.02, spot([[3120, 1, 0.16], [4685, 0.8, 0.13], [6240, 0.5, 0.1], [7910, 0.35, 0.07]], random), 0.55);
+  }) },
+  /** The word hits the page: a deep drum that falls, a crack on top, and the hall around it. */
+  slam: { peak: 0.88, takes: 1, make: scene(0.95, (out, random) => {
+    for (let i = 0; i < 9; i++) strike(out, i * 0.011, [[150 - i * 12, 1, 0.05 + i * 0.024], [300 - i * 22, 0.5, 0.04]], 1.1 - i * 0.05);
+    strike(out, 0, [[52, 1, 0.34], [104, 0.8, 0.24], [208, 0.35, 0.1]], 1.3);
+    noise(out, random, { seconds: 0.045, loud: 2.6, rise: 0.0006, low: 300, high: 7500 });
+    noise(out, random, { at: 0.01, seconds: 0.8, loud: 1.1, low: 90, high: [[0, 3800], [0.3, 1400], [1, 300]], shape: [[0, 1], [0.25, 0.5], [1, 0]] });
+  }) },
+  /** A power chord of the console, bent up into its note, like the title of a fighting game. */
+  sting: { peak: 0.46, takes: 1, make: scene(0.85, (out) => {
+    for (const [n, loud] of [[0, 1], [7, 0.75], [12, 0.7], [19, 0.35]] as const) {
+      const hertz = 146.83 * semitones(n);
+      pulse(out, 0, 0.05, hertz * semitones(-2), 0.25, loud);
+      // Two that are not quite in tune beat against each other.
+      pulse(out, 0.045, 0.62, hertz, 0.25, loud);
+      pulse(out, 0.045, 0.62, hertz * 1.007, 0.5, loud * 0.6);
+    }
+  }) },
   /** Points gone. */
   lose: { peak: 0.3, takes: 1, make: scene(0.34, (out) => notes(out, [0, -3, -8], 0.08, 0.16, 392, 0.5)) },
-  /** The combo cloud changes its colour, and blows away. */
+  /** The combo changes its colour, and falls apart. */
   combo: { peak: 0.3, takes: 1, make: scene(0.36, (out) => notes(out, [0, 7, 12, 19], 0.045, 0.18, 523.25, 0.125)) },
   combo_over: { peak: 0.22, takes: 1, make: scene(0.3, (out) => notes(out, [7, 4, 0, -5], 0.05, 0.12, 392, 0.5)) },
   /** The golden trophy appears, and is saved. */
