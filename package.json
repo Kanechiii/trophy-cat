@@ -16,6 +16,7 @@
     "build": "tsc --noEmit && vite build && vite build --mode card",
     "check:page": "node tools/check-page.mjs",
     "check:card": "node tools/check-card.mjs",
+    "check:browser": "node tools/check-browser.mjs",
     "build:offline": "npm run build && node tools/offline.mjs",
     "app": "npm run build && node booth/app.ts",
     "app:install": "npm run build && node booth/shortcut.ts",

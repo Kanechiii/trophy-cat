@@ -7,8 +7,8 @@ import { chromium } from 'playwright-core';
 const FOLDER = '/trophy-cat/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 
-/** Serves the files in dist. `asked` holds every address that a browser wanted. */
-export async function servePage() {
+/** Serves the files in dist. `asked` holds every address that a browser wanted. `head` goes into the game's page before anything else in it runs. */
+export async function servePage(head = '') {
   const asked = [];
   const server = createServer((request, response) => {
     asked.push(request.url);
@@ -16,7 +16,9 @@ export async function servePage() {
     let file = `dist/${pathname.slice(FOLDER.length)}`;
     if (file.endsWith('/')) file += 'index.html';
     if (!pathname.startsWith(FOLDER) || pathname.includes('..') || !existsSync(file) || !statSync(file).isFile()) return void response.writeHead(404).end();
-    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(readFileSync(file));
+    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' });
+    const content = readFileSync(file);
+    response.end(head && file === 'dist/index.html' ? content.toString().replace('<head>', () => `<head>${head}`) : content);
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
   return { address: `http://127.0.0.1:${server.address().port}${FOLDER}`, asked, close: () => server.close() };
@@ -52,6 +54,7 @@ const wrong = [];
 export const expect = (fine, what) => {
   console.log(`${fine ? 'ok   ' : 'WRONG'} ${what}`);
   if (!fine) wrong.push(what);
+  return fine;
 };
 export function finish() {
   if (!wrong.length) return;
