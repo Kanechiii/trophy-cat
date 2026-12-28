@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="docs/media/badges/licence.svg" alt="Licence: MIT"></a>
 </p>
 
-<p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
+<p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the cat at the screen, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
 <p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="520" alt="Download the game"></a></p>
 
