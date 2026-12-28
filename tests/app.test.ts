@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { findBrowser, isOpen, windowArguments } from '../booth/browser';
+import { findBrowser, isOpen, openerFor, profileFor, windowArguments } from '../booth/browser';
 import { openBooth, settingsFor, type Booth } from '../booth/booth';
 import { runApp } from '../booth/window';
 
@@ -25,6 +25,28 @@ describe('the browser for the app window', () => {
     expect(findBrowser('win32', { ...env, TROPHY_CAT_BROWSER: 'D:\\my browser.exe' }, () => true)).toBe('D:\\my browser.exe');
   });
 
+  it('is Chrome, Edge, Brave or Chromium on a Mac, for everybody or for one user', () => {
+    const everybody = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+    const oneUser = '/Users/cat/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
+    expect(findBrowser('darwin', { HOME: '/Users/cat' }, (file) => file === everybody || file === oneUser)).toBe(everybody);
+    expect(findBrowser('darwin', { HOME: '/Users/cat' }, (file) => file === oneUser)).toBe(oneUser);
+  });
+
+  it.each(['/usr/bin/google-chrome-stable', '/usr/bin/microsoft-edge', '/usr/bin/brave-browser', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium'])('is %s on Linux', (browser) => {
+    expect(findBrowser('linux', {}, (file) => file === browser)).toBe(browser);
+  });
+
+  it('is the usual one, such as Safari or Firefox, when there is no other or staff want it', () => {
+    expect(findBrowser('darwin', { HOME: '/Users/cat' }, () => false)).toBeNull();
+    expect(findBrowser('linux', { TROPHY_CAT_BROWSER: 'default' }, () => true)).toBeNull();
+    expect(['darwin', 'linux', 'win32'].map(openerFor)).toEqual(['open', 'xdg-open', null]);
+  });
+
+  it('keeps its window beside the scores, except Chromium from Snap, which may not write there', () => {
+    expect(profileFor('/usr/bin/google-chrome', '/home/cat/data', '/home/cat')).toBe(join('/home/cat/data', 'window'));
+    expect(profileFor('/snap/bin/chromium', '/home/cat/data', '/home/cat')).toBe(join('/home/cat', 'snap', 'chromium', 'common', 'trophy-cat'));
+  });
+
   it('opens as a window of its own, apart from the browser people use', () => {
     const list = windowArguments('http://localhost:4180', 'D:\\trophy cat\\data\\window');
     expect(list).toContain('--app=http://localhost:4180');
@@ -40,24 +62,35 @@ it('knows from the browser\'s own lock whether its window is open', () => {
   rmSync(join(profile, 'lockfile'));
   expect(isOpen(profile)).toBe(false);
   if (process.platform !== 'win32') {
-    // There it is a link that points at nothing.
-    symlinkSync('nowhere', join(profile, 'SingletonLock'));
+    // There it is a link that names the process, and a crash leaves it behind.
+    const link = join(profile, 'SingletonLock');
+    symlinkSync(`booth-${process.pid}`, link);
     expect(isOpen(profile)).toBe(true);
+    rmSync(link);
+    symlinkSync('booth-99999999', link);
+    expect(isOpen(profile)).toBe(false);
   }
   rmSync(profile, { recursive: true });
 });
 
 describe('where the scores are', () => {
-  const env = { LOCALAPPDATA: join('home', 'AppData', 'Local') };
+  const installed = (path: string) => path === resolve('program', 'installed');
 
   it('is the project folder for a copy of the repository', () => {
-    expect(settingsFor('project', env, () => false).file).toBe(resolve('project', 'data', 'trophy-cat.db'));
+    expect(settingsFor('project', {}, () => false).file).toBe(resolve('project', 'data', 'trophy-cat.db'));
   });
 
   it('is outside the program for the downloaded app, so an update cannot remove them', () => {
-    const { folder, file } = settingsFor('program', env, (path) => path === resolve('program', 'installed'));
+    const local = join('home', 'AppData', 'Local');
+    const { folder, file } = settingsFor('program', { LOCALAPPDATA: local }, installed, 'win32', 'home');
     expect(folder).toBe(resolve('program', 'dist'));
-    expect(file).toBe(resolve(env.LOCALAPPDATA, 'Trophy Cat', 'trophy-cat.db'));
+    expect(file).toBe(resolve(local, 'Trophy Cat', 'trophy-cat.db'));
+  });
+
+  it('is where a Mac and Linux keep such files', () => {
+    expect(settingsFor('program', {}, installed, 'darwin', 'home').file).toBe(resolve('home', 'Library', 'Application Support', 'Trophy Cat', 'trophy-cat.db'));
+    expect(settingsFor('program', {}, installed, 'linux', 'home').file).toBe(resolve('home', '.local', 'share', 'trophy-cat', 'trophy-cat.db'));
+    expect(settingsFor('program', { XDG_DATA_HOME: 'elsewhere' }, installed, 'linux', 'home').file).toBe(resolve('elsewhere', 'trophy-cat', 'trophy-cat.db'));
   });
 });
 
@@ -170,4 +203,13 @@ it('has an icon with every size Windows asks for', () => {
   const icon = readFileSync(new URL('../booth/trophy-cat.ico', import.meta.url));
   const sizes = Array.from({ length: icon.readUInt16LE(4) }, (_, i) => icon[6 + 16 * i]! || 256);
   expect(sizes).toEqual([16, 24, 32, 48, 64, 128, 256]);
+});
+
+it('has an icon with the sizes a Mac asks for, and one for Linux', () => {
+  const icon = readFileSync(new URL('../booth/trophy-cat.icns', import.meta.url));
+  expect([icon.toString('latin1', 0, 4), icon.readUInt32BE(4)]).toEqual(['icns', icon.length]);
+  const pictures: Record<string, number> = {};
+  for (let at = 8; at < icon.length; at += icon.readUInt32BE(at + 4)) pictures[icon.toString('latin1', at, at + 4)] = icon.readUInt32BE(at + 8 + 16);
+  expect(pictures).toEqual({ ic11: 32, ic12: 64, ic07: 128, ic08: 256, ic09: 512, ic10: 1024 });
+  expect(readFileSync(new URL('../booth/trophy-cat.png', import.meta.url)).readUInt32BE(16)).toBe(256);
 });

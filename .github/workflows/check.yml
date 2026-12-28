@@ -33,7 +33,7 @@ jobs:
       - run: npm run app:install
       - run: ./tools/check-app.ps1
         shell: pwsh
-  # The file people download.
+  # The files people download, except the one for Mac.
   setup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -43,14 +43,83 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: sudo apt-get update && sudo apt-get install -y nsis unzip
+      - run: sudo apt-get update && sudo apt-get install -y nsis unzip zip
       - run: npm ci
       - run: npm run app:setup
+      - run: npm run app:linux
+      - run: npm run judge-kit
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: setup
-          path: release/Trophy-Cat-Setup.exe
+          path: release/Trophy-Cat-*
           if-no-files-found: error
+  linux-app:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA: /home/runner/.local/share/trophy-cat
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: setup
+      - run: sudo apt-get update && sudo apt-get install -y ./Trophy-Cat-Linux.deb xvfb imagemagick dbus-x11
+      - run: PICTURE=linux-window.png xvfb-run -a tools/check-app.sh window "$DATA" trophy-cat
+      # The folder for other systems, on a computer that has only Firefox. An update must keep the scores.
+      - run: |
+          tar -xzf Trophy-Cat-Linux.tar.gz
+          sudo apt-get remove -y trophy-cat
+          PICTURE=linux-tab.png TROPHY_CAT_BROWSER=default BROWSER=firefox xvfb-run -a tools/check-app.sh tab "$DATA" trophy-cat/trophy-cat
+          test "$(trophy-cat/node -p "new (require('node:sqlite').DatabaseSync)(process.argv[1]).prepare('SELECT count(*) AS n FROM rounds').get().n" "$DATA/trophy-cat.db")" = 2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pictures-linux
+          path: linux-*.png
+  mac-app:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run app:mac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac
+          path: release/Trophy-Cat-Mac.dmg
+          if-no-files-found: error
+  # The same file on a Mac with an Apple chip and on one with an Intel chip.
+  mac-check:
+    needs: mac-app
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac
+      - run: |
+          hdiutil attach -quiet -nobrowse Trophy-Cat-Mac.dmg
+          cp -R "/Volumes/Trophy Cat/Trophy Cat.app" /Applications/
+          hdiutil detach -quiet "/Volumes/Trophy Cat"
+          codesign --verify --strict --deep "/Applications/Trophy Cat.app"
+          for chip in arm64 x64; do codesign -dv "/Applications/Trophy Cat.app/Contents/MacOS/node-$chip" 2>&1 | grep TeamIdentifier=HX7739G8FX; done
+      - run: PICTURE=mac-window.png tools/check-app.sh window "$HOME/Library/Application Support/Trophy Cat" open "/Applications/Trophy Cat.app"
+      - run: PICTURE=mac-tab.png tools/check-app.sh tab "$HOME/Library/Application Support/Trophy Cat" open --env TROPHY_CAT_BROWSER=default "/Applications/Trophy Cat.app"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.computer }}
+          path: mac-*.png
   windows-setup:
     needs: setup
     runs-on: windows-latest
@@ -62,10 +131,10 @@ jobs:
           name: setup
       - run: ./tools/check-setup.ps1 -Setup (Resolve-Path Trophy-Cat-Setup.exe)
         shell: pwsh
-  # A new version in package.json becomes a new release, with exactly the file that was checked.
+  # A new version in package.json becomes a new release, with exactly the files that were checked.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, windows-app, windows-setup]
+    needs: [check, windows-app, windows-setup, linux-app, mac-check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,7 +145,13 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: setup
+          path: files
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac
+          path: files
       - run: |
           tag="v$(node -p "require('./package.json').version")"
           if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is out already."; exit 0; fi
-          gh release create "$tag" Trophy-Cat-Setup.exe --target "$GITHUB_SHA" --title "Trophy Cat $tag" --notes-file docs/release.md
+          (cd files && sha256sum Trophy-Cat-* > SHA256SUMS.txt)
+          gh release create "$tag" files/* --target "$GITHUB_SHA" --title "Trophy Cat $tag" --notes-file docs/release.md

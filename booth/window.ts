@@ -33,12 +33,15 @@ export async function runApp(settings: Settings, show: (url: string) => Promise<
   try {
     await show(url);
     let seen = false;
+    let loaded = false;
     let last = performance.now();
     for (;;) {
       const pages = booth?.pages.size ?? 0;
       if (pages > 0 || isOpen()) {
-        if (!seen) log(`the window is open, ${pages} connected`);
+        if (!seen) log('the window is open');
+        if (pages > 0 && !loaded) log('the game is on the screen');
         seen = true;
+        loaded ||= pages > 0;
         last = performance.now();
       } else if (performance.now() - last > (seen ? times.end : times.start)) break;
       // The other one may have been about to stop when this window opened.

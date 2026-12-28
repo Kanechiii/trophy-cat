@@ -1,6 +1,6 @@
 # Running Trophy Cat at a booth
 
-Use the [desktop app](app.md) on Windows. It starts the game and the database together and needs no internet. `npm run booth` does the same for any browser.
+Use the [desktop app](app.md) for Windows, Mac or Linux. It starts the game and the database together and needs no internet. `npm run booth` does the same for any browser.
 
 For a computer without Node.js there is a single file, which has no database. `npm run build:offline` makes `dist/trophy-cat-offline.html`. Copy that one file to the booth computer and double-click it. Scores are saved in that browser on that computer.
 

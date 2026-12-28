@@ -11,6 +11,8 @@
   <a href="AI_SHOWCASE.md"><img src="docs/media/badges/junie.svg" alt="JetBrains: Junie CLI"></a>
   <a href="docs/database.md"><img src="docs/media/badges/datagrip.svg" alt="JetBrains: DataGrip"></a><br>
   <a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/badges/windows.svg" alt="Windows 10 and 11"></a>
+  <a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/badges/mac.svg" alt="Mac with an Apple or Intel chip"></a>
+  <a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/badges/linux.svg" alt="64-bit Linux"></a><br>
   <a href="https://phaser.io"><img src="docs/media/badges/phaser.svg" alt="Phaser 4"></a>
   <a href="src"><img src="docs/media/badges/typescript.svg" alt="TypeScript 7"></a>
   <a href="LICENSE"><img src="docs/media/badges/licence.svg" alt="Licence: MIT"></a>
@@ -18,7 +20,7 @@
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
-<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="520" alt="Download for Windows"></a></p>
+<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="520" alt="Download the game"></a></p>
 
 ## THE CHALLENGE
 
@@ -44,12 +46,21 @@ Everyone who has met a cat knows the rule already, so the booth needs no tutoria
 
 ## PLAY IT
 
-1. Press **Download for Windows** above, and get `Trophy-Cat-Setup.exe` from the latest release.
-2. Open it. The game installs in a few seconds and starts by itself. Next time, use the icon on the desktop.
+Press **Download the game** above and take the file for your computer. Nothing else has to be installed.
 
-It runs on 64-bit Windows 10 and 11, and nothing else has to be installed. If Windows says that it protected your PC, press **More info** and **Run anyway**. The file is new and has no paid signature.
+| COMPUTER | FILE | HOW TO OPEN IT |
+| --- | --- | --- |
+| **Any, right now** | `Trophy-Cat-Play-In-Browser.html` | Double-click it. The whole game is in this one page, and nothing is installed |
+| **Windows 10 and 11** | `Trophy-Cat-Setup.exe` | Open it. The game installs, starts, and puts an icon on the desktop |
+| **Mac**, macOS 13.5 or newer | `Trophy-Cat-Mac.dmg` | Open it, drag Trophy Cat onto Applications, and open it there |
+| **Ubuntu, Debian, Mint** | `Trophy-Cat-Linux.deb` | Run `sudo apt install ./Trophy-Cat-Linux.deb`, then open Trophy Cat from the menu |
+| **Other 64-bit Linux** | `Trophy-Cat-Linux.tar.gz` | Unpack it and run `./trophy-cat` in the folder |
 
-**Scores save themselves.** The app starts its own database, and every finished round goes into it without internet. **Trophy Cat scores** in the Start menu opens the folder with the file, which DataGrip can read. An update keeps it.
+**The first start brings a warning**, because the files have no paid signature. On Windows, press **More info** and **Run anyway**. On a Mac, press **Done**, then open System Settings, **Privacy & Security**, and press **Open Anyway**.
+
+**For judges**, `Trophy-Cat-Judge-Kit.zip` holds the browser game, the pictures and recordings, and all the game art in one folder.
+
+**Scores save themselves.** The app starts its own database, and every finished round goes into it without internet. DataGrip can read the file, and an update keeps it. The browser page keeps only its leaderboard.
 
 **From the source code**, on any system with Node.js 22.18 or newer:
 
@@ -63,6 +74,9 @@ npm run dev
 | `npm run dev` | Opens the game in the browser |
 | `npm run booth` | Runs the game with its database, for any browser |
 | `npm run app:setup` | Makes the setup file for Windows |
+| `npm run app:mac` | Makes the app for Mac, on a Mac |
+| `npm run app:linux` | Makes the two files for Linux |
+| `npm run judge-kit` | Makes the browser page and the zip for judges |
 | `npm run sounds` | Opens a page that plays every sound one at a time |
 | `npm run build:offline` | Makes one HTML file that plays without a server or internet |
 | `npm test` | Runs all tests |
@@ -258,8 +272,10 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 768 automatic tests cover the rules, the booth program and the database.
-- Every change is checked on Linux and on a real Windows machine. There the setup file is installed, opened from its icon, updated and removed again, and a saved round has to survive all of it.
+- 779 automatic tests cover the rules, the booth program and the database.
+- Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
+- On Windows the setup file is also updated and removed, and a saved round has to survive that. The Mac app is checked on an Apple chip and on an Intel chip.
+- The Mac and Linux apps are also checked in Safari and Firefox, for computers without Chrome or Edge.
 - A full round was played with the network cut off, and it was saved in the database.
 - The difficulty was tuned with simulated players of different skill.
 
@@ -285,8 +301,8 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 | ITEM | SOURCE | LICENCE |
 | --- | --- | --- |
 | Phaser, the game engine | `phaser` on npm | MIT |
-| Node.js, inside the Windows app | nodejs.org | MIT, with the licences of its parts in the app |
-| NSIS, which makes the setup file | nsis.sourceforge.io | zlib/libpng |
+| Node.js, inside the apps | nodejs.org | MIT, with the licences of its parts in the app |
+| NSIS, which makes the Windows setup file | nsis.sourceforge.io | zlib/libpng |
 | obscenity, the word filter for nicknames | `obscenity` on npm | MIT |
 | Cloud9 logo | Cloud9's own unchanged file, see `third-party/cloud9` | Cloud9's trademark, not covered by MIT |
 | GitHub mark | GitHub's own unchanged file, see `third-party/github` | GitHub's trademark, not covered by MIT |

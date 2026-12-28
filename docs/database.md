@@ -8,7 +8,9 @@ Open the [Trophy Cat app](app.md). It starts the game and the database together,
 
 | Started with | Where the file is |
 | --- | --- |
-| The downloaded app | `%LOCALAPPDATA%\Trophy Cat`. **Trophy Cat scores** in the Start menu opens it |
+| The downloaded app on Windows | `%LOCALAPPDATA%\Trophy Cat`. **Trophy Cat scores** in the Start menu opens it |
+| The downloaded app on a Mac | `~/Library/Application Support/Trophy Cat` |
+| The downloaded app on Linux | `~/.local/share/trophy-cat` |
 | `npm run booth`, or an app made from this folder | `data` in this folder |
 
 To play in another browser instead:
@@ -86,6 +88,6 @@ The database holds nothing that the game does not show, apart from times. It has
 | Text from a player runs as code | The game's page runs only its own scripts and connects only to this program |
 | A removed nickname stays hidden in the file | Clearing the leaderboard, or giving a made-up name with Shift + C, also overwrites the old copies |
 
-**What it does not protect against:** the file has no password. Whoever can use this Windows account can read and change it, so lock the computer when nobody is at the booth, and treat the scores as fun and not as proof for a prize. Copies made earlier, such as exports or backups, keep the names they had.
+**What it does not protect against:** the file has no password. Whoever can use this account on the computer can read and change it, so lock the computer when nobody is at the booth, and treat the scores as fun and not as proof for a prize. Copies made earlier, such as exports or backups, keep the names they had.
 
 **After the event**, close the game and delete the file, or run the last lines of `booth/queries.sql` to remove every typed nickname and keep the scores. Git ignores `data`, so real players never end up in the repository.

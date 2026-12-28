@@ -1,13 +1,21 @@
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { Database } from './database.ts';
 import { boothServer, MARK } from './server.ts';
 
 export type Settings = { folder: string; file: string; port: number };
 
-/** The setup file for Windows puts a file named "installed" beside the game. That copy keeps its scores apart, so updating or removing it leaves them alone. */
-export function settingsFor(root: string, env: Record<string, string | undefined>, exists: (file: string) => boolean): Settings {
-  const data = env.LOCALAPPDATA && exists(resolve(root, 'installed')) ? resolve(env.LOCALAPPDATA, 'Trophy Cat') : resolve(root, 'data');
+/** Where each system wants a program to keep what belongs to one user. */
+function userData(platform: string, env: Record<string, string | undefined>, home: string) {
+  if (platform === 'win32') return resolve(env.LOCALAPPDATA ?? resolve(home, 'AppData', 'Local'), 'Trophy Cat');
+  if (platform === 'darwin') return resolve(home, 'Library', 'Application Support', 'Trophy Cat');
+  return resolve(env.XDG_DATA_HOME || resolve(home, '.local', 'share'), 'trophy-cat');
+}
+
+/** Every download has a file named "installed" beside the game. That copy keeps its scores apart, so updating or removing it leaves them alone. */
+export function settingsFor(root: string, env: Record<string, string | undefined>, exists: (file: string) => boolean, platform: string = process.platform, home = homedir()): Settings {
+  const data = exists(resolve(root, 'installed')) ? userData(platform, env, home) : resolve(root, 'data');
   // The port is always the same, because the browser keeps the leaderboard for one address.
   return { folder: resolve(root, 'dist'), file: resolve(data, 'trophy-cat.db'), port: 4180 };
 }

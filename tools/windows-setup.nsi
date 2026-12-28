@@ -64,7 +64,7 @@ Section
   ClearErrors
   CreateDirectory "${SCORES}"
   SetOutPath "$INSTDIR"
-  File /r "..\release\app\*.*"
+  File /r "..\release\windows\app\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   ; Node.js itself always gets a console. Minimised, it is gone before anybody sees it.
