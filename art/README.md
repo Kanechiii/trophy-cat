@@ -9,6 +9,8 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `cat_right`, `cat_left` | idle (in `cat_right`), reach, hold, push, fake |
 | `cat_moods` | nap, wake, doze_off, doze, offended (false click), purr (gift), boss_rise, boss, arrive (landing after a run) |
 | `cat_tricks` | tail_right, tail_left, nap_push_right, nap_push_left, run_right, run_left, leap_right, leap_left |
+| `cat_front`, `cat_front_paws`, `cat_front_glass` | the cat close up on the waiting screen: watch_0 (far left) to watch_4 (far right), land, come and back (eight sizes between the desk and the glass, picked by distance), tap and swat for each side, sniff, slide. Drawn at every size in `front.py`, never scaled |
+| `glass_print`, `glass_breath` | what it leaves on the glass: a paw print that fades, and its breath |
 | `cat_..._eyes` | only the eyes, on exactly the same frames as the matching cat sheet, for lights off |
 | `trophy_silver_cup`, `trophy_star`, `trophy_yarn`, `trophy_fish`, `trophy_gold_cup` | still, wobble, tumble, saved, broken. The gold cup is the golden trophy that appears once in a round |
 | `trophy_winged_paw`, `trophy_statue`, `trophy_grand_cup`, `trophy_cat_tree` | the same clips, taller and grander. Original cat ideas, not real event trophies |

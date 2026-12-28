@@ -36,10 +36,11 @@ export const gameSound = {
     settle();
     speaker.setLevel('nap');
   },
-  begin() {
+  /** The cat yawns, or lands on the desk after this many seconds in the air. */
+  begin(landsIn = 0) {
     director = new Director();
     speaker.setLevel(0);
-    speaker.play([{ sound: 'click' }, { sound: 'yawn', delay: 0.08 }]);
+    speaker.play([{ sound: 'click' }, ...(landsIn ? [{ sound: 'leap', delay: 0.02 } as const, { sound: 'land', delay: landsIn } as const] : [{ sound: 'yawn', delay: 0.08 } as const])]);
     cheer(crowd.begin());
   },
   finish() {
