@@ -76,6 +76,8 @@ export const gameSound = {
   /** A page or a popup comes and goes. */
   open: () => speaker.play([{ sound: 'open', delay: 0.02 }]),
   close: () => speaker.play([{ sound: 'close', delay: 0.02 }]),
+  /** The panel with the QR code turns up, and the code runs in. */
+  takeHome: () => speaker.play([{ sound: 'flip' }, { sound: 'glitter', delay: 0.18, volume: 0.6 }]),
   /** The chosen controls: two keys, or one click of a mouse. */
   choose: (what: 'mouse' | 'keys') => speaker.play(what === 'keys' ? [{ sound: 'key', delay: 0.06 }, { sound: 'key', rate: 1.25, delay: 0.15 }] : [{ sound: 'click', rate: 1.35, delay: 0.09 }]),
   /** One letter in, or one out. */

@@ -158,10 +158,33 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
+  # A player takes a trophy home: the QR code on the booth's screen on every system, and the card on an Android phone and an iPhone.
+  take-home:
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps webkit
+      - run: npm run build:offline
+      - run: npm run check:card
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pictures-card-${{ matrix.computer }}
+          path: release/card-check/*.png
   # Every merge puts the new game online, but only after the tests and the round above. If one fails, the old page stays.
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, page]
+    needs: [check, page, take-home]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Two merges in a row go online one after the other.
@@ -189,7 +212,7 @@ jobs:
           INDEX: ${{ needs.page.outputs.index }}
         run: |
           for i in $(seq 40); do
-            if [ "$(curl -fsSL "$PAGE?check=$i" | sha256sum | cut -d ' ' -f 1)" = "$INDEX" ]; then echo "The new page is online."; npm run check:page -- "$PAGE"; exit; fi
+            if [ "$(curl -fsSL "$PAGE?check=$i" | sha256sum | cut -d ' ' -f 1)" = "$INDEX" ]; then echo "The new page is online."; npm run check:page -- "$PAGE"; npm run check:card -- "$PAGE"; exit; fi
             sleep 10
           done
           echo "The new page did not come online."
@@ -197,7 +220,7 @@ jobs:
   # A new version in package.json becomes a new release, with exactly the files that were checked.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, windows-app, windows-setup, linux-app, mac-check]
+    needs: [check, take-home, windows-app, windows-setup, linux-app, mac-check]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -44,6 +44,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `goal_bar`, `goal_bar_small`, `goal_fill` | the same goal in one line, for the result and the second screen, and the slices that fill it |
 | `result_goal` | the gold ribbon over the heading of today's best, for the points to the next place |
 | `result_report` | the other side of the result card, with room for four numbers, their bars and the skill title |
+| `take_home`, `take_home_phone`, `take_home_mark`, `take_home_title` | Take it home: the panel with a white field for the QR code, the phone that shows how it works, the small phone on the button, and the gold field on the card page for phones. The game draws the code |
 | `result_card`, `result_board`, `result_row` | after a round: the player's card in the colour of the rank, today's best, and the strip behind the player's row |
 | `combo`, `combo_digits` | the lettering for saves in a row: pop, hold and gone in blue, pink, red and gold, and its numbers |
 | `points_edge`, `points_gold`, `points_red`, `points_blue` | chunky numbers, 9 pixels apart, with `, - + X` and a star (`*`). The edge lies behind the coloured one |

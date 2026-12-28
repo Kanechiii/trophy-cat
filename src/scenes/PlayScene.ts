@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress, type PlaceId } from '../art/places';
 import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../art/signs';
+import { RESULT_BUTTONS } from '../art/leaderboard';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
 import { awardFor } from '../game/award';
@@ -25,7 +26,7 @@ import { Combo } from './Combo';
 import { CutIn } from './CutIn';
 import { Distractions } from './Distractions';
 import { NamePage } from './NamePage';
-import { RESULT_BUTTONS, Result } from './Result';
+import { Result } from './Result';
 import { Ring, type Box } from './Ring';
 import type { RoomScene } from './RoomScene';
 import { today } from '../today';
@@ -46,9 +47,13 @@ const RESULT_LOCK = 1.2;
 const RESULT_SECONDS = 16;
 /** How long the new name stays on the leaderboard before the next player's turn. */
 const NAMED_SECONDS = 7;
+/** Long enough to find a phone and open its camera. */
+const TAKE_HOME_SECONDS = 45;
 /** After the leaderboard and all the cards, the cat plays by itself this long, until somebody clicks. */
 const DEMO_SECONDS = 25;
 const DEMO_MOOD = 2;
+/** The buttons under the result, in the order of RESULT_BUTTONS. The one between them is for the QR code. */
+const [NAME, NEXT] = [0, 2];
 const DARKEST = 0.72;
 /** The speed the running clip was drawn for, in pixels a second. */
 const RUN_CLIP_SPEED = 140;
@@ -135,6 +140,8 @@ export class PlayScene extends Phaser.Scene {
   private named = false;
   /** When the result can be clicked away. */
   private readyAt = RESULT_LOCK;
+  /** When it goes away by itself. */
+  private leaveAt = RESULT_SECONDS;
   private namePage: NamePage | null = null;
   private ring!: Ring;
   /** Where the arrow keys are: a place on the shelf during a round, and a button on the result. */
@@ -244,7 +251,7 @@ export class PlayScene extends Phaser.Scene {
     } else if (this.mode === 'name') this.namePage!.update(seconds);
     else {
       if (this.result!.update(this.modeTime)) gameSound.goal();
-      if (this.modeTime >= RESULT_SECONDS) this.nap();
+      if (this.modeTime >= this.leaveAt) this.nap();
     }
   }
 
@@ -266,9 +273,10 @@ export class PlayScene extends Phaser.Scene {
       else this.wrongControls('USE THE ARROW KEYS');
     } else if (this.mode === 'name') this.namePage!.click(x, y);
     else if (this.modeTime >= this.readyAt) {
-      const [name] = RESULT_BUTTONS;
-      const onName = Math.abs(x - name!.x) <= name!.width / 2 && Math.abs(y - name!.y) <= name!.height / 2;
-      this.leaveResult(onName ? 0 : 1);
+      const button = RESULT_BUTTONS.findIndex((b) => Math.abs(x - b.x) <= b.width / 2 && Math.abs(y - b.y) <= b.height / 2);
+      if (button >= 0) this.pressResult(button);
+      // A click beside the buttons is for the next player too, but never while somebody scans the code.
+      else if (!this.result!.takingHome) this.pressResult(NEXT);
     }
   }
 
@@ -285,10 +293,15 @@ export class PlayScene extends Phaser.Scene {
     this.float(WIDTH / 2, HINT_Y, hint, true);
   }
 
-  private leaveResult(button: number) {
+  private pressResult(button: number) {
     gameSound.click();
-    if (button === 0) this.askName();
-    else this.nap();
+    if (button === NAME) return this.askName();
+    if (button === NEXT) return this.nap();
+    const open = !this.result!.takingHome;
+    this.result!.takeHome(open, this.modeTime);
+    this.leaveAt = open ? this.modeTime + TAKE_HOME_SECONDS : Math.max(RESULT_SECONDS, this.modeTime + NAMED_SECONDS);
+    if (open) gameSound.takeHome();
+    else gameSound.close();
   }
 
   /** The clouds of the landing page part, and the waiting screen starts from its beginning. */
@@ -315,7 +328,7 @@ export class PlayScene extends Phaser.Scene {
       else if (action === 'press') this.cutIn.up || this.hit(this.round.grab(this.aim));
       else if (action === 'left' || action === 'right') this.aim = Phaser.Math.Clamp(this.aim + (action === 'left' ? -1 : 1), 0, SLOTS.length - 1);
     } else if (this.modeTime < this.readyAt) return;
-    else if (action === 'press') this.leaveResult(this.focus);
+    else if (action === 'press') this.pressResult(this.focus);
     else if (action === 'left' || action === 'right' || action === 'up' || action === 'down') this.focus = moveFocus(RESULT_BUTTONS, this.focus, action);
   }
 
@@ -510,7 +523,8 @@ export class PlayScene extends Phaser.Scene {
     this.player = player;
     this.named = false;
     this.readyAt = RESULT_LOCK;
-    this.focus = 0;
+    this.leaveAt = RESULT_SECONDS;
+    this.focus = NAME;
     this.drawResult();
   }
 
@@ -538,7 +552,8 @@ export class PlayScene extends Phaser.Scene {
     this.modeTime = RESULT_SECONDS - NAMED_SECONDS;
     // A double click on DONE must not skip the result.
     this.readyAt = this.modeTime + 0.6;
-    this.focus = 1;
+    this.leaveAt = RESULT_SECONDS;
+    this.focus = NEXT;
     this.drawResult();
   }
 

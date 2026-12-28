@@ -67,6 +67,7 @@ ASSETS = {
     "corner-buttons": (2, WIDE, "blue", [("gear", "still_0", 0, 0), ("sound", "on_0", 32, 0), ("fullscreen", "enter_0", 64, 0)]),
     "cursor": (2, WIDE, "blue", [("click_ring", "out_3", 0, 0), ("cursor", "down_0", 0, 0)]),
     "card": (1, WIDE, "blue", [("card", "still_gold_0", 0, 0), ("medals", "gold_0", -56, 0)]),
+    "take-home": (1, WIDE, "blue", [("take_home_phone", "loop_4", 0, 0), ("take_home_phone", "loop_17", 66, 0), ("take_home_phone", "loop_21", 132, 0)]),
     "medals": (2, WIDE, "blue", [("medals", "gold_0", 0, 0), ("medals", "silver_0", 30, 0), ("medals", "bronze_0", 60, 0)]),
     "paws": (2, WIDE, "white", [("icons", f"paw_{'on' if i < 4 else 'off'}_0", i * 17, 0) for i in range(5)]),
     "goal": (1, WIDE, "blue", [("goal_bar_small", "still_0", 0, 0)]),

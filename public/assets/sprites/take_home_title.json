@@ -1,0 +1,38 @@
+{
+ "image": "take_home_title.png",
+ "cell": [
+  196,
+  38
+ ],
+ "fps": 20,
+ "pivot_pixels_from_top_left": [
+  98.0,
+  19.0
+ ],
+ "clips": {
+  "still": {
+   "first": 0,
+   "frames": 1,
+   "loop": false
+  }
+ },
+ "meta": {
+  "image": "take_home_title.png",
+  "size": {
+   "w": 208,
+   "h": 38
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "still",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ]
+ },
+ "frames": [
+  {"filename":"still_0","frame":{"x":0,"y":0,"w":196,"h":38},"rotated":false,"trimmed":false,"sourceSize":{"w":196,"h":38},"spriteSourceSize":{"x":0,"y":0,"w":196,"h":38},"duration":50,"pivot":{"x":0.5,"y":0.5}}
+ ]
+}

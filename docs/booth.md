@@ -38,6 +38,12 @@ Open Settings between two rounds and press **Leaderboard** beside *Screen 2*. A 
 
 Open Settings and press **Open report** for a document with the leaderboard, accuracy and busy hours, ready to save as a PDF. It needs the app or `npm run booth`. See [Make a report to share](database.md#make-a-report-to-share).
 
+## A trophy to take home
+
+After a round, **Take it home** shows a QR code for 45 seconds. The player points a phone camera at it, and their card opens with a button to keep it as a picture. The booth computer needs no internet for this, but the phone does. **Today's best** brings the list back, and **Next player** makes room at once.
+
+The code holds only what the screen shows already: the name in the game, the trophy and the numbers of the round. The phone opens a page of the game's website, and the website is not told any of that. Like every website, it does see that somebody visits.
+
 ## The booth goal
 
 Everybody fills one bar together: 1,000 saved trophies. Confetti falls when a player fills it, and the next thousand starts. It shows on the waiting screen, after each round and on the second screen. It starts from zero on a new day, and when staff clear the players.
@@ -46,7 +52,7 @@ Everybody fills one bar together: 1,000 saved trophies. Confetti falls when a pl
 
 Every player gets a made-up name. After a round they can replace it with a nickname of up to 10 letters and digits, 4 digits at most. The page asks for a nickname and not a real name, blocks offensive words, and gives a second ACE the name ACE 2. If nobody touches it for 20 seconds, the made-up name stays and the next player can start.
 
-Names stay in the browser on that computer until the game is open on a later day or staff clear the shelf. With the app or `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
+A player who scans the QR code takes their name in the game along, in the link on their own phone. Names stay in the browser on that computer until the game is open on a later day or staff clear the shelf. With the app or `npm run booth` they are also in the database on that computer, until staff clear the shelf or remove them after the event. No filter knows every word, so staff can also replace one name with Shift + C.
 
 ## When something fails
 

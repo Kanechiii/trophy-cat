@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
-import { PAWS, RESULT_BOARD, RESULT_CARD, RESULT_GOAL, RESULT_REPORT, rankLook } from '../art/leaderboard';
-import { typicalReaction } from '../game/award';
+import { PAWS, RESULT_BOARD, RESULT_BUTTONS, RESULT_CARD, RESULT_GOAL, RESULT_REPORT, TAKE_HOME, rankLook } from '../art/leaderboard';
+import { qrFor } from '../art/qr';
+import { typicalMs, typicalReaction } from '../game/award';
 import type { RoundState } from '../game/round';
-import { reactionText, skillReport } from '../game/report';
+import { reactionText, skillReport, skillTitle } from '../game/report';
 import { goalText } from '../game/goal';
+import { cardLink } from '../game/takehome';
 import { pawsFor, type Entry, type Shelf } from '../game/shelf';
 import { gameSound } from '../sound';
 import { AT, GOAL, SHARE_AT, TURN, cuesBetween, resultCues, type TimedCue } from '../sound/result';
@@ -11,11 +13,12 @@ import { GoalBar } from './GoalBar';
 import { Points, RED_INK, pointsText } from './Points';
 import type { Box } from './Ring';
 
-/** Enter a name, or make room for the next player. */
-export const RESULT_BUTTONS: Box[] = [{ x: 158, y: 254, width: 160, height: 26 }, { x: 316, y: 254, width: 132, height: 26 }];
+/** After the panel has unfolded, the code appears from its top to its bottom. */
+const CODE = { after: 0.15, seconds: 0.3 };
+const TODAY = "TODAY'S BEST";
 const EVERY = { paw: 0.09, field: 0.12, row: 0.07 };
 
-const BLUE = 0x00aeef;
+const [BLUE, INK] = [0x00aeef, 0x04121c];
 
 type Item = Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject;
 type Facts = { player: Entry; shelf: Shelf; round: RoundState; named: boolean; readyAt: number; /** Seconds since the round ended. */ now: number; /** False when the player comes back from the name page. */ fresh: boolean };
@@ -33,6 +36,18 @@ export class Result {
   private readonly cues: readonly TimedCue[];
   private heard: number;
   private readonly bars: { at: number; bar: Phaser.GameObjects.Rectangle; share: number }[] = [];
+
+  /** Today's best, and the panel with the QR code that takes its place. */
+  private readonly board: Phaser.GameObjects.Container;
+  private readonly home: Phaser.GameObjects.Container;
+  private readonly homePanel: Phaser.GameObjects.Sprite;
+  private readonly homeParts: Phaser.GameObjects.Container;
+  private readonly code: Phaser.GameObjects.Graphics;
+  private readonly dots: boolean[][];
+  private homeWord!: Phaser.GameObjects.BitmapText;
+  private homeMark!: Phaser.GameObjects.Image;
+  /** When the panel opened, or null while today's best shows. */
+  private homeSince: number | null = null;
 
   constructor(private readonly scene: Phaser.Scene, depth: number, { player, shelf, round, named, readyAt, fresh, now }: Facts) {
     // Coming back from the name page repeats nothing.
@@ -77,9 +92,25 @@ export class Result {
     board.add(this.unfold('result_board', '', fresh, AT.board));
     this.later(board, AT.rows, shelf.board(RESULT_BOARD.rows).map((entry, i) => this.row(entry, i, shelf, entry === player)), EVERY.row);
 
+    this.board = board;
+
     this.ribbon = scene.add.image(RESULT_GOAL.x, RESULT_GOAL.y, 'result_goal', 'still_0').setOrigin(0, 0);
     this.later(board, GOAL.at, [this.ribbon]);
     this.later(board, GOAL.at + GOAL.seconds, [this.letters(0, RESULT_GOAL.words, goalText(shelf, player))]);
+
+    const { code, phone, words } = TAKE_HOME;
+    this.dots = qrFor(cardLink({
+      name: player.name, award: player.award, trophy: player.trophy, title: skillTitle(round), rank: shelf.rank(player), score: player.score, saved: round.saved, combo: round.bestStreak, reaction: typicalMs(round.reactions),
+    }));
+    const corner = Math.floor((this.dots.length * code.dot) / 2);
+    this.code = scene.add.graphics({ x: code.x - corner, y: code.y - corner });
+    this.homePanel = scene.add.sprite(0, 0, 'take_home');
+    this.homeParts = scene.add.container(0, 0, [
+      this.code, scene.add.sprite(phone.x, phone.y, 'take_home_phone').play('take_home_phone/loop'),
+      this.letters(0, words[0]!, 'POINT YOUR PHONE CAMERA AT THE CODE', 'letters'), this.letters(0, words[1]!, 'NO APP AND NO SIGN-UP NEEDED', 'letters'),
+    ]);
+    this.home = scene.add.container(RESULT_BOARD.x, RESULT_BOARD.y, [this.homePanel, this.homeParts]).setVisible(false);
+    this.box.add(this.home);
 
     this.goal = new GoalBar(scene, 'wide', shelf.saved - (player.saved ?? 0), shelf.saved);
     this.box.add([this.goal, this.goal.confetti]);
@@ -88,7 +119,23 @@ export class Result {
     // They come when they can be pressed.
     const button = ({ x, y, width, height }: Box, label: string, colour: string) =>
       scene.add.container(x, y, [scene.add.nineslice(0, 0, 'panels', `${colour}_0`, width, height), this.letters(0, -1, label)]);
-    this.later(this.box, readyAt, [button(RESULT_BUTTONS[0]!, named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'white'), button(RESULT_BUTTONS[1]!, 'NEXT PLAYER', 'blue')]);
+    const home = button(RESULT_BUTTONS[1]!, 'TAKE IT HOME', 'white');
+    this.homeWord = (home.getAt(1) as Phaser.GameObjects.BitmapText).setX(8);
+    this.homeMark = scene.add.image(-54, 0, 'take_home_mark', 'still_0');
+    home.add(this.homeMark);
+    this.later(this.box, readyAt, [button(RESULT_BUTTONS[0]!, named ? 'CHANGE YOUR NAME' : 'ENTER YOUR NAME', 'white'), home, button(RESULT_BUTTONS[2]!, 'NEXT PLAYER', 'blue')]);
+  }
+
+  get takingHome() {
+    return this.homeSince !== null;
+  }
+
+  /** Swaps today's best for the QR code, or back. `time` counts from the end of the round. */
+  takeHome(open: boolean, time: number) {
+    this.homeSince = open ? time : null;
+    if (open) this.homePanel.play('take_home/open').chain('take_home/still');
+    this.homeWord.setText(open ? TODAY : 'TAKE IT HOME').setX(open ? 0 : 8);
+    this.homeMark.setVisible(!open);
   }
 
   /** `time` counts from the end of the round. True once, when this player filled the booth's bar. */
@@ -96,6 +143,9 @@ export class Result {
     gameSound.play(cuesBetween(this.cues, this.heard, time));
     this.heard = time;
     for (const { at, item } of this.steps) item.setVisible(time >= at);
+    if (this.homeSince !== null) this.board.setVisible(false);
+    this.home.setVisible(this.homeSince !== null);
+    this.drawCode(time - (this.homeSince ?? time) - CODE.after);
     const turned = Phaser.Math.Clamp((time - TURN.at) / TURN.seconds, 0, 1);
     this.sides.forEach((side, i) => side.setVisible(turned < 0.5 === (i === 0)).setScale(Math.abs(1 - 2 * turned), 1));
     const filled = this.goal.grow(time - SHARE_AT);
@@ -111,6 +161,15 @@ export class Result {
 
   destroy() {
     this.box.destroy();
+  }
+
+  private drawCode(seconds: number) {
+    this.homeParts.setVisible(seconds >= 0);
+    const { dot } = TAKE_HOME.code;
+    const rows = Math.ceil(this.dots.length * Phaser.Math.Clamp(seconds / CODE.seconds, 0, 1));
+    if (rows === this.code.getData('rows')) return;
+    this.code.setData('rows', rows).clear().fillStyle(INK);
+    this.dots.slice(0, rows).forEach((row, y) => row.forEach((dark, x) => dark && this.code.fillRect(x * dot, y * dot, dot, dot)));
   }
 
   private report(round: RoundState) {

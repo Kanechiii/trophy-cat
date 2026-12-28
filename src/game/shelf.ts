@@ -38,8 +38,9 @@ const MIDDLE = 3;
 /** Far more players than a day at a booth, and small enough for any browser. */
 const MOST_ENTRIES = 1000;
 
-const FIRST = ['Cosmic', 'Gentle', 'Secret', 'Fearless', 'Sunny', 'Quiet', 'Brave', 'Sleepy', 'Lucky', 'Polite', 'Velvet', 'Humble', 'Tiny', 'Jolly', 'Clever', 'Mellow', 'Speedy', 'Fuzzy', 'Golden', 'Curious'];
-const SECOND = ['Waffle', 'Falcon', 'Mitten', 'Pebble', 'Dumpling', 'Comet', 'Noodle', 'Rocket', 'Biscuit', 'Tornado', 'Pancake', 'Yeti', 'Muffin', 'Otter', 'Teapot', 'Badger', 'Cookie', 'Puffin', 'Button', 'Turnip'];
+/** The two words of a made-up name. */
+export const FIRST = ['Cosmic', 'Gentle', 'Secret', 'Fearless', 'Sunny', 'Quiet', 'Brave', 'Sleepy', 'Lucky', 'Polite', 'Velvet', 'Humble', 'Tiny', 'Jolly', 'Clever', 'Mellow', 'Speedy', 'Fuzzy', 'Golden', 'Curious'];
+export const SECOND = ['Waffle', 'Falcon', 'Mitten', 'Pebble', 'Dumpling', 'Comet', 'Noodle', 'Rocket', 'Biscuit', 'Tornado', 'Pancake', 'Yeti', 'Muffin', 'Otter', 'Teapot', 'Badger', 'Cookie', 'Puffin', 'Button', 'Turnip'];
 
 const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
 

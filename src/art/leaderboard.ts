@@ -70,6 +70,14 @@ export const RESULT_BOARD = { x: 354, y: 114, width: 232, height: 204, rows: 6, 
 /** The gold ribbon that covers the heading of today's best: its left and top edge on the board, and the middle of its words. */
 export const RESULT_GOAL = { x: -114, y: -100, width: 228, words: -90 };
 
+/** Under the result: enter a name, take the card home, or make room for the next player. Middles, on the screen. */
+export const RESULT_BUTTONS = [{ x: 113, y: 254, width: 150, height: 26 }, { x: 271, y: 254, width: 150, height: 26 }, { x: 412, y: 254, width: 116, height: 26 }];
+/**
+ * Take it home, in the place of today's best and with the same size and middle. `code` is the middle of the white field for the
+ * QR code, how wide the field is, and how many pixels one dot has. The words are two lines on the gold strip.
+ */
+export const TAKE_HOME = { code: { x: -39, y: 0, size: 147, dot: 3 }, phone: { x: 74, y: 0 }, words: [84, 94] };
+
 /** The second screen. `x` and `y` are the middles of the pictures on the screen, and all other numbers count from there. */
 export const CROWD_BOARD = { x: 318, y: 124, width: 312, height: 232, rows: 8, firstRow: -76.5, rowHeight: 25, medal: -140, name: -126, paws: 34, pawStep: 10, points: 146 };
 export const CROWD_CARD = { x: 82, y: 219, width: 150, height: 90, trophy: { x: -45, y: 0 }, head: { x: 30, y: -34 }, name: { x: 30, y: -15 }, points: 8, rank: 31 };

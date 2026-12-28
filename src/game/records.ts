@@ -1,4 +1,4 @@
-import { typicalReaction } from './award';
+import { typicalMs } from './award';
 import type { Controls } from './controls';
 import { skillTitle } from './report';
 import type { RoundState } from './round';
@@ -56,7 +56,7 @@ export function recordOf(state: RoundState, player: Entry, { started, ended, con
     score: state.score, paws: pawsFor(state.score), trophy: player.trophy, award: player.award, skill_title: skillTitle(state),
     trophies_saved: state.saved, trophies_dropped: state.dropped, best_combo: state.bestStreak,
     early_clicks: state.falseClicks, bluffs_seen: state.bluffs, bluffs_spotted: state.bluffsResisted, tries: state.tries, hits: state.hits,
-    fastest_ms: state.reactions.length ? thousandths(Math.min(...state.reactions)) : null, typical_ms: thousandths(typicalReaction(state.reactions)),
+    fastest_ms: state.reactions.length ? thousandths(Math.min(...state.reactions)) : null, typical_ms: typicalMs(state.reactions),
     seconds_played: tenths(state.time), seconds_won: tenths(state.added),
     controls, place,
   };
