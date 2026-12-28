@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, signFor } from '../src/art/signs';
+import { DECOYS } from '../src/game/decoys';
+import { GOLDEN_BETWEEN, moodBy } from '../src/game/pace';
 import { MOODS } from '../src/game/score';
 
 const drawn = readFileSync('art/source/signs.py', 'utf8');
@@ -21,6 +23,13 @@ describe.each(MOODS.map((mood, i) => ({ ...mood, i })).slice(1))('the sign for $
     const { clips } = JSON.parse(readFileSync(`public/assets/sprites/${sheet}.json`, 'utf8')) as { clips: Record<string, { loop: boolean }> };
     expect(Object.entries(clips).map(([clip, { loop }]) => [clip, loop])).toEqual([['pop', false], ['hold', true], ['gone', false]]);
   });
+});
+
+it('warns of what is new as Boss Cat, and not of the gold that has already fallen', () => {
+  const boss = MOODS.length - 1;
+  expect(GOLDEN_BETWEEN[1]).toBeLessThanOrEqual(moodBy(boss));
+  expect(Object.entries(DECOYS).filter(([, { from }]) => from === boss).map(([kind]) => kind).sort()).toEqual(['alarm', 'cardboard']);
+  expect(words(signFor(boss))?.[2]).toBe('SPOT THE FAKES!');
 });
 
 it('has a sign for the finale, with the points of Boss Cat', () => {

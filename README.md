@@ -195,7 +195,7 @@ The game picks one of the six places at random for each round, so the queue sees
 
 | ASSET | WHAT IT IS FOR |
 | --- | --- |
-| <img src="docs/media/assets/sign.png" width="328" alt="Heavy red comic letters with the words Boss Cat, x5 and Guard the gold"><br>**Mood titles** | Slam into a manga page that announces a new mood and what a save is worth now |
+| <img src="docs/media/assets/sign.png" width="328" alt="Heavy red comic letters with the words Boss Cat, x5 and Spot the fakes"><br>**Mood titles** | Slam into a manga page that announces a new mood and what a save is worth now |
 | <img src="docs/media/assets/combo.png" width="328" alt="The golden word Combo with the number 27"><br>**Combo** | Counts saves in a row, from three on. It turns pink, red and gold |
 | <img src="docs/media/assets/points.png" width="328" alt="The golden number +2,679"><br>**Points** | Rise in gold when points are won, and sink in red when they are lost |
 | <img src="docs/media/assets/catch-ring.png" width="328" alt="A white ring behind a tilted star trophy"><br>**Catch ring** | Confirms a save the moment it happens |
@@ -273,7 +273,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 797 automatic tests cover the rules, the booth program and the database.
+- 798 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - On Windows the setup file is also updated and removed, and a saved round has to survive that. The Mac app is checked on an Apple chip and on an Intel chip.
 - The Mac and Linux apps are also checked in Safari and Firefox, for computers without Chrome or Edge.
