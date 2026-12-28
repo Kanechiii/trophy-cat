@@ -1,3 +1,4 @@
+import { TIME_UP_SECONDS } from '../game/countdown';
 import type { RoundEvent, RoundState } from '../game/round';
 import { Crowd, type Cheer } from './crowd';
 import { Director, type Cue, type KindOf } from './director';
@@ -43,11 +44,13 @@ export const gameSound = {
     speaker.play([{ sound: 'click' }, ...(landsIn ? [{ sound: 'leap', delay: 0.02 } as const, { sound: 'land', delay: landsIn } as const] : [{ sound: 'yawn', delay: 0.08 } as const])]);
     cheer(crowd.begin());
   },
-  finish() {
-    speaker.setLevel('nap', 2);
-    speaker.play([{ sound: 'purr', delay: 1.7 }]);
+  /** The clock rings. The music stops at once, and comes back softly with the result. */
+  timeUp() {
+    speaker.setLevel('nap', 2 + TIME_UP_SECONDS);
     cheer(crowd.end());
   },
+  /** The result opens. */
+  finish: () => speaker.play([{ sound: 'purr', delay: 1.7 }]),
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf) {
     speaker.play(director.events(events, state, kindOf));
     cheer(crowd.react(events, state));

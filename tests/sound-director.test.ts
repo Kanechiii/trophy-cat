@@ -233,6 +233,13 @@ describe('the combo and the clock', () => {
     expect(over()).not.toContain('combo_over');
   });
 
+  it('rings the clock when time is up, and only then plays the last tune', () => {
+    const cues = new Director().events([{ kind: 'end' }], at(0), kind);
+    const bells = cues.filter(({ sound }) => sound === 'ding').map(({ delay = 0 }) => delay);
+    expect(bells).toHaveLength(3);
+    expect(cues.find(({ sound }) => sound === 'finish')!.delay).toBeGreaterThan(Math.max(...bells));
+  });
+
   it('winds up once for every second won', () => {
     const heardFor = (seconds: number) => heard({ kind: 'time', seconds, x: 200, y: 180 } as RoundEvent).filter((sound) => sound === 'wind').length;
     expect(heardFor(2)).toBe(2);

@@ -88,7 +88,7 @@ it('has every clip the page and the messages play', () => {
   for (const name of [...Object.keys(MENU), ...Object.keys(CREDITS.buttons)]) expect(Object.keys(sheet(name).clips)).toEqual(expect.arrayContaining(['idle', 'over', 'down']));
   expect(Object.keys(sheet('menu_play').clips)).toContain('wait');
   for (const name of ['page_credits', 'page_help']) expect(Object.keys(sheet(name).clips)).toEqual(['open', 'still', 'close']);
-  for (const name of ['sign_start', 'sign_demo', 'sign_fall', 'sign_start_keys', 'sign_fall_keys']) {
+  for (const name of ['sign_start', 'sign_demo', 'sign_fall', 'sign_start_keys', 'sign_fall_keys', 'sign_time']) {
     expect(Object.entries(sheet(name).clips).map(([clip, { loop }]) => [clip, loop])).toEqual([['pop', false], ['hold', true], ['gone', false]]);
   }
 });
