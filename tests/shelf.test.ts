@@ -116,15 +116,17 @@ describe('players', () => {
     expect(open(JSON.stringify({ day: DAY, players: [old] })).newest!.saved).toBeNull();
   });
 
-  it('are listed best first, with samples only in the empty places', () => {
+  it('are listed best first, and nobody has to share the list with samples', () => {
     const shelf = open();
+    expect(shelf.top(5).every((e) => e.sample)).toBe(true);
     shelf.add(entry('Low', 5));
     shelf.add(entry('High', 9000));
-    const top = shelf.top(5);
-    expect(top.map((e) => e.score)).toEqual([...top.map((e) => e.score)].sort((a, b) => b - a));
-    expect(top.filter((e) => !e.sample).map((e) => e.name)).toEqual(['High', 'Low']);
+    expect(shelf.top(5).map((e) => e.name)).toEqual(['High', 'Low']);
+    expect(shelf.board(5).map((e) => e.name)).toEqual(['High', 'Low']);
     for (let i = 0; i < 5; i++) shelf.add(entry(`P${i}`, 50));
-    expect(shelf.top(5).some((e) => e.sample)).toBe(false);
+    expect(shelf.top(5)).toHaveLength(5);
+    shelf.clear();
+    expect(shelf.top(5).every((e) => e.sample)).toBe(true);
   });
 
   it('are ranked among real players only', () => {

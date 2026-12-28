@@ -197,10 +197,9 @@ export class Shelf {
     entry.drops += drops;
   }
 
-  /** Best scores first. Samples only fill the places no player has taken. */
+  /** Best scores first. Samples show what the list is for until somebody has played, and then leave it to real players. */
   top(count: number): Entry[] {
-    const players = this.best(count);
-    return byScore([...players, ...byScore(this.samples).slice(0, count - players.length)]);
+    return this.count ? this.best(count) : byScore(this.samples).slice(0, count);
   }
 
   /** The same list, but the newest player always gets a line, so they can find themselves. */

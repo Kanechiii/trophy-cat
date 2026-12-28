@@ -1,4 +1,4 @@
-import type { Shelf } from './shelf';
+import type { Entry, Shelf } from './shelf';
 
 /** The second screen is the same page with this in its address, so it also works from the offline file. */
 const [KEY, VALUE] = ['screen', 'leaderboard'];
@@ -11,6 +11,9 @@ export function crowdAddress(address: string): string {
   url.hash = '';
   return url.href;
 }
+
+/** The queue never sees a score below zero, only what that player saved. */
+export const crowdScore = ({ score, saved }: Entry): string => (score < 0 ? `${saved ?? 0} SAVED` : score.toLocaleString('en-US'));
 
 /** Everything the second screen shows about the players. It only draws again when this changes. */
 export function crowdLook(shelf: Shelf, rows: number): string {

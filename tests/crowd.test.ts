@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { CROWD_BOARD, CROWD_CARD } from '../src/art/leaderboard';
-import { crowdAddress, crowdLook, isCrowdScreen } from '../src/game/crowd';
+import { crowdAddress, crowdLook, crowdScore, isCrowdScreen } from '../src/game/crowd';
 import { HEIGHT, WIDTH } from '../src/game/screen';
 import { Shelf, type Entry } from '../src/game/shelf';
 
@@ -38,6 +38,14 @@ it('changes when a player is added, renamed or cleared, and not in between', () 
   seen.push(look());
   expect(new Set(seen).size).toBe(4);
   expect(crowd.board(CROWD_BOARD.rows).map(({ id }) => id)).toContain('low');
+});
+
+it('shows the queue what a player saved, and never a score below zero', () => {
+  expect(crowdScore(player('good', 12345))).toBe('12,345');
+  expect(crowdScore(player('none', 0))).toBe('0');
+  expect(crowdScore(player('low', -900))).toBe('3 SAVED');
+  // From before saves were counted.
+  expect(crowdScore({ ...player('old', -900), saved: null })).toBe('0 SAVED');
 });
 
 it('fits its pictures on the screen, and the rows on the board', () => {

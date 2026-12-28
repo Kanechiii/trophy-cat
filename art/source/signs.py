@@ -14,7 +14,7 @@ SIGNS = {   # sheet: (word, how much a point is worth, the short line, letter co
     "sign_cheeky": ("CHEEKY!", "X2", "NOW IT BLUFFS!", "blue", "navy"),
     "sign_scheming": ("SCHEMING!", "X3", "WATCH THE DARK!", "blue_dk", "navy"),
     "sign_zoomies": ("ZOOMIES!", "X4", "IT WILL NOT SIT STILL!", "pink", "rose"),
-    "sign_boss": ("BOSS CAT!", "X5", "GUARD THE GOLD!", "red", "red_dk"),
+    "sign_boss": ("BOSS CAT!", "X5", "SPOT THE FAKES!", "red", "red_dk"),
     "sign_finale": ("FINALE!", "X5", "EVERYTHING FALLS!", "gold", "gold_dk"),
 }
 # Fat letters as strokes. Across 0 to 1, up 0 to 1. Drawn for this game.
