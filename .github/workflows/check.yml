@@ -68,6 +68,9 @@ jobs:
       - run: PICTURE=linux-window.png xvfb-run -a tools/check-app.sh window "$DATA" trophy-cat
       # The folder for other systems, on a computer that has only Firefox. An update must keep the scores.
       - run: |
+          which firefox xdg-open xdg-settings || true; ls -l /usr/bin/firefox /usr/bin/x-www-browser /usr/share/applications | head -40 || true; xdg-settings get default-web-browser || true
+          (BROWSER=firefox xvfb-run -a timeout 15 bash -x /usr/bin/xdg-open http://example.com 2>&1 | tail -60) || true
+          (xvfb-run -a timeout 12 firefox --new-window http://example.com 2>&1 | tail -20) || true
           tar -xzf Trophy-Cat-Linux.tar.gz
           sudo apt-get remove -y trophy-cat
           PICTURE=linux-tab.png TROPHY_CAT_BROWSER=default BROWSER=firefox xvfb-run -a tools/check-app.sh tab "$DATA" trophy-cat/trophy-cat

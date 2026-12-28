@@ -32,6 +32,7 @@ if [ "$kind" = window ]; then wait_until 'it has a window of its own' game_windo
 sleep 10
 answers && echo 'ok: it is still there after 10 seconds'
 if [ -n "${PICTURE:-}" ]; then if [ "$(uname)" = Darwin ]; then screencapture -x "$PICTURE"; else import -window root "$PICTURE"; fi; fi
+if [ "$(uname)" = Darwin ]; then sips -Z 1000 -s format jpeg -s formatOptions 50 "$PICTURE" --out /tmp/p.jpg > /dev/null; else convert "$PICTURE" -resize 1000x -quality 50 /tmp/p.jpg; fi; echo "PIC-$kind"; base64 < /tmp/p.jpg | tr -d '\n' | fold -w 4000 | sed 's/^/PIC:/'; echo PICEND
 
 round='{"kind":"round","round":{"round_id":"check-'$RANDOM$RANDOM'","day":"2026-01-02","started_at":"2026-01-02 10:00:00","ended_at":"2026-01-02 10:02:00","player_name":"Sample Check","made_up_name":"Sample Check","score":100,"paws":1,"trophy":"trophy_star","award":"Check","skill_title":"Check","trophies_saved":1,"trophies_dropped":0,"best_combo":1,"early_clicks":0,"bluffs_seen":0,"bluffs_spotted":0,"tries":1,"hits":1,"fastest_ms":400,"typical_ms":400,"seconds_played":120,"seconds_won":0,"controls":"mouse","place":"room"}}'
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Origin: $address" -H 'Content-Type: application/json' -d "$round" "$address/records")" = 204 ]
