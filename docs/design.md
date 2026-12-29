@@ -29,12 +29,12 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 
 | Mood | Starts by* | Or from score* | Points | Fall time* | What is new |
 | --- | --- | --- | --- | --- | --- |
-| Curious | 0:00 | 0 | x1 | 1.50 s | Single pushes |
-| Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift, the yarn ball |
-| Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, cactus and fishbowl, tail sweeps, fake naps |
-| Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf and drops up to three. The stack of papers |
-| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | A red-eyed boss with a heartbeat, and falls that speed up for a player on a long combo. The red alarm clock and the cardboard trophy |
-| Finale | 1:40 | | x5 | 0.80 s | Hardly a pause, no clock trick or nap, and up to four trophies in the air |
+| Curious | 0:00 | 0 | x1 | 1.50 s | Single pushes. After the first one, a trophy may shake when the cat walks past |
+| Cheeky | 0:16 | 600 | x2 | 1.20 s | Bluffs, double pushes, the toy mouse gift, the yarn ball. A second trophy shakes while the cat holds the first, and never falls |
+| Scheming | 0:36 | 2,100 | x3 | 1.05 s | The room dims, the cat leaps across the desk, the drinking glass, cactus and fishbowl, tail sweeps, fake naps. The second trophy that shakes falls half of the time, at the same moment as the first |
+| Zoomies | 1:00 | 5,600 | x4 | 0.95 s | The cat runs the shelf, shakes every trophy it passes and drops up to three. The stack of papers |
+| Boss Cat | 1:24 | 11,500 | x5 | 0.90 s | The stomp. A red-eyed boss with a heartbeat, and falls that speed up for a player on a long combo. The red alarm clock and the cardboard trophy |
+| Finale | 1:40 | | x5 | 0.80 s | Opens with a stomp. Hardly a pause, no clock trick or nap, and up to four trophies in the air |
 
 - Once in every round, at a random moment* between 40 and 84 seconds, one trophy turns to gold and sparkles. The cat goes for it at once, and half of the time it bluffs first. The trophy falls once, and then the player's own trophy is back in its place, without any new damage.
 - Inside a mood the cat warms up: falls, pauses and its running slide toward the next line of the table, so it gets harder all the time.
@@ -42,6 +42,10 @@ A mood starts at its time, or sooner with enough points, and never drops during 
 - The page only comes when nothing is about to drop. When a mood is due, the cat finishes the trick it is in, then sits still until no trophy, clock or toy mouse is left to deal with. So a mood can start up to about 5 seconds after its time in the table. Each page hits harder than the one before. It never flashes more than three times in a second, which `tests/cutin.test.ts` measures. The times are in `src/game/cutin.ts`.
 - Each mood opens with a toy mouse to catch, then shows its new trick.
 - From Scheming to the end the cat leaps*: it reaches for one trophy, jumps at least three places across the desk in half a second, and at once pushes another one there or bluffs.
+- **Fake shakes.** A trophy that shakes wobbles and sounds exactly like one under the cat's paw. It still stands, so a click on it is too early and says "Only shaking!". Only leaving the shelf is a fall. Half* of the trophies the cat walks, runs or leaps past shake for 0.55 seconds*, but never the one it is going for, and none before the first push of a round.
+- **The second trophy.** From Cheeky on, the cat holds one trophy while another one shakes, at least two places away. A quarter* of the time it is all a bluff and nothing falls. In Cheeky only the first can fall. From Scheming on both fall together half* of the time, and 60 percent* with Boss Cat.
+- **The stomp.** Boss Cat brings one paw down and everything on the desk shakes. 0.4 seconds later the other paw comes down, and two or three trophies, picked at random, start to fall at the same moment while the rest go on shaking. Boss Cat and the finale both open with it.
+- Trophies that start to fall together take 16 percent* longer for each extra one, so a quick hand can flick from one to the next and save them all. `tests/shakes.test.ts` plays that hand.
 - Seven clocks fall in a round, at fixed moments. A catch adds 3 seconds in Cheeky (two clocks), 5 in Scheming (two), 2 in Zoomies (one) and 6 as Boss Cat (two). The number falls with the clock. All seven make exactly 30, and none falls in the finale, so there is one finale of 20 seconds.
 - Times in the table are for a player who catches no clock. Time won makes the mood it is won in longer.
 - Boss Cat dares good players: a run of 25 saves makes trophies fall up to 25% faster*. One miss and it is gentle again.

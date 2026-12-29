@@ -54,7 +54,10 @@ const FALLS = [...MOODS.map((mood) => mood.fallSeconds), LAST_FALL_SECONDS];
 const DARE = 0.25;
 const DARE_STREAK = 25;
 
-export function fallSecondsAt(mood: number, heat: number, streak: number): number {
+/** Trophies that start to fall at the same moment take this much longer for each extra one, so a hand can reach them all. */
+const TOGETHER = 0.16;
+
+export function fallSecondsAt(mood: number, heat: number, streak: number, together = 1): number {
   const dare = mood === MOODS.length - 1 ? DARE * Math.min(1, streak / DARE_STREAK) : 0;
-  return warm(FALLS, mood, heat) * (1 - dare);
+  return warm(FALLS, mood, heat) * (1 - dare) * (1 + TOGETHER * (together - 1));
 }

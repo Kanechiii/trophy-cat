@@ -92,7 +92,8 @@ npm run dev
 2. **Click the trophy in the air.** Fast saves and long streaks earn more.
 3. **Don't click early.** A trophy that still stands costs points and ends the streak.
 4. **Leave the junk alone.** Yarn, a fishbowl and a cardboard trophy fall as well, and clicking them costs points.
-5. **Catch the clock.** It adds seconds to the round.
+5. **Shaking is not falling.** A trophy may wobble and stay. When the boss stomps, flick from one falling trophy to the next.
+6. **Catch the clock.** It adds seconds to the round.
 
 The mouse is all you need. A round can also be played with the arrow keys and Space.
 
@@ -113,6 +114,10 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | ![The result with a QR code in place of today's best](docs/media/take-home.png) | ![The same card with its trophy on the page for phones](docs/media/trophy-card.png) |
 | **Take it home.** The booth needs no Wi-Fi to make the code | **The trophy card.** On the player's phone, with a button that downloads it |
 
+![Boss Cat brings one paw down and the whole shelf shakes, then the other one, and two trophies fall at once](docs/media/stomp.gif)
+
+**The stomp.** One paw shakes everything, the other drops two or three trophies at the same moment. Which ones?
+
 ![Five pictures from a phone: the page that asks to turn it, the first page, a round, the settings and the result](docs/media/phone.png)
 
 **On a phone.** The online game asks to be turned, fills the screen where the browser allows it, and is played with a finger. It is made for a computer first.
@@ -123,12 +128,12 @@ Every player meets all five moods. A strong player meets them sooner, so the cha
 
 | MOOD | STARTS BY | OR FROM SCORE | POINTS | WHAT IS NEW |
 | --- | --- | --- | --- | --- |
-| Curious | 0:00 | 0 | x1 | Slow, clear pushes that teach the rule |
-| Cheeky | 0:16 | 600 | x2 | Bluffs, double pushes and a yarn ball |
-| Scheming | 0:36 | 2,100 | x3 | Darkness, leaps, fake naps and tail sweeps |
-| Zoomies | 1:00 | 5,600 | x4 | Runs that drop up to three trophies |
-| Boss Cat | 1:24 | 11,500 | x5 | Falls that speed up for a player on a long streak |
-| Finale | 1:40 | | x5 | Up to four trophies in the air at once |
+| Curious | 0:00 | 0 | x1 | Slow, clear pushes that teach the rule. A trophy may shake as the cat walks past, but it stays |
+| Cheeky | 0:16 | 600 | x2 | Bluffs, double pushes and a yarn ball. A second trophy shakes beside the real one and never falls |
+| Scheming | 0:36 | 2,100 | x3 | Darkness, leaps, fake naps and tail sweeps. Now the shaking one may really fall, at the same moment |
+| Zoomies | 1:00 | 5,600 | x4 | Runs that shake every trophy on the way and drop up to three |
+| Boss Cat | 1:24 | 11,500 | x5 | The stomp: everything shakes, then two or three trophies fall at once. Falls speed up on a long streak |
+| Finale | 1:40 | | x5 | Opens with a stomp. Up to four trophies in the air at once |
 
 A round lasts 2 minutes. Caught clocks add up to 30 seconds, so it always stays under three.
 
@@ -145,6 +150,7 @@ Every asset was drawn for this game, on one pixel grid and with one palette of 2
 | <img src="docs/media/assets/cat-bluff.png" width="160" alt="The cat sits back with a smug look"><br>**The bluff** | It reached and held, but never pushed. A click now costs points |
 | <img src="docs/media/assets/cat-tail.png" width="160" alt="The cat stretches its tail out to one side"><br>**The tail sweep** | Knocks off a trophy on one side while the cat looks to the other |
 | <img src="docs/media/assets/cat-leap.png" width="160" alt="The cat jumps with all four legs stretched"><br>**The leap** | Moves the danger across the shelf in half a second. Runs in Zoomies drop up to three trophies |
+| <img src="docs/media/assets/cat-stomp.png" width="160" alt="Boss Cat with one paw raised high"><br>**The stomp** | One paw makes the whole shelf shake, the other drops two or three trophies at once. Only Boss Cat does it |
 | <img src="docs/media/assets/cat-nap.png" width="160" alt="The cat sleeps with closed eyes"><br>**The nap** | Shows that the booth is free. In a round, it is sometimes a trap |
 | <img src="docs/media/assets/cat-front.png" width="160" alt="The cat jumps at the player with both paws up"><br>**The visitor** | While nobody plays, it jumps off the desk to the glass of the screen, follows the mouse pointer and slaps at it. A click sends it back to the desk, and the round begins |
 | <img src="docs/media/assets/cat-offended.png" width="160" alt="The cat frowns with flat ears"><br>**The offended cat** | Tells the player that the click came too early |

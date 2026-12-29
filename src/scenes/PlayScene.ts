@@ -64,10 +64,16 @@ const HINT_Y = 92;
 /** The middle of a message on its cloud, just below the shelf. */
 const SIGN_Y = 220;
 const QUAKE = { milliseconds: 280, share: 0.004 };
+/** The second paw of a stomp. Weaker than the boss, because a click has to hit right after it. */
+const THUMP = { milliseconds: 160, share: 0.003 };
+/** Everything on the desk jumps a little when a paw comes down. */
+const HOP = { seconds: 0.2, height: 3, hard: 6 };
+/** Puffs of dust lie on top of the desk. */
+const DUST_Y = SHELF_Y - 14;
 const AFTERSHOCK = { milliseconds: 520, share: 0.006 };
 const DEPTH = { aura: 9, cat: 10, trophy: 20, mark: 25, floor: 26, dark: 30, eyes: 31, front: 33, message: 35, loose: 38, falling: 40, extras: 45, aim: 46, effects: 50, hud: 60, text: 61, result: 70, name: 72, cutIn: 80 };
 
-const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise'];
+const MOOD_CLIPS: CatClip[] = ['purr', 'doze_off', 'doze', 'wake', 'arrive', 'boss_rise', 'stomp'];
 function sheetWith(clip: string): CatSheet {
   if (/^(tail|nap_push|run|leap)_/.test(clip)) return 'cat_tricks';
   if (clip === 'nap' || (MOOD_CLIPS as string[]).includes(clip)) return 'cat_moods';
@@ -114,6 +120,8 @@ export class PlayScene extends Phaser.Scene {
   private savedFrom: number[] = [];
   private lastPhase: Trophy['phase'][] = [];
   private boss = false;
+  /** How long ago a paw hit the desk, and how high that threw things. */
+  private hop = { age: Infinity, height: 0 };
   private lastBeat = -1;
   private lastCatX = 0;
   private mouse!: Phaser.GameObjects.Sprite;
@@ -485,6 +493,7 @@ export class PlayScene extends Phaser.Scene {
     this.stopWaiting();
     this.setDarkness(0);
     this.lastBeat = -1;
+    this.hop = { age: Infinity, height: 0 };
     this.boss = false;
     // Also in the demo, so the place does not change under the click that starts a round.
     this.room.toughen(0);
@@ -614,6 +623,7 @@ export class PlayScene extends Phaser.Scene {
     const { state } = this.round;
     this.drawCat(seconds);
     if (this.mode === 'round') gameSound.frame(state, this.kindOf);
+    this.hop.age += seconds;
     state.trophies.forEach((t) => this.drawTrophy(t));
 
     const { mouse, decoy } = state;
@@ -721,7 +731,8 @@ export class PlayScene extends Phaser.Scene {
       // The "saved" clip runs a little longer than the trip back to the shelf.
       const settling = sprite.anims.isPlaying && sprite.anims.getName().endsWith('/saved');
       if (settling) return;
-      if (this.touched() === t.id) sprite.play(`${sheet}/wobble`, true);
+      sprite.y = TROPHY_Y - this.hopNow();
+      if (this.touched() === t.id || t.shake > 0) sprite.play(`${sheet}/wobble`, true);
       else sprite.stop().setTexture(sheet, 'still_0');
     }
   }
@@ -733,6 +744,12 @@ export class PlayScene extends Phaser.Scene {
     if (!side) return null;
     const at = cat.x + (side === 'left' ? -PUSH_REACH : PUSH_REACH);
     return SLOTS.findIndex((x) => Math.abs(x - at) < 1);
+  }
+
+  /** Whole pixels above the desk. */
+  private hopNow() {
+    const share = this.hop.age / HOP.seconds;
+    return share < 1 ? Math.round(this.hop.height * 4 * share * (1 - share)) : 0;
   }
 
   private sheetFor(id: number, dropsThisRound: number): string {
@@ -764,6 +781,12 @@ export class PlayScene extends Phaser.Scene {
         const { x, y } = state.trophies[e.id]!;
         this.effect('catch_ring', x, y);
         this.float(x, y - 66, 'GOLDEN TROPHY!');
+      } else if (e.kind === 'stomp') {
+        this.hop = { age: 0, height: e.hard ? HOP.hard : HOP.height };
+        for (const side of e.hard ? [-1, 1] : [1]) this.effect('dust', state.cat.x + side * 22, DUST_Y);
+        if (!e.hard) continue;
+        this.quake(THUMP);
+        for (const t of state.trophies) if (t.phase === 'standing' && Math.abs(t.x - state.cat.x) > 1) this.effect('dust', t.x, DUST_Y);
       } else if (e.kind === 'bluff') this.float(state.cat.x, SHELF_Y - 104, 'JUST KIDDING!');
       else if (e.kind === 'save') {
         this.savedFrom[e.id] = e.y;
@@ -781,7 +804,7 @@ export class PlayScene extends Phaser.Scene {
       } else if (e.kind === 'false') {
         this.combo.end();
         this.effect('huff', state.cat.x, SHELF_Y - 96, 0.8);
-        this.float(state.trophies[e.id]!.x, TROPHY_Y - 60, 'TOO EARLY!', 'dark');
+        this.float(state.trophies[e.id]!.x, TROPHY_Y - 60, state.trophies[e.id]!.shake > 0 ? 'ONLY SHAKING!' : 'TOO EARLY!', 'dark');
         if (e.cost) this.floatPoints(state.trophies[e.id]!.x, TROPHY_Y - 38, -e.cost);
       } else if (e.kind === 'bonus') {
         this.effect('hearts', e.x, e.y);

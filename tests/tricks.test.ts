@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SLOTS } from '../src/game/screen';
 import { LEAVES, LENGTH, makeRandom, nextTrick, planTrick, type Shelf, type Trick } from '../src/game/tricks';
 
-const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'decoy', 'clock', 'golden', 'leap', 'zoomies'];
+const ALL: Trick[] = ['push', 'tap', 'stare', 'double', 'tail', 'nap', 'gift', 'decoy', 'clock', 'golden', 'leap', 'zoomies', 'shake', 'stomp'];
 const full: Shelf = { catX: SLOTS[3]!, standing: Array(7).fill(true), mood: 2, first: false };
 const falls = (beats: ReturnType<typeof planTrick>) => beats.flatMap((b) => b.cues ?? []).flatMap((c) => (c.kind === 'fall' ? [c.slot] : []));
 const art = (sheet: string) => JSON.parse(readFileSync(`public/assets/sprites/${sheet}.json`, 'utf8'));
