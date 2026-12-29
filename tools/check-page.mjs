@@ -149,6 +149,20 @@ async function badConnection() {
   await context.close();
 }
 
+/** Safari on a computer that has just started can fail to read a drawing back. The game must start without that. */
+async function noPixels() {
+  const { context, page, faults } = await visit();
+  await page.addInitScript(() => {
+    CanvasRenderingContext2D.prototype.getImageData = () => {
+      throw new DOMException('The object is in an invalid state.', 'InvalidStateError');
+    };
+  });
+  await page.goto(address);
+  await ready(page, 30).catch(() => {});
+  expect(await page.evaluate(() => !!window.checked?.scene.getScene('landing')?.ready), `the game starts where no pixel can be read back ${faults.slice(0, 2).join(', ')}`);
+  await context.close();
+}
+
 /** Old art from an earlier visit must never mix with a newer game, so every piece carries the version of the art. */
 async function versions() {
   const { context, page } = await visit();
@@ -262,7 +276,7 @@ async function phones() {
 /** Turns "it took too long" into a finding, so the other checks still run. */
 const run = (check) => check().catch((error) => expect(false, `${check.name}: ${error.message.split('\n')[0]}`));
 try {
-  await Promise.all([secondScreen, loading, badConnection, versions].map(run));
+  await Promise.all([secondScreen, loading, badConnection, versions, noPixels].map(run));
   // One after the other, or a slow computer lets a trophy fall before the tap arrives.
   await run(phones);
   await run(wholeRound);
