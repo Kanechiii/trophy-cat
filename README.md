@@ -272,6 +272,8 @@ Staff keys, the second screen and troubleshooting are explained in `docs/booth.m
 
 ## OUR APPROACH (METHODOLOGY)
 
+<p align="center"><img src="docs/media/methodology.gif" width="960" alt="Animated picture of the methodology in six steps. The problem: a booth game has about ten seconds. One scene: a cat and a shelf of trophies. One rule: click a trophy only when it falls. The cat gets tougher: it bluffs, runs and becomes a boss. Rules before art: exact numbers, a failing test, the code, a check, then the drawing. Ready for the next player: a skill report, a live leaderboard and a clean reset."></p>
+
 A booth game has about ten seconds to win over somebody who is walking past. So we began with a scene that everybody understands at once, a cat and a shelf, and added one rule: click only when it falls.
 
 The depth comes from the cat and not from the controls. It learns to bluff, turns off the light, runs, and becomes a boss. Reaction, focus and self-control are what gamers train, so the game measures them and gives them back as a skill report after each round.
