@@ -38,17 +38,6 @@ Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrai
 | **A local live leaderboard** | Today's best on a second monitor, updated the moment a round ends, without Wi-Fi |
 | **A complete playable loop** | Start, play, result, next player |
 
-### FOR JUDGES
-
-| TO SEE | GO TO |
-| --- | --- |
-| **The game** | [Play it in the browser](https://kanechiii.github.io/trophy-cat/). One round shows the whole loop, takes 2 to 3 minutes with the menus, and needs no account |
-| **The clean reset** | Finish a round and leave the mouse alone. The game goes back to the sleeping cat for the next player |
-| **The second screen** | Open Settings between two rounds and press **Leaderboard** beside *Screen 2* |
-| **The booth version** | The [app for Windows, Mac or Linux](https://github.com/Kanechiii/trophy-cat/releases/latest), with the database and the report. It plays without internet |
-| **Our approach** | [The methodology](#our-approach-methodology), in this file |
-| **The JetBrains tools** | [What each tool did](#built-with-jetbrains), and the full story in [AI_SHOWCASE.md](AI_SHOWCASE.md) |
-
 ## THE IDEA
 
 A cat walks along a shelf, looks you in the eye and pushes a trophy off. Click a trophy **only when it falls**. Everything else is the cat trying to trick you.
