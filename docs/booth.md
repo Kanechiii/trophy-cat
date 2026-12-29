@@ -40,7 +40,7 @@ Open Settings and press **Open report** for a document with the leaderboard, acc
 
 ## A trophy to take home
 
-After a round, **Take it home** shows a QR code for 45 seconds. The player points a phone camera at it, and their card opens with a button to keep it as a picture. The booth computer needs no internet for this, but the phone does. **Today's best** brings the list back, and **Next player** makes room at once.
+After a round, **Take it home** shows a QR code for 45 seconds. The player points a phone camera at it, and their card opens with one button, **Download trophy**, which saves the card with its stats as a picture. On an iPhone, Safari asks first and puts it in the Files app. The booth computer needs no internet for this, but the phone does. **Today's best** brings the list back, and **Next player** makes room at once.
 
 The code holds only what the screen shows already: the name in the game, the trophy and the numbers of the round. The phone opens a page of the game's website, and the website is not told any of that. Like every website, it does see that somebody visits.
 

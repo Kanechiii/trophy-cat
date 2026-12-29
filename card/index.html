@@ -17,10 +17,9 @@
       main { position: relative; display: flex; flex-direction: column; align-items: center; }
       #sky { position: fixed; z-index: -1; left: 0; bottom: 0; }
       canvas { display: block; image-rendering: pixelated; }
-      nav { display: flex; }
-      nav > * { display: block; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      nav > :active { transform: translateY(2px); }
-      nav > :focus-visible { outline: 3px solid #04121c; outline-offset: 2px; }
+      #download { display: block; -webkit-tap-highlight-color: transparent; }
+      #download:active { transform: translateY(2px); }
+      #download:focus-visible { outline: 3px solid #04121c; outline-offset: 2px; }
       p { margin: 12px 16px; color: #04121c; font: 13px/1.5 system-ui, sans-serif; text-align: center; }
       #problem { margin: 40vh 24px; font-size: 18px; }
       [hidden] { display: none !important; }
@@ -30,10 +29,8 @@
     <canvas id="sky" aria-hidden="true"></canvas>
     <main>
       <canvas id="card" role="img"></canvas>
-      <nav>
-        <button id="share" type="button" hidden></button>
-        <a id="play" href="../" hidden></a>
-      </nav>
+      <a id="download" data-with-card hidden></a>
+      <p data-with-card hidden>The picture goes to your downloads.<br />On an iPhone, look in the Files app.</p>
       <p>The card is in the link, so nothing about you is stored online.<br />An unofficial game, not owned or endorsed by Cloud9 or JetBrains.</p>
     </main>
     <noscript><p>This card needs JavaScript.</p></noscript>
