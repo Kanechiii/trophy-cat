@@ -1,9 +1,11 @@
+import { WIDTH } from './screen';
+
 /**
- * The manga page that slams in when the cat gets tougher, in seconds. The round stands still behind it, so nobody
- * loses a trophy they could not see. Picture and sound both read these times.
+ * The manga page that slams in below the shelf when the cat gets tougher, in seconds. The round comes with it only when
+ * nothing is in the air, and waits until it has gone. Picture and sound both read these times.
  */
 export const CUT_IN = {
-  /** A slash runs across the window, and the page opens out of it. */
+  /** A slash runs across it, and the page opens out of it. */
   open: 0.05,
   /** The page is there, and the word hits it. */
   slam: 0.15,
@@ -13,6 +15,9 @@ export const CUT_IN = {
   end: 1.1,
 } as const;
 
+/** Its size and its middle, in game pixels: half as wide as the game, on the floor in front of the desk, clear of every trophy. */
+export const PAGE = { width: 252, height: 96, x: WIDTH / 2, y: 220 };
+
 /** The pages in the order they come. Each hits harder than the one before, and the finale hardest. */
 export type Force = 1 | 2 | 3 | 4 | 5;
 export const FINALE_FORCE: Force = 5;
@@ -21,10 +26,10 @@ export const forceOf = (mood: number): Force => Math.min(4, Math.max(1, mood)) a
 /** Where the hit throws the page, step by step: down, and back past its place. More swings would make the picture flicker. */
 const SWINGS = [1, 0.6, -0.4];
 const SWING_SECONDS = 0.045;
-export const SHAKE_MOST = 7;
+export const SHAKE_MOST = 4;
 export function shakeAt(seconds: number, force: Force): { x: number; y: number } {
   const swing = SWINGS[Math.floor((seconds - CUT_IN.slam) / SWING_SECONDS)] ?? 0;
-  const size = (2 + force) * swing;
+  const size = (1 + force * 0.6) * swing;
   return { x: Math.round(size * 0.5) || 0, y: Math.round(size) || 0 };
 }
 

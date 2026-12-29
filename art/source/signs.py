@@ -7,8 +7,8 @@ import bold
 from pixelkit import Canvas, C, chain, shift, tidy
 
 TAU = math.tau
-W, H = 520, 256
-WORD = 408                                                               # the longest word is this wide
+W, H = 360, 144
+WORD = 206                                                               # the longest word is this wide
 SLOPE = .13                                                              # words climb to the right
 SIGNS = {   # sheet: (word, how much a point is worth, the short line, letter colour, its shade)
     "sign_cheeky": ("CHEEKY!", "X2", "NOW IT BLUFFS!", "blue", "navy"),
@@ -89,21 +89,21 @@ def comic(cv, t, colour, dark, size=1.0, core=1.2):
     cv.px[shine] = C["white"]
 
 
-def manga(cv, t, colour, dark, size=1.0, deep=7):
-    """Heavy letters for a full page: a white line round a dark one, a thick side, and dots that shade the lower half."""
+def manga(cv, t, colour, dark, size=1.0, deep=4):
+    """Heavy letters for the page: a white line round a dark one, a thick side, and dots that shade the lower half."""
     side = t
     for k in range(1, deep + 1):                                         # the letters are thick, down and to the left
         side = np.minimum(side, np.roll(np.roll(t, k, 0), -(k * 2 // 3), 1))
-    cv.px[tidy(side < 7)] = C["ink"]
-    cv.px[tidy(side < 5.4)] = C["white"]
-    cv.px[tidy(side < 2.6)] = C["ink"]
-    cv.px[np.minimum(t, np.roll(np.roll(t, 3, 0), -2, 1)) < 0] = C[dark]
+    cv.px[tidy(side < 4.6)] = C["ink"]
+    cv.px[tidy(side < 3.5)] = C["white"]
+    cv.px[tidy(side < 1.7)] = C["ink"]
+    cv.px[np.minimum(t, np.roll(np.roll(t, 2, 0), -1, 1)) < 0] = C[dark]
     cv.px[t < 0] = C[colour]
     low = (cv.y - H / 2 + (cv.x - W / 2) * SLOPE) / size                 # how far below the middle of the word
     col, row = cv.x.astype(int), cv.y.astype(int)
-    a, b = (col + row) % 6 - 2.5, (col - row) % 6 - 2.5
-    cv.px[(t < -1) & (np.hypot(a, b) < np.clip(low / 9, 0, 2.6))] = C[dark]
-    shine = (t < -2.6 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -2.6 * size) & (low < 8)
+    a, b = (col + row) % 4 - 1.5, (col - row) % 4 - 1.5
+    cv.px[(t < -1) & (np.hypot(a, b) < np.clip(low / 6, 0, 1.6))] = C[dark]
+    shine = (t < -1.3 * size) & (np.roll(np.roll(t, 2, 0), 1, 1) > -1.3 * size) & (low < 4)
     cv.px[shine] = C["white"]
 
 
@@ -120,27 +120,27 @@ def draw(name, size=1.0, glint=None):
     title, worth, line, colour, dark = SIGNS[name]
     cv = Canvas(W, H)
     x, y = (cv.x - W / 2) / size, (cv.y - H / 2) / size
-    gap, thick = 21.5, 7.2
-    wide = min(36, (WORD - 2 * thick - gap * (len(title) - 1)) / sum(SLIM.get(ch, 1) for ch in title))
-    t = word(x, y, title, 62, wide, gap, thick, SLOPE) * size
+    gap, thick = 11.4, 3.7
+    wide = min(19, (WORD - 2 * thick - gap * (len(title) - 1)) / sum(SLIM.get(ch, 1) for ch in title))
+    t = word(x - 8, y + 9, title, 36, wide, gap, thick, SLOPE) * size
     manga(cv, t, colour, dark, size)
     if glint is not None:
-        run = cv.x + cv.y * .5 - (glint * (W + 200) - 60)
-        cv.px[(t < -1) & ((np.abs(run) < 9) | (np.abs(run - 18) < 3))] = C["white"]
+        run = cv.x + cv.y * .5 - (glint * (W + 80) - 20)
+        cv.px[(t < -1) & ((np.abs(run) < 5) | (np.abs(run - 10) < 2))] = C["white"]
     # the short line, on a slanted strip under the end of the word
-    long, tall = len(line) * 8 + 26, 23
-    left, top = W - 50 - long, H // 2 + 27
+    long, tall = len(line) * 8 + 16, 17
+    left, top = W // 2 + 126 - long, H // 2 + 22
     if size == 1:
         lean = (cv.y - top) * -.5
         inside = lambda m: (cv.x - lean > left - m) & (cv.x - lean < left + long + m) & (cv.y > top - m) & (cv.y < top + tall + m)
         cv.px[inside(3)], cv.px[inside(2)], cv.px[inside(0)] = C["ink"], C["white"], C["ink"]
-        bold.words(cv, line, left + 8, top + 6, "white")
+        bold.words(cv, line, left + 4, top + 3, "white")
     # what a save is worth now, in a burst of its own
-    bx, by = x + W / 2 - 66, y - 76
-    b = star(bx, by, 44, 33, 13) * size
-    cv.px[tidy(b < 5)], cv.px[tidy(b < 3.4)], cv.px[tidy(b < 1)] = C["ink"], C["white"], C["ink"]
-    w = word(bx, by, worth, 27, 18, 11, 3.6, .1) * size
-    cv.px[np.minimum(w, np.roll(np.roll(w, 3, 0), -2, 1)) < 0] = C["slate"]
+    bx, by = x + 114, y - 22
+    b = star(bx, by, 27, 21, 11) * size
+    cv.px[tidy(b < 3.4)], cv.px[tidy(b < 2.3)], cv.px[tidy(b < .8)] = C["ink"], C["white"], C["ink"]
+    w = word(bx, by, worth, 16, 10, 6.6, 2.2, .1) * size
+    cv.px[np.minimum(w, np.roll(np.roll(w, 2, 0), -1, 1)) < 0] = C["slate"]
     cv.px[w < 0] = C["white"]
     return cv
 
@@ -159,12 +159,12 @@ def clips(name):
     still = draw(name)
     return {"pop": [draw(name, 1.22), draw(name, 1.1), draw(name, .94), draw(name, 1.03)],
             "hold": [still] + [draw(name, 1, i / 6) for i in range(1, 6)],
-            "gone": [cut(still, 3, 1), cut(still, 9, 5), cut(still, 17, 13), cut(still, 27, 25)]}
+            "gone": [cut(still, 2, 1), cut(still, 5, 3), cut(still, 9, 7), cut(still, 14, 13)]}
 
 
 # ---------- the two clouds in the corners of the page ----------
-CORNER = (190, 92)
-HEAP = [(4, 78, 30), (34, 62, 23), (62, 70, 19), (84, 82, 20), (112, 84, 15), (134, 92, 17), (160, 94, 9)]
+CORNER = (84, 40)
+HEAP = [(2, 34, 13), (15, 27, 10), (27, 31, 8.4), (37, 36, 9), (49, 37, 6.6), (59, 41, 7.4), (71, 41, 4)]
 
 
 def corner(left):
@@ -173,12 +173,12 @@ def corner(left):
     big = Canvas(w + 40, h + 40)                                          # drawn with room to spare, so the screen's edge gets no outline
     x, y = (big.x - 20, big.y - 20) if left else (w + 20 - big.x, h + 20 - big.y)
     d = np.minimum.reduce([np.hypot(x - a, y - b) - r for a, b, r in HEAP])
-    big.px[tidy(np.minimum(d, np.roll(np.roll(d, 3, 0), -2, 1)) < 3)] = C["ink"]
+    big.px[tidy(np.minimum(d, np.roll(np.roll(d, 2, 0), -1, 1)) < 2)] = C["ink"]
     body = tidy(d < 0)
     big.px[body] = C["white"]
-    big.px[body & (np.roll(np.roll(d, -5, 0), 2, 1) > 0)] = C["shade"]     # light from the upper left
+    big.px[body & (np.roll(np.roll(d, -2, 0), 1, 1) > 0)] = C["shade"]     # light from the upper left
     for a, b, r in HEAP[1:6]:                                             # a short stroke where one puff rolls over the next
-        ring = np.abs(np.hypot(x - a, y - b) - r) < 1.1
+        ring = np.abs(np.hypot(x - a, y - b) - r) < .7
         angle = np.arctan2(y - b, x - a)
         big.px[body & ring & (np.abs(angle + 2.75) < .5)] = C["ink"]
     cv = Canvas(w, h)

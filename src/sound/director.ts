@@ -71,7 +71,7 @@ const lost = (cost: number, { mood }: Pick<RoundState, 'mood'>): Cue[] =>
 export function cutInSounds(force: Force): Cue[] {
   return [
     { sound: 'slash', pan: -0.4 },
-    { sound: 'slam', delay: CUT_IN.slam, volume: 0.75 + force * 0.05 },
+    { sound: 'slam', delay: CUT_IN.slam, volume: 0.5 + force * 0.05 },
     { sound: 'sting', delay: CUT_IN.slam, rate: 2 ** ((force - 1) / 12) },
     { sound: 'slash', delay: CUT_IN.cut, rate: 1.2, volume: 0.8, pan: 0.4 },
   ];
@@ -108,7 +108,7 @@ export class Director {
         case 'golden': return [{ sound: 'glitter', pan: panAt(SLOTS[e.id]!) }];
         case 'bluff': return [{ sound: 'chirp', pan: panAt(state.cat.x) }];
         case 'mood': return [...cutInSounds(forceOf(e.mood)), ...(e.mood === MOODS.length - 1 ? [{ sound: 'stomp', delay: CUT_IN.end } as const] : []), { sound: MOOD_VOICES[e.mood] ?? 'mew', delay: VOICE_DELAY, pan: panAt(state.cat.x) }];
-        case 'finale': return [...cutInSounds(FINALE_FORCE), { sound: 'rumble', delay: CUT_IN.end }, { sound: 'boss', delay: VOICE_DELAY, pan: panAt(state.cat.x) }];
+        case 'finale': return [...cutInSounds(FINALE_FORCE), { sound: 'rumble' }, { sound: 'boss', delay: VOICE_DELAY, pan: panAt(state.cat.x) }];
         case 'mouse': return [{ sound: 'squeak', pan: panAt(state.cat.x) }];
         case 'clockFell': return [{ sound: 'unhook' }];
         case 'clockLanded': return [{ sound: 'clock_crash' }];

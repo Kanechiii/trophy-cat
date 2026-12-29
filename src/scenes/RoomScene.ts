@@ -219,7 +219,6 @@ export class RoomScene extends Phaser.Scene {
     this.logo!.show(showsLogo({
       place: this.place,
       result: play.showsResult,
-      page: play.cuttingIn,
       menu: menu.isOpen || menu.isLeaving,
       landing: this.scene.get<LandingScene>('landing').isUp,
       fading: this.cameras.main.fadeEffect.isRunning,

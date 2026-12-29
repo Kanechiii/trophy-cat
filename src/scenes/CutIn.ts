@@ -1,23 +1,19 @@
 import * as Phaser from 'phaser';
 import { drawPage, makePage, type Page } from '../art/page';
 import { sheetInfo } from '../art/sprites';
-import { CUT_IN, SHAKE_MOST, shakeAt, wordAt, type Force } from '../game/cutin';
-import type { View } from '../game/screen';
+import { CUT_IN, PAGE, shakeAt, wordAt, type Force } from '../game/cutin';
 
 const PAPER = 'cutin_page';
-/** The page is this much larger than the window on every side, so its jump never shows an edge. */
-const SPARE = SHAKE_MOST + 1;
-/** How far outside the window the corner clouds start, and how long they need. */
-const CLOUD = { width: 190, height: 92, seconds: 0.18 };
+/** The clouds puff out of two corners of the page, this far over its edge. */
+const CLOUD = { width: 84, height: 40, over: 7 };
 /** The word creeps along the slant while it can be read, so the page never stands still. */
-const CREEP = 9;
+const CREEP = 5;
 
-/** The manga page that announces a tougher cat. It covers the window for a moment, and then the round goes on. */
+/** The manga page that announces a tougher cat. It sits below the shelf for a moment, and then the round goes on. */
 export class CutIn {
   private readonly paper: Phaser.GameObjects.Image;
   private readonly word: Phaser.GameObjects.Sprite;
   private readonly clouds: { image: Phaser.GameObjects.Image; way: 1 | -1 }[];
-  private view!: View;
   private texture: Phaser.Textures.CanvasTexture | null = null;
   private pixels!: ImageData;
   private numbers!: Uint32Array;
@@ -33,28 +29,21 @@ export class CutIn {
     this.word = scene.add.sprite(0, 0, 'sign_boss').setDepth(depth + 2).setVisible(false);
   }
 
-  /** The window has another size. */
-  resize(view: View) {
-    this.view = view;
-    this.page = null;
-    if (this.time !== null) this.draw();
-  }
-
   get up() {
     return this.time !== null;
   }
 
   /** Makes the page ahead of time, so nothing stutters when it is needed. */
   prepare(force: Force): Page {
-    const [width, height] = [this.view.width + 2 * SPARE, this.view.height + 2 * SPARE];
-    if (this.texture?.width !== width || this.texture.height !== height) {
+    const { width, height } = PAGE;
+    if (!this.texture) {
       if (this.scene.textures.exists(PAPER)) this.scene.textures.remove(PAPER);
       this.texture = this.scene.textures.createCanvas(PAPER, width, height)!;
       this.pixels = this.texture.context.createImageData(width, height);
       this.numbers = new Uint32Array(this.pixels.data.buffer);
       this.paper.setTexture(PAPER);
     }
-    if (this.page?.force !== force || this.page.width !== width || this.page.height !== height) this.page = makePage(width, height, force);
+    if (this.page?.force !== force) this.page = makePage(width, height, force);
     return this.page;
   }
 
@@ -86,27 +75,23 @@ export class CutIn {
 
   private draw() {
     const time = this.time!;
-    const { left, top, right, bottom, width, height } = this.view;
+    const [left, top] = [PAGE.x - PAGE.width / 2, PAGE.y - PAGE.height / 2];
     const jump = shakeAt(time, this.force);
     drawPage(this.prepare(this.force), this.numbers, time);
     this.texture!.context.putImageData(this.pixels, 0, 0);
     this.texture!.refresh();
-    this.paper.setVisible(true).setPosition(left - SPARE + jump.x, top - SPARE + jump.y);
+    this.paper.setVisible(true).setPosition(left + jump.x, top + jump.y);
 
     const stay = Phaser.Math.Clamp((time - CUT_IN.slam) / (CUT_IN.cut - CUT_IN.slam), 0, 1);
     const creep = Math.round((stay - 0.5) * CREEP);
     const frame = wordAt(time, this.frames);
-    this.word.setVisible(frame !== null).setPosition(Math.floor(left + width / 2) + creep + jump.x, Math.floor(top + height / 2) - Math.round(creep / 2) + jump.y);
+    this.word.setVisible(frame !== null).setPosition(PAGE.x + creep + jump.x, PAGE.y - Math.round(creep / 2) + jump.y);
     if (frame) this.word.setFrame(frame);
 
-    // The clouds roll in from their corners behind the word, and leave the same way.
-    const come = Phaser.Math.Easing.Cubic.Out(Phaser.Math.Clamp((time - CUT_IN.open) / CLOUD.seconds, 0, 1));
-    const go = Phaser.Math.Clamp((time - CUT_IN.cut) / (CUT_IN.end - CUT_IN.cut) * 1.6, 0, 1);
-    const away = Math.round(CLOUD.width * (1 - come + go) - stay * 6);
     for (const { image, way } of this.clouds) {
-      const x = way < 0 ? left : right - CLOUD.width;
-      const y = way < 0 ? bottom - CLOUD.height : top;
-      image.setVisible(away < CLOUD.width).setPosition(x + way * Math.max(0, away) + jump.x, y - way * Math.round(Math.max(0, away) / 2) + jump.y);
+      const x = way < 0 ? left - CLOUD.over : left + PAGE.width - CLOUD.width + CLOUD.over;
+      const y = way < 0 ? top + PAGE.height - CLOUD.height + 2 : top - 2;
+      image.setVisible(time >= CUT_IN.slam && time < CUT_IN.cut).setPosition(x + way * Math.round(stay * 3) + jump.x, y + jump.y);
     }
   }
 }
