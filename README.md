@@ -20,7 +20,7 @@
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the cat at the screen, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
-<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="520" alt="Download the game"></a></p>
+<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="400" alt="Download the game"></a> <a href="https://kanechiii.github.io/trophy-cat/"><img src="docs/media/play.gif" width="400" alt="Play the demo"></a></p>
 
 ## THE CHALLENGE
 
@@ -117,10 +117,6 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 ![Boss Cat brings one paw down and the whole shelf shakes, then the other one, and two trophies fall at once](docs/media/stomp.gif)
 
 **The stomp.** One paw shakes everything, the other drops two or three trophies at the same moment. Which ones?
-
-![Five pictures from a phone: the page that asks to turn it, the first page, a round, the settings and the result](docs/media/phone.png)
-
-**On a phone.** The online game asks to be turned, fills the screen where the browser allows it, and is played with a finger. It is made for a computer first.
 
 ## THE CAT GETS TOUGHER
 
