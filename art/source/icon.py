@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 import cat, trophy
-from pixelkit import C, Canvas, capsule, ellipse, blend, grow
+from pixelkit import PALETTE, C, Canvas, capsule, ellipse, blend, grow
 
 ROOT = Path(__file__).resolve().parents[2]
 SIZE = 80
@@ -155,6 +155,9 @@ def gif(frames, file, scale=6):
 if __name__ == "__main__":
     icon = scene()
     (ROOT / "public/icon.png").write_bytes(png(sized(icon, 320)))
+    home = Image.new("RGBA", (180, 180), PALETTE["blue"])                 # an iPhone cuts the corners itself, and turns clear ones black
+    home.alpha_composite(sized(np.where((icon == 0) | EDGE, C["blue"], icon), 180))
+    (ROOT / "public/icon-phone.png").write_bytes(png(home.convert("RGB")))
     sizes = [16, 24, 32, 48, 64, 128, 256]
     pictures = [png(sized(icon, size)) for size in sizes]
     top, offset = struct.pack("<HHH", 0, 1, len(sizes)), 6 + 16 * len(sizes)

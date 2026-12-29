@@ -370,9 +370,9 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
     cv.px[m & (drop(d, 1, -2) > 0)] = C["blue_lt"]
     if not text:
         return cv
-    keys = name.endswith("_keys")
+    keys, touch = name.endswith("_keys"), name.endswith("_touch")
     if name.startswith("sign_fall"):
-        signs.comic(cv, signs.word(x, y + 4, "SPACE!" if keys else "CLICK!", 24, 15.5, 9.4, 3.4, .1) * size, "blue", "navy", size)
+        signs.comic(cv, signs.word(x, y + 4, "SPACE!" if keys else "TAP!" if touch else "CLICK!", 24, 15.5, 9.4, 3.4, .1) * size, "blue", "navy", size)
         if keys and size == 1:                                           # left and right choose the trophy
             key(cv, "left", 30, 40, 2 <= i < 8), key(cv, "right", w - 45, 40, 14 <= i < 20)
         line, colour = "ONLY WHEN ONE FALLS", None
@@ -381,7 +381,7 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
         line, colour = "PAWS OFF!", None
     else:
         signs.comic(cv, signs.word(x + 2, y + 17, "SAVE THE TROPHIES!", 14, 7.6, 6.2, 2.1, .02) * size, "blue", "navy", size)
-        line, colour = "DON'T TRUST THE CAT", "PRESS SPACE TO PLAY" if keys else "CLICK TO START" if name == "sign_start" else "CLICK TO PLAY"
+        line, colour = "DON'T TRUST THE CAT", "PRESS SPACE TO PLAY" if keys else ("TAP" if touch else "CLICK") + (" TO START" if name.startswith("sign_start") else " TO PLAY")
     if size != 1:
         return cv
     if not colour:
@@ -398,6 +398,9 @@ def message(name, i=0, n=24, size=1.0, spread=1.0, text=True):
     bold.words(cv, colour, left + (48 if keys else 28), 72 - lift, "white")
     if keys:
         key(cv, "space", left + 9, 70 - lift, not lift)
+        return cv
+    if touch:
+        finger(cv, left + 14, 69 - lift, 0 if lift else 99, ringed=False)
         return cv
     # a mouse whose left button lights up
     u, v = cv.x - left - 16, cv.y - 77 + lift
@@ -461,6 +464,20 @@ def arrow(cv, x, y, since=99, ringed=True):
     cv.px[d < 0] = C["white"]
 
 
+# On a phone the player's own finger is the pointer, so a hand shows what to do. The tip of its finger is at FINGER_TIP.
+FINGER_TIP = (5, 1)
+FINGER = ["....##.........", "...#oo#........", "...#oo#........", "...#oo#........", "...#oo###......", "...#oo#oo###...", "...#oo#oo#oo##.", "##.#oo#oo#oo#o#",
+          "#oo#oooooooo#o#", "#ooooooooooooo#", ".#oooooooooooo#", "..#ooooooooooo#", "..#sooooooooss#", "...#sssssssss#.", "...###########.", "...#lbbbbbbbb#.", "...###########."]
+
+
+def finger(cv, x, y, since=99, ringed=True):
+    """A hand that taps. x, y: the tip of its finger. since: frames after a tap."""
+    if since < 7 and ringed:
+        ripple(cv, x, y, since)
+    push = 1 if since < 3 else 0
+    cv.stamp(FINGER, x - FINGER_TIP[0] + push, y - FINGER_TIP[1] + push, {"#": "ink", "o": "white", "s": "shade", "b": "blue", "l": "sky"})
+
+
 # The game's own cursor: the same arrow, with its tip at TIP. The ring is a picture of its own, so it can stay behind when the mouse moves on.
 TIP = 3
 
@@ -468,6 +485,13 @@ TIP = 3
 def cursor(down):
     cv = Canvas(20, 22)
     arrow(cv, TIP, TIP, 0 if down else 99, ringed=False)
+    return cv
+
+
+def tap(down):
+    """The hand as a picture of its own, for the demo on a phone. Its tip is at TIP, like the cursor's."""
+    cv = Canvas(24, 26)
+    finger(cv, TIP + 5, TIP, 0 if down else 99, ringed=False)
     return cv
 
 
@@ -563,6 +587,7 @@ CAPTIONS = [(0, "WATCH THE PAW"), (LEAVE, "IT FALLS? CLICK!"), (CLICK + 3, "SAVE
 
 
 KEY_CAPTIONS = [(0, "ARROWS TO CHOOSE"), (LEAVE - 3, "IT FALLS? SPACE!"), (CLICK + 3, "SAVED!"), (BLUFF, "ONLY A BLUFF?"), (STOP, "DON'T PRESS!"), (LAST - 5, "ARROWS TO CHOOSE")]
+TOUCH_CAPTIONS = [(f, text.replace("CLICK", "TAP")) for f, text in CAPTIONS]
 RIGHT, LEFT = 12, LAST - 5                                              # when the arrow keys are pressed
 
 
@@ -594,8 +619,8 @@ def glide(keys, i):
     return round(a[1] + (b[1] - a[1]) * q), round(a[2] + (b[2] - a[2]) * q)
 
 
-def help_show(poses, keys=False):
-    """One loop: the cat pushes a cup and a click saves it, then it only pretends. poses: the clips of the game's own cat. keys: played with the arrow keys and Space."""
+def help_show(poses, keys=False, touch=False):
+    """One loop: the cat pushes a cup and a click saves it, then it only pretends. poses: the clips of the game's own cat. keys: played with the arrow keys and Space. touch: with a finger."""
     reach, hold, push, fake = poses
     rest = [Pose(tail=TAU * k / 12) for k in range(12)]
     acts = rest[-8:] + reach + hold[:12] + push + rest[:BLUFF - 56] + reach + hold[:STOP - BLUFF - 10] + fake + rest
@@ -614,7 +639,7 @@ def help_show(poses, keys=False):
         cv.px[:] = back.px
         put(cv, trophy.draw(kind="star").px, 20 - 32, cup_y - 32)
         put(cv, cat.draw(acts[i]).px, CAT_X - cat.CX, SHOW_SHELF - cat.BASE)
-        words = [text for f, text in (KEY_CAPTIONS if keys else CAPTIONS) if f <= i][-1]
+        words = [text for f, text in (KEY_CAPTIONS if keys else TOUCH_CAPTIONS if touch else CAPTIONS) if f <= i][-1]
         rect(cv, 6, 120, bold.width(words) + 14, 17, "ink"), rect(cv, 7, 121, bold.width(words) + 12, 15, "coal")
         bold.words(cv, words, 13, 123, "white")
         t = i - LEAVE
@@ -650,7 +675,7 @@ def help_show(poses, keys=False):
             ring(cv, u - half, 58 + v, u + half - 1, SHOW_SHELF + 3 + v)
             key(cv, "left", 184, 121, LEFT <= i < LEFT + 4), key(cv, "right", 200, 121, RIGHT <= i < RIGHT + 5), key(cv, "space", 216, 121, CLICK <= i < CLICK + 5)
         else:
-            arrow(cv, *glide(pointer, i), i - CLICK if i >= CLICK else 99)
+            (finger if touch else arrow)(cv, *glide(pointer, i), i - CLICK if i >= CLICK else 99)
         rect(cv, 0, 0, SHOW[0], 1, "ink"), rect(cv, 0, SHOW[1] - 1, SHOW[0], 1, "ink"), rect(cv, 0, 0, 1, SHOW[1], "ink"), rect(cv, SHOW[0] - 1, 0, 1, SHOW[1], "ink")
         out.append(cv)
     return out
@@ -669,7 +694,7 @@ def sheets():
         yield f"menu_{name}", *size, 5, menu_clips(name), [] if name in LINKS else ["over"]
     for name in ("page_credits", "page_help"):
         yield name, *PAGE, 3, page_clips(name), []
-    for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys", "sign_time"):
+    for name in ("sign_start", "sign_demo", "sign_fall", "sign_start_keys", "sign_fall_keys", "sign_start_touch", "sign_demo_touch", "sign_fall_touch", "sign_time"):
         yield name, *SIGN, 6, message_clips(name), ["hold"]
 
 

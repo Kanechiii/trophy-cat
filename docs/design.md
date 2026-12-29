@@ -16,7 +16,7 @@ The landing page comes first: a sky with the title, Play, Settings, Credits and 
 2. The first push is slow and obvious, so it teaches the rule.
 3. The round lasts 2 minutes, and catching the falling clock adds time: up to 30 seconds, so never more than 2:30. With the start and the result it stays under three minutes. Every player meets all five moods, and the last 20 seconds are a finale.
 4. Results: the trophy with a silly award, points, trophies saved, the best combo and the typical reaction time, beside today's best six. A gold ribbon over the list says how many points were missing to the next place, or that the player is first. Samples are not on this list. After five seconds* the card turns over and shows the skill report: the fastest and the typical reaction, the accuracy, the bluffs spotted, and a skill title such as Ice Cold Paws. There are nine titles, all of them kind. Below both cards, the trophies of this player go into the booth goal, a bar of 1,000* that everybody fills together. When it is full, confetti falls and the next thousand starts. Accuracy is the share of clicks, or presses of the save key, that caught a trophy or the clock.
-5. **Take it home** turns today's best over and shows a QR code for 45 seconds*. A phone that scans it opens the player's card on the game's website, where it can be kept as a picture. Nobody has to: it is one of three buttons.
+5. **Take it home** turns today's best over and shows a QR code for 45 seconds*. A phone that scans it opens the player's card on the game's website, where one button saves it as a picture. Nobody has to: it is one of three buttons.
 6. After 16 seconds*, or a click, the cat goes back to sleep for the next player. While the code shows, only a button does that.
 
 While the cat naps, today's five best players stay up for 8 seconds*. Then the cat wakes up, jumps off the desk to the glass of the screen and plays there for about 11 seconds*: it follows the mouse pointer with its eyes, taps on the glass, slaps at the pointer and presses its nose flat. With a mouse that lies still, it looks around by itself. The booth goal comes next, then a second visit, and then each trophy on the shelf shows a card with its player's rank, name, points and trophies saved, the best player first. The newest player is always on the list and on the shelf, and so are today's three best. The five paws grow with the score*: 7,000, 14,000, 22,000 and 33,000 points. After one round of all that, the cat plays by itself for 25 seconds while a pointer shows how to save trophies. It is labelled as a demo, and nothing in it is scored or damaged. A click starts a real round at any time. If the cat is at the glass then, it turns round and is back on the desk in 0.4 seconds, before it does anything in the round.
@@ -89,6 +89,16 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - The four grand trophies are only for players who reach 22,000* points. Everyone else wins one of the plain four.
 - Damage stays on a trophy all day, for every player who plays after it.
 - A second window, opened from Settings, shows the crowd today's eight best, the last player with their trophy, and the cat. A score below zero is not shown there, only how many trophies that player saved. It reads what the game saves, so it needs no Wi-Fi, and it never plays a round or a sound. The place changes every 90 seconds*. The arena is left out, because the list would cover the Cloud9 logo there.
+
+## On a phone
+
+The game is made for a computer, and the online page also plays on a phone. `src/loading/phone.js` decides which one it is by the browser's own name. A phone whose browser asks for the desktop site gets the computer's game, and so does a tablet.
+
+- Held upright, a phone shows a phone that turns on its side. It covers the game from the first moment, and a round behind it is paused.
+- The first tap fills the screen and locks it on its side, where the browser allows that. Browsers want a tap for it. If the player leaves full screen, the round pauses and the next tap fills the screen again. An iPhone gives full screen only to videos, so there the browser's bars stay unless the player opens the game from the Home Screen. The settings say so.
+- A tap does what a click does, and up to three fingers count. Signs, help and demo say "tap" and show a finger. Settings hold only the volumes.
+- The game keeps whole pixels where they use at least 90 percent of the height. Otherwise it fills the height, because a smaller game would be hard to hit. The score and the gear keep clear of the camera.
+- A phone can't scan its own screen, so **Take it home** opens the card itself.
 
 ## The card for the phone
 

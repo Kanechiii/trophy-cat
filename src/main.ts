@@ -10,11 +10,13 @@ import { MenuScene } from './scenes/MenuScene';
 import { listenForKeys } from './scenes/keys';
 import { drawPanelsWithoutWebGL } from './scenes/panels';
 import { setView } from './scenes/view';
+import { phone } from './phone';
+import { holdWhileUpright } from './turn';
 import { gameSound, speaker, startSound } from './sound';
 import { startRecords } from './records';
 import { watchForFreeze, watchGraphics } from './watch';
 
-const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio);
+const fit = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio, phone.on ? phone.safe() : undefined);
 const first = fit();
 /** The second screen, for the people in the queue. It has no round, no keys and no sound. */
 const crowd = isCrowdScreen(window.location.search);
@@ -33,11 +35,18 @@ const game = new Phaser.Game({
   disableContextMenu: true,
   // The game makes its own sound in src/sound.
   audio: { noAudio: true },
+  // Two thumbs, and one to spare.
+  input: { activePointers: 3 },
   callbacks: { preBoot: (g) => g.registry.set('view', first) },
   scene: crowd ? [LoadScene, RoomScene, CrowdScene] : [LoadScene, RoomScene, PlayScene, LandingScene, MenuScene],
 });
 
-window.addEventListener('resize', () => setView(game, fit()));
+window.addEventListener('resize', () => {
+  setView(game, fit());
+  // Some phones say their new size only after they have finished turning.
+  if (phone.on) for (const wait of [150, 500]) setTimeout(() => setView(game, fit()), wait);
+});
+if (phone.on) holdWhileUpright(game);
 watchForFreeze(() => game.loop);
 // The second screen has no round to pause.
 watchGraphics(() => !crowd && game.scene.getScene<MenuScene>('menu').pause());

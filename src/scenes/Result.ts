@@ -44,6 +44,8 @@ export class Result {
   private readonly homeParts: Phaser.GameObjects.Container;
   private readonly code: Phaser.GameObjects.Graphics;
   private readonly dots: boolean[][];
+  /** Where the player's card is online. */
+  readonly link: string;
   private homeWord!: Phaser.GameObjects.BitmapText;
   private homeMark!: Phaser.GameObjects.Image;
   /** When the panel opened, or null while today's best shows. */
@@ -99,9 +101,10 @@ export class Result {
     this.later(board, GOAL.at + GOAL.seconds, [this.letters(0, RESULT_GOAL.words, goalText(shelf, player))]);
 
     const { code, phone, words } = TAKE_HOME;
-    this.dots = qrFor(cardLink({
+    this.link = cardLink({
       name: player.name, award: player.award, trophy: player.trophy, title: skillTitle(round), rank: shelf.rank(player), score: player.score, saved: round.saved, combo: round.bestStreak, reaction: typicalMs(round.reactions),
-    }));
+    });
+    this.dots = qrFor(this.link);
     const corner = Math.floor((this.dots.length * code.dot) / 2);
     this.code = scene.add.graphics({ x: code.x - corner, y: code.y - corner });
     this.homePanel = scene.add.sprite(0, 0, 'take_home');

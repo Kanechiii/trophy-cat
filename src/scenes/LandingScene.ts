@@ -9,6 +9,7 @@ import { moveFocus } from '../game/focus';
 import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { loadingScreen } from '../loading';
+import { handFor } from '../phone';
 import { gameSound } from '../sound';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
@@ -28,9 +29,9 @@ const BREATH = 3;
 const DEPTH = { sky: 0, puff: 1, bird: 1.5, title: 2, menu: 3, page: 10, curtain: 20 };
 
 /** Below the help page, one after the other. */
-const HELP_LINES = { mouse: ['CLICK TO CLOSE', 'ARROW KEYS? SEE SETTINGS'], keys: ['CLICK TO CLOSE', 'MOUSE? SEE SETTINGS'] };
+const HELP_LINES = { mouse: ['CLICK TO CLOSE', 'ARROW KEYS? SEE SETTINGS'], keys: ['CLICK TO CLOSE', 'MOUSE? SEE SETTINGS'], touch: ['TAP TO CLOSE'] };
 /** The moving picture for the chosen controls. */
-const HELP_SHOWS = { mouse: 'help_show', keys: 'help_show_keys' };
+const HELP_SHOWS = { mouse: 'help_show', keys: 'help_show_keys', touch: 'help_show_touch' };
 const HELP_LINE_SECONDS = 2.5;
 const MARK_WIDTH = 16;
 /** Where the two buttons in Credits lead. */
@@ -403,11 +404,11 @@ export class LandingScene extends Phaser.Scene {
     const sprite = this.add.sprite(0, 0, `page_${name}`).setInteractive();
     sprite.on(Phaser.Input.Events.POINTER_UP, () => this.closePage());
     const words = this.add.container(0, 0, []).setVisible(false);
-    const note = this.add.bitmapText(0, PAGE.bottom + 34, 'bold_white', 'CLICK TO CLOSE').setLetterSpacing(-2).setOrigin(0.5);
-    words.add([note, ...(name === 'credits' ? this.credits(note) : [this.add.sprite(HELP_SHOW.x - PAGE.x, HELP_SHOW.y - PAGE.y, HELP_SHOWS[controls.wanted]).play(`${HELP_SHOWS[controls.wanted]}/loop`)])]);
+    const note = this.add.bitmapText(0, PAGE.bottom + 34, 'bold_white', HELP_LINES[handFor(controls.wanted)][0]!).setLetterSpacing(-2).setOrigin(0.5);
+    words.add([note, ...(name === 'credits' ? this.credits(note) : [this.add.sprite(HELP_SHOW.x - PAGE.x, HELP_SHOW.y - PAGE.y, HELP_SHOWS[handFor(controls.wanted)]).play(`${HELP_SHOWS[handFor(controls.wanted)]}/loop`)])]);
     const box = this.add.container(PAGE.x, PAGE.y, [shade, sprite, words]).setDepth(DEPTH.page);
     if (name === 'help') {
-      const lines = HELP_LINES[controls.wanted];
+      const lines = HELP_LINES[handFor(controls.wanted)];
       let line = 0;
       const turn = this.time.addEvent({ delay: HELP_LINE_SECONDS * 1000, loop: true, callback: () => note.setText(lines[++line % lines.length]!) });
       note.once('destroy', () => turn.remove());

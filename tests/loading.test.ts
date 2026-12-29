@@ -5,7 +5,7 @@ import { BANK, SOLID, curtainX } from '../src/art/landing';
 import { STALL_SECONDS, WAITS, fetchPatiently } from '../src/art/fetch';
 import { sheetsFor } from '../src/card/draw';
 import { TROPHIES } from '../src/game/shelf';
-import { fitView } from '../src/game/screen';
+import { fitView, type Safe } from '../src/game/screen';
 import { loadingScreen, ofCard, packArt } from '../tools/art-pack';
 
 const folder = 'public/assets/sprites/';
@@ -88,16 +88,19 @@ describe('the loading screen in the page', () => {
     expect(html.startsWith('<script>\n')).toBe(true);
     expect(code).not.toContain('</script');
     expect(code).not.toMatch(/'%[A-Z]+%'/);
-    expect(html.length).toBeLessThan(60_000);
+    expect(html.length).toBeLessThan(70_000);
   });
 
   // It can't import anything, so it repeats a few numbers of the game. They have to stay the same.
   it.each([[960, 540, 1], [1280, 720, 1], [1359, 602, 1], [2560, 1080, 1.5], [700, 900, 2], [390, 844, 3], [0, 0, 1]])('fits a %i by %i window at %f like the game', (w, h, ratio) => {
     const part = { getContext: () => ({}), style: {} };
-    const window = { innerWidth: w, innerHeight: h, devicePixelRatio: ratio, addEventListener() {} } as { trophyLoading?: { fit(w: number, h: number, r: number): object } };
-    runInNewContext(code, { window, document: { getElementById: () => ({ querySelector: () => part }) }, Image: class {} });
+    const window = { innerWidth: w, innerHeight: h, devicePixelRatio: ratio, addEventListener() {} } as { trophyLoading?: { fit(w: number, h: number, r: number, safe?: Safe): object } };
+    runInNewContext(code, { window, navigator: { userAgent: '' }, location: { search: '' }, document: { getElementById: () => ({ querySelector: () => part }) }, Image: class {} });
     const { zoom, width, height, left, top } = fitView(w, h, ratio);
     expect({ ...window.trophyLoading!.fit(w, h, ratio) }).toEqual({ zoom, width, height, left, top });
+    const safe = { left: 47, bottom: 21 };
+    const onPhone = fitView(w, h, ratio, safe);
+    expect({ ...window.trophyLoading!.fit(w, h, ratio, safe) }).toEqual({ zoom: expect.closeTo(onPhone.zoom, 9), width: onPhone.width, height: onPhone.height, left: onPhone.left, top: onPhone.top });
   });
 
   it('closes its clouds where those of the landing page wait', () => {

@@ -159,7 +159,17 @@ async function play(seconds, enough) {
 
 async function check() {
   await browser.open(server.address);
-  if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) return;
+  if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) {
+    // Says how far it came, or nobody could tell a fault of the game from a computer that hangs.
+    const far = () => run(() => ({
+      percent: document.getElementById('loading')?.getAttribute('aria-valuenow'), problem: document.getElementById('problem')?.textContent, hidden: document.hidden, focus: document.hasFocus(),
+      frame: window.checked?.loop.frame, state: window.checked?.scene.getScene('landing')?.state, faults: window.faults,
+    }));
+    console.log('note  after the wait:', JSON.stringify(await far()));
+    await wait(2000);
+    console.log('note  two seconds later:', JSON.stringify(await far()));
+    return void (await picture('problem'));
+  }
   const drawnBy = await run(() => (window.checked.renderer.gl ? 'WebGL' : 'the simple renderer'));
   // GitHub's Macs with an Intel chip have no graphics card, so WebGL is missing there, or Phaser does not get it. The game must do without it.
   const free = process.platform === 'darwin' && process.arch === 'x64';

@@ -4,10 +4,11 @@ import json
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import turn
 
 HERE = Path(__file__).resolve().parents[2]
 TO = HERE / "src" / "loading"
-# sheet, clip, and which frames. The names on the left are used in screen.js.
+# sheet, clip, and which frames. The names on the left are used in screen.js and turn.js.
 FRAMES = {
     "run": ("cat_tricks", "run_right", range(10)),
     "leap": ("cat_tricks", "leap_right", range(10)),
@@ -17,7 +18,7 @@ FRAMES = {
     "sparkle": ("effects", "sparkle", None),
 }
 PICTURES = {"sky": "landing_sky", "cover": "cover_front", "cover_left": "cover_front_left", "cover_right": "cover_front_right"}
-WORDS = "LOADING 0123456789%"
+WORDS = "LOADING 0123456789%" + turn.WORDS
 
 
 def build(folder):
@@ -46,8 +47,11 @@ def build(folder):
         n = data["order"].index(letter)
         parts.append((f"letter_{letter}", px[:h, n * w:(n + 1) * w], 0, 0))
 
+    for i, cv in enumerate(turn.frames()):                               # for phones that are held upright, see turn.js
+        parts.append((f"turn_{i}", cv.px, -(turn.SIZE // 2), -(turn.SIZE // 2)))
+
     # Rows from the tallest to the lowest, with one clear pixel between two pictures.
-    wide, x, y, high, spots = 640, 0, 0, 0, {}
+    wide, x, y, high, spots = 960, 0, 0, 0, {}
     for name, art, dx, dy in sorted(parts, key=lambda p: (-p[1].shape[0], -p[1].shape[1], p[0])):
         h, w = art.shape
         if x + w > wide:
