@@ -15,6 +15,10 @@ mkdirSync(PICTURES, { recursive: true });
 /** Runs in the page before the game. It takes hold of the game while Phaser makes it, and listens to the sound on its way to the loudspeakers. */
 function probe() {
   window.faults = [];
+  // Why a round may have paused by itself.
+  window.breaks = [];
+  document.addEventListener('visibilitychange', () => document.hidden && window.breaks.push('the page was hidden'));
+  window.addEventListener('webglcontextlost', () => window.breaks.push('the graphics went away'), true);
   const fault = (what) => window.faults.push(`${Math.round(performance.now() / 1000)} s: ${what}`);
   window.addEventListener('error', (event) => fault(event.message ? `${event.message} ${event.error?.stack ?? ''}` : `no answer for ${event.target?.src}`), true);
   window.addEventListener('unhandledrejection', ({ reason }) => fault(`${reason} ${reason?.stack ?? ''}`));
@@ -241,10 +245,18 @@ async function check() {
   await soon('a click starts a round', mode, 10, 'round');
   const clock = () => run(() => ({ frame: window.checked.loop.frame, round: Math.round(window.checked.scene.getScene('play').round.state.time), at: Math.round(performance.now() / 1000) }));
   const from = await clock();
-  const first = await play(40, ({ saved }) => saved >= 3);
+  let first = await play(40, ({ saved }) => saved >= 3);
+  // The Mac sometimes hides the window for a moment while it fills the screen. Then the game has to pause, and a player presses Resume.
+  const paused = await run(() => window.checked.scene.isPaused('play') && window.checked.scene.getScene('menu').isOpen && window.breaks.join(', '));
+  if (first.saved < 3 && paused) {
+    console.log(`note  the round paused by itself, because ${paused}`);
+    await click({ x: 240, y: 101 });
+    first = await play(40, ({ saved }) => saved >= 3);
+  }
   if (first.saved < 3) {
     const to = await clock();
     console.log(`note  the page drew ${to.frame - from.frame} frames in ${to.at - from.at} seconds, and the round went from second ${from.round} to ${to.round}`);
+    console.log('note  what stopped it:', JSON.stringify(await run(() => ({ paused: window.checked.scene.isPaused('play'), menu: window.checked.scene.getScene('menu').isOpen, page: window.checked.scene.getScene('play').cutIn.up, breaks: window.breaks, hidden: document.hidden, focus: document.hasFocus() }))));
   }
   expect(first.saved >= 3, `the mouse saves trophies in full screen: ${first.saved}`);
   await hears('the round has sound');
