@@ -11,7 +11,10 @@ function probe() {
     if (String(v).startsWith('blob:')) { d.asked++; this.addEventListener('load', () => d.loaded++); this.addEventListener('error', () => d.failed++); }
     src.set.call(this, v);
   } });
-  d.calls = [];
+  d.calls = []; d.origin = Math.round(performance.timeOrigin) % 1e6; d.log = [];
+  for (const k of ['error', 'warn']) { const f = console[k]; console[k] = (...a) => { d.log.push(`${t()} ${a.map((x) => String((x && x.stack) || x)).join(' ').slice(0, 300)}`); f.apply(console, a); }; }
+  try { d.before = sessionStorage.before; } catch {}
+  addEventListener('pagehide', () => { try { sessionStorage.before = JSON.stringify({ t: t(), problem: (document.getElementById('problem') || {}).textContent, log: d.log, faults: d.faults, calls: d.calls, asked: d.asked, loaded: d.loaded, failed: d.failed, frames: d.frames, long: d.long }).slice(0, 4000); } catch {} });
   const wrap = (o, k, n) => { const f = o && o[k]; if (!f) return; o[k] = function (...a) { const b = performance.now(); let bad = ''; try { return f.apply(this, a); } catch (e) { bad = String(e); throw e; } finally { const c = performance.now() - b; if ((c > 300 || bad) && d.calls.length < 40) d.calls.push(`${Math.round(b)} ${n} ${a[0]} took ${Math.round(c)} ${bad} ${bad || c > 5000 ? String(new Error().stack).slice(0, 400) : ''}`); } }; };
   for (const k of ['getImageData', 'putImageData', 'createImageData', 'fillRect', 'drawImage']) wrap(CanvasRenderingContext2D.prototype, k, k);
   wrap(HTMLCanvasElement.prototype, 'getContext', 'getContext'); wrap(HTMLCanvasElement.prototype, 'toDataURL', 'toDataURL'); wrap(HTMLMediaElement.prototype, 'canPlayType', 'canPlayType');
@@ -22,7 +25,7 @@ function probe() {
 }
 const server = await servePage(`<script>(${probe})()</script>`);
 const begin = Date.now();
-for (let n = 0; n < 2 && Date.now() - begin < 420_000; n++) {
+for (let n = 0; n < 1 && Date.now() - begin < 420_000; n++) {
   const port = 5000 + n;
   const program = spawn('safaridriver', ['--port', String(port)], { stdio: 'inherit' });
   await wait(1500);
@@ -37,7 +40,7 @@ for (let n = 0; n < 2 && Date.now() - begin < 420_000; n++) {
       const v = await ask(`${at}/execute/sync`, { script: `const c=window.checked,l=c&&c.scene.getScene('landing');return {t:Math.round(performance.now()),d:window.d,pc:(document.getElementById('loading')||{getAttribute(){}}).getAttribute('aria-valuenow'),tex:c&&c.textures&&Object.keys(c.textures.list).length,loop:c&&c.loop&&c.loop.frame,state:l&&l.state,warm:l&&l.warm,drawn:l&&l.warmUp&&l.warmUp.drawn,parts:l&&l.warmUp&&l.warmUp.parts.length,ready:!!(l&&l.ready),problem:(document.getElementById('problem')||{}).textContent,hid:document.hidden,foc:document.hasFocus(),gl:!!(c&&c.renderer&&c.renderer.gl)}`, args: [] });
       lines.push(JSON.stringify(v)); fine = v?.ready; if (!fine) await wait(2500);
     }
-    console.log(`START ${n} ${fine ? 'READY' : 'STUCK'} ${Date.now() - t0} ms`); for (const l of fine ? lines.slice(-2) : lines) console.log('   ', l);
+    console.log(`START ${n} ${fine ? 'READY' : 'STUCK'} ${Date.now() - t0} ms`); for (const l of lines) console.log('   ', l);
     await ask(at, undefined, 'DELETE');
   } catch (e) { console.log(`START ${n} ERROR ${e.message}`); }
   program.kill(); await wait(800);
