@@ -20,8 +20,8 @@ function copy(from, to, ...ends) {
   for (const file of readdirSync(from)) if (ends.some((end) => file.endsWith(end))) cpSync(`${from}/${file}`, `${kit}/${to}/${file}`);
 }
 copy('docs/media', 'Pictures and GIFs', '.png', '.gif');
-rmSync(`${kit}/Pictures and GIFs/download.gif`);
-copy('docs/media/assets', 'Game art/One picture of each asset', '.png');
+for (const button of ['download', 'play']) rmSync(`${kit}/Pictures and GIFs/${button}.gif`);
+copy('game-assets', 'Game art/One picture of each asset', '.png');
 copy('public/assets/sprites', 'Game art/Sprite sheets', '.png', '.json');
 cpSync('public/icon.png', `${kit}/Game art/Icon.png`);
 addLicences(`${kit}/Licences`);
