@@ -150,6 +150,24 @@ def arrive():
                  (6, dict(squash=.02)), (7, dict(squash=0))], 8)
 
 
+def stomp():
+    """One paw up and down, then the other one harder. The paws land on frames 6 and 14."""
+    up = dict(eyes="stare", mouth="flat", tail_lift=.35, tail_amp=1.4)
+    return play([(0, dict(side=1, **up)), (2, dict(reach=.45, lift=14, squash=.05, lean=-1)),
+                 (4, dict(reach=.78, lift=26, squash=-.06, lean=-4, head_y=-2, head_x=-2, tilt=-.05, ear_l=.1, ear_r=.1)),
+                 (5, dict(reach=.80, lift=29, squash=-.07)),
+                 (6, dict(reach=.72, lift=-17, squash=.11, lean=2, head_y=3, head_x=1, tilt=.03, ear_l=.45, ear_r=.45)),
+                 (7, dict(reach=.6, lift=-15, squash=.06, head_y=1)),
+                 (8, dict(reach=0, lift=0, squash=.02, lean=0, head_y=0, head_x=0, tilt=0, ear_l=.1, ear_r=.1, side=-1, eyes="cross", mouth="smirk")),
+                 (10, dict(reach=.55, lift=18, squash=-.04, lean=3)),
+                 (12, dict(reach=.86, lift=30, squash=-.10, lean=5, head_y=-3, head_x=3, tilt=.07)),
+                 (13, dict(reach=.88, lift=33, squash=-.10)),
+                 (14, dict(reach=.80, lift=-17, squash=.17, lean=-2, head_y=5, head_x=-1, tilt=-.04, ear_l=.6, ear_r=.6, tail_lift=.1)),
+                 (16, dict(reach=.6, lift=-15, squash=.05, head_y=1)),
+                 (17, dict(reach=.3, lift=-4, squash=0)), (18, dict(reach=0, lift=0, squash=-.02, lean=0, head_y=0, head_x=0, tilt=0, ear_l=0, ear_r=0, eyes="glad", tail_lift=0)),
+                 (19, dict(squash=0, tail_amp=1.0))], 20)
+
+
 # ---------- tricks that have a side ----------
 def tail_sweep(s):
     """Looks one way while the tail knocks a trophy off on side s."""
@@ -322,8 +340,8 @@ def job(which):
             poses[f"{fn.__name__}_{tag}"] = fn(s)
         return cat_sheet(which, poses, (["idle"] if s > 0 else []) + [f"hold_{tag}"], {f"push_{tag}": {"trophy_leaves_shelf": 4}}, trophy_x=58 * s)
     if kind == "cat_moods":
-        poses = {f.__name__: f() for f in (nap, wake, doze_off, doze, offended, purr, boss_rise, boss, arrive)}
-        return cat_sheet(which, poses, ["nap", "doze", "purr", "boss"])
+        poses = {f.__name__: f() for f in (nap, wake, doze_off, doze, offended, purr, boss_rise, boss, arrive, stomp)}
+        return cat_sheet(which, poses, ["nap", "doze", "purr", "boss"], {"stomp": {"first_paw": 6, "second_paw": 14}})
     if kind == "cat_tricks":
         poses, ev = {}, {}
         for tag, s in (("right", 1), ("left", -1)):

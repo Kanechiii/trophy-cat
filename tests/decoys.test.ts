@@ -153,7 +153,7 @@ describe('distractions in a round', () => {
 
   it('is not hit by a click beside it', () => {
     const round = new Round(5);
-    const decoy = untilDecoy(round, 'glass') ?? untilDecoy(round)!;
+    const decoy = untilDecoy(round)!;
     expect(round.click(decoy.x + 24, decoy.y).some((e) => e.kind === 'decoyHit')).toBe(false);
     expect(round.state.decoy).not.toBeNull();
   });

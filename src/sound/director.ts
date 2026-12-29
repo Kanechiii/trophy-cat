@@ -57,6 +57,8 @@ const CLIMB = [0, 3, 5, 7, 10, 12, 15, 17, 19];
 /** The cat's paws land this many pixels apart. */
 const STRIDE = 26;
 const RATTLE_SECONDS = 0.42;
+/** This many trophies at most are heard when they shake at the same moment. */
+const RATTLES = 3;
 
 /** From one heartbeat of the boss to the next. */
 export const heartSeconds = ({ heat, finale }: Pick<RoundState, 'heat' | 'finale'>) => (finale ? 0.5 : 1.05 - 0.35 * heat);
@@ -92,12 +94,17 @@ export class Director {
   private combo = 0;
 
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf): Cue[] {
+    // A stomp shakes the whole shelf at once. A few rattles are enough to hear that.
+    const rattling = events.filter((e) => e.kind === 'shake').filter((_, i, all) => all.length <= RATTLES || i % Math.ceil(all.length / RATTLES) === 0);
     return events.flatMap((e): Cue[] => {
       switch (e.kind) {
         case 'fall': {
           const pan = panAt(SLOTS[e.id]!);
           return [{ sound: state.cat.clip.startsWith('tail_') ? 'swipe' : 'slide', pan }, { sound: 'fall', pan }];
         }
+        // The same rattle as under a paw, so the ears can't tell a fake either.
+        case 'shake': return rattling.includes(e) ? [{ ...this.trophy('wobble', e.id, state, kindOf), volume: 0.8 }] : [];
+        case 'stomp': return [{ sound: 'stomp', volume: e.hard ? 1 : 0.65, rate: e.hard ? 1 : 1.2, pan: panAt(state.cat.x) }];
         case 'drop': return [this.trophy('drop', e.id, state, kindOf), ...this.comboStep(0)];
         case 'save': {
           const keys = CLIMB[Math.max(0, Math.min(CLIMB.length, state.streak) - 1)]!;

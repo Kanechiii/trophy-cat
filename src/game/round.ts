@@ -3,7 +3,7 @@ import { DECOYS, decoyPath, nextDecoy, type DecoyKind } from './decoys';
 import { CLOCKS, FINALE_AT, GOLDEN_BETWEEN, PACE, fallSecondsAt, heatAt, moodAt } from './pace';
 import { EARLY_COST, EARLY_REST, GOLDEN, MOODS, savePoints } from './score';
 import { CLOCK_AT, FLOOR_Y, HEIGHT, PUSH_REACH, SHELF_Y, SLOTS, TROPHY_Y } from './screen';
-import { LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
+import { FINALE_OPENING, LENGTH, OPENING, makeRandom, nextTrick, planTrick, type Beat, type CatClip, type Cue, type Trick } from './tricks';
 
 export const ROUND = {
   seconds: PACE.seconds,
@@ -31,6 +31,8 @@ export type Trophy = {
   phase: 'standing' | 'falling' | 'back' | 'broken';
   /** Seconds in this phase. */
   time: number;
+  /** Seconds it still shakes on the shelf. It stands all the while, so a click is too early. Shaking says nothing about falling. */
+  shake: number;
   /** Turn in radians while falling. Clockwise is positive. */
   angle: number;
   /** Only from its first glow until it is back on the shelf. */
@@ -79,6 +81,9 @@ export type RoundState = {
 export type RoundEvent =
   | { kind: 'trick'; trick: Trick }
   | { kind: 'fall'; id: number }
+  | { kind: 'shake'; id: number }
+  /** One paw hits the desk. `hard` is the second one, which drops trophies. */
+  | { kind: 'stomp'; hard: boolean }
   | { kind: 'save'; id: number; points: number; x: number; y: number; close: boolean; gold: boolean }
   | { kind: 'drop'; id: number }
   | { kind: 'false'; id: number; cost: number }
@@ -143,7 +148,7 @@ export class Round {
       time: 0, left: ROUND.seconds, added: 0, score: 0, mood, heat: 0, finale: false, streak: 0, bestStreak: 0,
       saved: 0, dropped: 0, falseClicks: 0, bluffs: 0, bluffsResisted: 0, tries: 0, hits: 0, reactions: [], over: false,
       cat: { x, hop: 0, clip: 'wake', time: 0, beat: 0 },
-      trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
+      trophies: SLOTS.map((slotX, id) => ({ id, x: slotX, y: TROPHY_Y, phase: 'standing', time: 0, shake: 0, angle: 0, gold: false, saves: 0, drops: 0 })),
       mouse: null,
       decoy: null,
       clock: ON_THE_WALL(),
@@ -266,7 +271,7 @@ export class Round {
   /** Nothing is in the air, on its way back, or waiting for a verdict. */
   private get calm() {
     const s = this.state;
-    return !this.held.length && !s.mouse && !s.decoy && s.clock.phase !== 'falling' && s.trophies.every((t) => t.phase === 'standing' || t.phase === 'broken');
+    return !this.held.length && !s.mouse && !s.decoy && s.clock.phase !== 'falling' && s.trophies.every((t) => (t.phase === 'standing' && !t.shake) || t.phase === 'broken');
   }
 
   /** Only between two tricks and with nothing in the air, so the news never comes while something is about to drop. */
@@ -275,7 +280,7 @@ export class Round {
     if (due === 'mood') this.enterMood(s.mood + 1, events);
     else {
       s.finale = true;
-      this.opening = [];
+      this.opening = [...FINALE_OPENING];
       events.push({ kind: 'finale' });
     }
     this.warmUp();
@@ -293,7 +298,10 @@ export class Round {
 
   private moveTrophies(dt: number, events: RoundEvent[]) {
     for (const t of this.state.trophies) {
-      if (t.phase === 'standing') continue;
+      if (t.phase === 'standing') {
+        t.shake = Math.max(0, t.shake - dt);
+        continue;
+      }
       t.time += dt;
       if (t.phase === 'falling') {
         const fall = this.falls.get(t.id)!;
@@ -413,8 +421,16 @@ export class Round {
       if (t.phase !== 'standing') return;
       t.phase = 'falling';
       t.time = 0;
-      this.falls.set(t.id, { seconds: fallSecondsAt(s.mood, s.heat, s.streak), turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
+      t.shake = 0;
+      this.falls.set(t.id, { seconds: fallSecondsAt(s.mood, s.heat, s.streak, cue.together), turn: s.cat.x <= t.x ? 1 : -1, trail: [{ x: t.x, y: t.y, age: 0 }] });
       events.push({ kind: 'fall', id: t.id });
+    } else if (cue.kind === 'shake') {
+      const t = s.trophies[cue.slot]!;
+      if (t.phase !== 'standing') return;
+      t.shake = Math.max(t.shake, cue.seconds);
+      events.push({ kind: 'shake', id: t.id });
+    } else if (cue.kind === 'stomp') {
+      events.push({ kind: 'stomp', hard: cue.hard });
     } else if (cue.kind === 'golden') {
       s.trophies[cue.slot]!.gold = true;
       this.goldenAt = null;
