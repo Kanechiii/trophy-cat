@@ -222,7 +222,9 @@ export class PlayScene extends Phaser.Scene {
     } catch (error) {
       console.error(error);
       try {
-        if (this.recovery.crashed(performance.now() / 1000) === 'nap') return this.nap();
+        const next = this.recovery.crashed(performance.now() / 1000, this.mode === 'round' || this.mode === 'over');
+        if (next === 'play on') return;
+        if (next === 'nap') return this.nap();
       } catch (again) {
         console.error(again);
       }
@@ -252,6 +254,8 @@ export class PlayScene extends Phaser.Scene {
     this.ring.show(this.aimedAt(), this.modeTime, this.mode === 'round');
     if (this.mode === 'round') {
       this.show(this.round.step(seconds));
+      // A fault may have swallowed the news that time is up.
+      if (this.mode === 'round' && this.round.state.over) this.timeUp();
       if (this.mode === 'round') this.draw(seconds);
     } else if (this.mode === 'over') this.runOut(seconds);
     else if (this.mode === 'demo') this.playDemo(seconds);

@@ -32,6 +32,15 @@ function settle() {
   watchers.forEach((watch) => watch(0, 'cheer'));
 }
 
+/** A sound that can't be worked out is left out. The round goes on, and draws what happened. */
+function quietly(work: () => void) {
+  try {
+    work();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 /** What the play scene tells the sound. Leave these calls out to keep a cat that plays by itself quiet. */
 export const gameSound = {
   nap() {
@@ -53,13 +62,17 @@ export const gameSound = {
   /** The result opens. */
   finish: () => speaker.play([{ sound: 'purr', delay: 1.7 }]),
   events(events: readonly RoundEvent[], state: RoundState, kindOf: KindOf) {
-    speaker.play(director.events(events, state, kindOf));
-    cheer(crowd.react(events, state));
+    quietly(() => {
+      speaker.play(director.events(events, state, kindOf));
+      cheer(crowd.react(events, state));
+    });
   },
   frame(state: RoundState, kindOf: KindOf) {
-    speaker.play(director.frame(state, kindOf));
-    speaker.setLevel(musicLevel(state));
-    cheer(crowd.at(state.time));
+    quietly(() => {
+      speaker.play(director.frame(state, kindOf));
+      speaker.setLevel(musicLevel(state));
+      cheer(crowd.at(state.time));
+    });
   },
   /** The round stands still. The audience stops, and the next frame carries on. */
   pause: settle,
