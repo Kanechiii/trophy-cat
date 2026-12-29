@@ -2,6 +2,8 @@
  "sheets": [
   "aftershock",
   "alarm",
+  "bird_blue",
+  "bird_pink",
   "board",
   "board_new",
   "bold_blue",
@@ -49,7 +51,6 @@
   "drops",
   "effects",
   "fishbowl",
-  "fullscreen",
   "gear",
   "glass",
   "glass_breath",

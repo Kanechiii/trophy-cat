@@ -1,6 +1,6 @@
 {
   "name": "trophy-cat",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "A pixel art reaction game for event booths. Save the trophies, don't trust the cat.",
   "license": "MIT",
