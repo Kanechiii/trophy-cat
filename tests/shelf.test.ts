@@ -278,6 +278,15 @@ describe('Recovery', () => {
     expect(recovery.crashed(110)).toBe('nap');
     expect(recovery.crashed(120)).toBe('reload');
   });
+
+  it('lets a round go on after single faults, but not when every picture fails', () => {
+    const recovery = new Recovery();
+    for (const at of [10, 20, 30, 40, 50, 60]) expect(recovery.crashed(at, true)).toBe('play on');
+    const frames = Array.from({ length: 4 }, (_, i) => recovery.crashed(70 + i / 60, true));
+    expect(frames).toEqual(['play on', 'play on', 'play on', 'nap']);
+    expect(recovery.crashed(71)).toBe('nap');
+    expect(recovery.crashed(72)).toBe('reload');
+  });
 });
 
 describe('names from an earlier day', () => {

@@ -97,6 +97,68 @@ async function secondScreen() {
   await context.close();
 }
 
+/** Things that go wrong while somebody plays, one after the other, on purpose. */
+async function trouble() {
+  const { context, page, faults } = await visit();
+  await page.goto(address);
+  await ready(page);
+  await click(page, { x: 240, y: 153 });
+  await page.waitForFunction(() => window.checked.scene.getScene('landing').state === 'gone', null, { timeout: 10_000 });
+  await click(page, { x: 240, y: 200 });
+  await until(page, 'round', 10);
+  /** Makes one part of the game fail this many times. */
+  const fail = (part, times) => page.evaluate(([name, count]) => {
+    const play = window.checked.scene.getScene('play');
+    window.failed = 0;
+    play[name] = function (...given) {
+      if (window.failed++ < count) throw new Error(`${name} fails on purpose`);
+      delete play[name];
+      return play[name](...given);
+    };
+  }, [part, times]);
+  const failed = (times) => page.waitForFunction((count) => window.failed >= count, times, { timeout: 20_000 });
+  const time = () => page.evaluate(() => window.checked.scene.getScene('play').round.state.time);
+  const goesOn = async () => {
+    const before = await time();
+    await page.waitForTimeout(500);
+    return (await mode(page)) === 'round' && (await time()) > before;
+  };
+  for (const part of ['drawTrophy', 'drawClock', 'show']) {
+    await fail(part, 1);
+    await failed(2);
+    expect(await goesOn(), `a fault in ${part} did not end the round`);
+    await page.waitForTimeout(2000);
+  }
+  const menu = (what) => page.evaluate((name) => window.checked.scene.getScene('menu')[name](), what);
+  await menu('pause');
+  const held = await time();
+  await page.waitForTimeout(400);
+  expect(held === (await time()), 'the menu holds the round');
+  await menu('restart');
+  await until(page, 'round', 10);
+  expect((await time()) < held && (await goesOn()), 'and Restart begins a new one');
+  // The news that time is up gets lost, and the result must still come.
+  await page.evaluate(() => {
+    const { round } = window.checked.scene.getScene('play');
+    const step = round.step.bind(round);
+    round.step = (seconds) => step(seconds).filter((e) => e.kind !== 'end');
+    round.length = round.state.time + 0.3;
+  });
+  await until(page, 'result', 10);
+  expect(true, 'the result came although the news of the end was lost');
+  await until(page, 'nap', 40);
+  await click(page, { x: 240, y: 200 });
+  await until(page, 'round', 10);
+  await fail('drawCat', 1_000);
+  await until(page, 'nap', 10);
+  await page.evaluate(() => delete window.checked.scene.getScene('play').drawCat);
+  await click(page, { x: 240, y: 200 });
+  await until(page, 'round', 10);
+  expect((await goesOn()) && !(await problem(page)), 'a part that stays broken sends the round back to the sleeping cat, and the next one plays');
+  expect(!faults.length, `nothing else failed ${faults.slice(0, 5).join(', ')}`);
+  await context.close();
+}
+
 /** The loading screen as a visitor on a slow line sees it: there from the start, and the line only grows. */
 async function loading() {
   const { context, page, faults } = await visit();
@@ -285,6 +347,7 @@ try {
   await Promise.all([secondScreen, loading, badConnection, versions, noPixels].map(run));
   // One after the other, or a slow computer lets a trophy fall before the tap arrives.
   await run(phones);
+  await run(trouble);
   await run(wholeRound);
 } finally {
   await browser.close();

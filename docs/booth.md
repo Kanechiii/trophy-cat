@@ -61,7 +61,8 @@ The game looks after itself where it can, so staff rarely have to do anything.
 | What happens | What the game does |
 | --- | --- |
 | It cannot start, or a file is missing | Says so and tries again after 15 seconds |
-| Something breaks during a round | Goes back to the sleeping cat, or starts again if it keeps happening |
+| One picture or sound fails during a round | Leaves it out and plays on. The round and its points stay |
+| Something stays broken during a round | Goes back to the sleeping cat, or starts again if it keeps happening |
 | The graphics drop out, for example after the computer slept | Pauses the round, and starts again if the picture is not back in 5 seconds |
 | Hardware acceleration is off in the browser | Draws everything in a simpler way. It can move less smoothly, so turn it on if you can |
 | The sound fails | Goes on without it, and tries again at a click 10 seconds later |
