@@ -31,7 +31,7 @@ async function wholeRound() {
   const { context, page, faults } = await visit();
   await page.goto(address);
   await ready(page);
-  expect(!(await page.locator('#loading').count()), 'the loading sign made way for the game');
+  expect(!(await page.locator('#loading').count()), 'the loading screen made way for the game');
   await page.screenshot({ path: `${PICTURES}/1-start.png` });
   await click(page, { x: 240, y: 153 });
   await page.waitForFunction(() => window.checked.scene.getScene('landing').state === 'gone', null, { timeout: 10_000 });
@@ -97,41 +97,78 @@ async function secondScreen() {
   await context.close();
 }
 
-/** One file in seven gets no answer or a wrong one the first time, and sometimes the second. */
+/** The loading screen as a visitor on a slow line sees it: there from the start, and the line only grows. */
+async function loading() {
+  const { context, page, faults } = await visit();
+  let let_go;
+  const held = new Promise((ready) => (let_go = ready));
+  await page.route('**/assets/art.bin*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen = (window.percents = []);
+    const note = () => {
+      const now = document.getElementById('loading')?.getAttribute('aria-valuenow');
+      if (now !== null && now !== undefined && now !== seen.at(-1)) seen.push(now);
+      requestAnimationFrame(note);
+    };
+    requestAnimationFrame(note);
+  });
+  await page.goto(address);
+  await page.waitForFunction(() => window.percents.length > 5, null, { timeout: 20_000 });
+  await page.screenshot({ path: `${PICTURES}/0-loading.png` });
+  expect(await page.evaluate(() => window.percents.at(-1) < 40), 'the loading screen shows while the art is on its way');
+  let_go();
+  await ready(page);
+  const percents = (await page.evaluate(() => window.percents)).map(Number);
+  expect(percents.at(-1) === 100 && percents.every((p, i) => !i || p > percents[i - 1]), `the line ran from ${percents[0]} to ${percents.at(-1)} percent and never back`);
+  expect(!faults.length, `nothing failed while loading ${faults.slice(0, 5).join(', ')}`);
+  await context.close();
+}
+
+/** Every piece of art gets no answer the first time, a busy server the second time, and half of it the third time. */
 async function badConnection() {
   const { context, page } = await visit();
   const asked = new Map();
-  let [count, pages] = [0, 0];
+  let pages = 0;
   page.on('framenavigated', () => pages++);
-  await page.route('**/assets/sprites/**', (route) => {
+  await page.route('**/assets/art.*', async (route) => {
     const url = route.request().url();
-    if (!asked.has(url)) asked.set(url, ++count % 7 === 1 ? 1 + (count % 2) : 0);
-    const left = asked.get(url);
-    if (!left) return route.continue();
-    asked.set(url, left - 1);
-    return count % 3 ? route.fulfill({ status: 503 }) : route.abort();
+    const times = (asked.get(url) ?? 0) + 1;
+    asked.set(url, times);
+    if (times === 1) return route.abort();
+    if (times === 2) return route.fulfill({ status: 503 });
+    if (times > 3) return route.continue();
+    const whole = await (await route.fetch()).body();
+    return route.fulfill({ status: 200, body: whole.subarray(0, whole.length / 2) });
   });
   await page.goto(address);
   await ready(page);
-  expect(pages === 1 && !(await problem(page)), `a bad connection only made it slower (${pages} page load)`);
+  expect(pages === 1 && !(await problem(page)) && [...asked.values()].every((times) => times === 4), `a bad connection only made it slower (${pages} page load, ${[...asked.values()].join(' and ')} tries)`);
   await context.close();
 }
 
 /** Old art from an earlier visit must never mix with a newer game, so every piece carries the version of the art. */
 async function versions() {
   const { context, page } = await visit();
-  const plain = [];
-  page.on('request', (request) => request.url().includes('/sprites/') && !/\?v=\w+$/.test(request.url()) && plain.push(request.url()));
+  const [plain, all] = [[], []];
+  page.on('request', (request) => {
+    if (request.url().startsWith('http')) all.push(request.url());
+    if (/\/art\./.test(request.url()) && !/\?v=\w+$/.test(request.url())) plain.push(request.url());
+  });
   await page.goto(address);
   await ready(page);
   expect(!plain.length, `every piece of art carries its version ${plain.slice(0, 2).join(', ')}`);
+  // Hundreds of small files once stopped the game online, because it needs every one of them.
+  expect(all.length <= 6, `the game came in ${all.length} requests`);
   await context.close();
 }
 
 /** Turns "it took too long" into a finding, so the other checks still run. */
 const run = (check) => check().catch((error) => expect(false, `${check.name}: ${error.message.split('\n')[0]}`));
 try {
-  await Promise.all([secondScreen, badConnection, versions].map(run));
+  await Promise.all([secondScreen, loading, badConnection, versions].map(run));
   await run(wholeRound);
 } finally {
   await browser.close();

@@ -3,10 +3,12 @@ import { GameCursor } from '../cursor';
 import { PROFILE, REPOSITORY, githubMark, openGithub } from '../art/github';
 import { BANK, CREDITS, CREDIT_LINES, CURTAIN, DISCLAIMER, HELP_SHOW, MENU, PAGE, TITLE, curtainX, type CurtainState } from '../art/landing';
 import type { SharpPicture } from '../art/sharp';
+import { fly, isAway, startBirds, startle, type Bird } from '../game/birds';
 import { controls } from '../game/controls';
 import { moveFocus } from '../game/focus';
 import type { KeyAction } from '../game/keys';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
+import { loadingScreen } from '../loading';
 import { gameSound } from '../sound';
 import type { MenuScene } from './MenuScene';
 import type { PlayScene } from './PlayScene';
@@ -21,7 +23,9 @@ const PART_SECONDS = 0.8;
 const ALONE_SECONDS = 30;
 const PUFFS = [{ x: 30, y: 40, speed: 5 }, { x: 420, y: 96, speed: 4 }, { x: 90, y: 176, speed: 7 }, { x: 440, y: 214, speed: 6 }];
 const PUFF_BACK_SECONDS = 4;
-const DEPTH = { sky: 0, puff: 1, title: 2, menu: 3, page: 10, curtain: 20 };
+/** How far the waiting clouds move in and out. The loading screen closes its clouds to the same place. */
+const BREATH = 3;
+const DEPTH = { sky: 0, puff: 1, bird: 1.5, title: 2, menu: 3, page: 10, curtain: 20 };
 
 /** Below the help page, one after the other. */
 const HELP_LINES = { mouse: ['CLICK TO CLOSE', 'ARROW KEYS? SEE SETTINGS'], keys: ['CLICK TO CLOSE', 'MOUSE? SEE SETTINGS'] };
@@ -37,30 +41,28 @@ const LINK_NAMES = Object.keys(LINKS) as LinkName[];
 type GithubLink = { name: LinkName; picture: SharpPicture; lower: number };
 
 type PageName = 'credits' | 'help';
-/** `page`: the landing page. `closing` and `parting`: the clouds move. `gone`: the game is on screen. */
-type State = 'page' | 'closing' | 'parting' | 'gone';
+/** `loading`: closed clouds behind the loading screen, while the graphics get ready. `page`: the landing page. `closing` and `parting`: the clouds move. `gone`: the game is on screen. */
+type State = 'loading' | 'page' | 'closing' | 'parting' | 'gone';
 type Bank = { tile: Phaser.GameObjects.TileSprite; edge: Phaser.GameObjects.TileSprite };
 
 /** The first thing anybody sees: a sky with the title and the menu. Clouds close over it, then part to show the game. */
 export class LandingScene extends Phaser.Scene {
-  private state: State = 'page';
+  private state: State = 'loading';
   private clock = 0;
   private idle = 0;
-  private loaded = 0;
-  private ready = false;
-  private warmUp: WarmUp | null = null;
-  /** Play was pressed while the art was still loading. */
-  private wanted = false;
+  /** Ready for the first player. The checks in tools wait for it. */
+  ready = false;
+  private warm = false;
+  private warmUp!: WarmUp;
   /** What the clouds do once they have closed. */
   private toGame = true;
   private view!: View;
   private blocker!: Phaser.GameObjects.Rectangle;
   private sky!: { above: Phaser.GameObjects.Rectangle; picture: Phaser.GameObjects.TileSprite; below: Phaser.GameObjects.TileSprite };
   private title!: Phaser.GameObjects.Sprite;
-  private play!: Phaser.GameObjects.Sprite;
-  private percent!: Phaser.GameObjects.BitmapText;
   private banks: { left: Bank; right: Bank }[] = [];
   private puffs: { sprite: Phaser.GameObjects.Sprite; x: number; y: number; speed: number; away: number }[] = [];
+  private birds: { sprite: Phaser.GameObjects.Sprite; bird: Bird }[] = [];
   /** Everything that hides behind the closed clouds. */
   private scenery: Phaser.GameObjects.Components.Visible[] = [];
   private page: { name: PageName; box: Phaser.GameObjects.Container; words: Phaser.GameObjects.Container; sprite: Phaser.GameObjects.Sprite } | null = null;
@@ -87,6 +89,8 @@ export class LandingScene extends Phaser.Scene {
       below: this.add.tileSprite(0, HEIGHT, WIDTH, 1, 'cover_front').setOrigin(0).setDepth(DEPTH.sky),
     };
     this.puffs = PUFFS.map((spot, i) => this.puff(spot, i));
+    this.birds = startBirds().map((bird) => this.bird(bird));
+    this.warmUp = new WarmUp(this, DEPTH.sky - 1);
 
     this.title = this.add.sprite(TITLE.x, TITLE.y, 'title').setDepth(DEPTH.title).setInteractive({ useHandCursor: true });
     this.drop();
@@ -95,9 +99,8 @@ export class LandingScene extends Phaser.Scene {
       this.title.play('title/poke').chain('title/idle');
     });
 
-    this.play = this.button('menu_play', () => this.open());
-    this.percent = this.add.bitmapText(MENU.menu_play.x, MENU.menu_play.y, 'bold_white', '').setLetterSpacing(-2).setOrigin(0.5).setDepth(DEPTH.menu);
-    const settings = this.button('menu_settings', () => this.ready && this.scene.get<MenuScene>('menu').openSettings());
+    const play = this.button('menu_play', () => this.open());
+    const settings = this.button('menu_settings', () => this.scene.get<MenuScene>('menu').openSettings());
     const credits = this.button('menu_credits', () => this.openPage('credits'));
     const help = this.button('menu_help', () => this.openPage('help'));
 
@@ -111,7 +114,7 @@ export class LandingScene extends Phaser.Scene {
       });
       return { left: make('left'), right: make('right') };
     });
-    this.scenery = [this.sky.picture, this.sky.below, this.title, this.play, this.percent, settings, credits, help];
+    this.scenery = [this.sky.picture, this.sky.below, this.title, play, settings, credits, help];
 
     this.marks = LINK_NAMES.map((name) => {
       const { x, y } = CREDITS.buttons[name];
@@ -167,16 +170,9 @@ export class LandingScene extends Phaser.Scene {
     return !!this.page;
   }
 
-  /** How much of the game has arrived, from 0 to 1. */
-  showLoading(share: number) {
-    this.loaded = share;
-  }
-
   /** Play. A second press while the clouds move does nothing. */
   open() {
     if (this.state !== 'page') return;
-    if (!this.ready) return void (this.wanted = true);
-    this.wanted = false;
     this.closePage();
     this.move(true);
   }
@@ -203,6 +199,7 @@ export class LandingScene extends Phaser.Scene {
 
   override update(_time: number, delta: number) {
     if (this.state === 'gone') return;
+    if (this.state === 'loading') return this.prepare();
     const seconds = Math.min(delta / 1000, 0.1);
     this.clock += seconds;
     if (this.state === 'page') this.wait(seconds);
@@ -218,16 +215,22 @@ export class LandingScene extends Phaser.Scene {
     return this.scene.get<MenuScene>('menu').isOpen;
   }
 
+  /** The loading screen is still in front. It closes its clouds, and the clouds here part from the same place. */
+  private prepare() {
+    // The menu scene starts last, so by then everything is there.
+    if (this.warm || !this.scene.isActive('menu') || !this.warmUp.step()) return;
+    this.warm = true;
+    void loadingScreen.finish().then(() => {
+      this.state = 'page';
+      this.clock = 0;
+      this.ready = true;
+      this.drop();
+      this.layout();
+      loadingScreen.leave();
+    });
+  }
+
   private wait(seconds: number) {
-    if (!this.ready) {
-      // The menu scene starts last, so by then everything is there.
-      if (this.scene.isActive('menu')) this.ready = (this.warmUp ??= new WarmUp(this, DEPTH.sky - 1)).step();
-      this.percent.setText(this.ready ? '' : this.wanted ? 'STARTING' : `LOADING ${Math.floor(this.loaded * 100)}%`);
-      const clip = `menu_play/${this.ready ? 'idle' : 'wait'}`;
-      if (this.ready || this.play.anims.getName() !== clip) this.play.play(clip);
-      if (this.ready && this.wanted) this.open();
-      return;
-    }
     const busy = this.menuOpen || !!document.querySelector('#staff, #problem');
     this.idle = busy ? 0 : this.idle + seconds;
     if (this.idle < ALONE_SECONDS) return;
@@ -272,7 +275,7 @@ export class LandingScene extends Phaser.Scene {
 
   private showScenery(on: boolean) {
     this.scenery.forEach((part) => part.setVisible(on));
-    this.puffs.forEach(({ sprite }) => sprite.setVisible(on));
+    for (const { sprite } of [...this.puffs, ...this.birds]) sprite.setVisible(on);
     this.blocker.setAlpha(on ? 1 : 0.01);
   }
 
@@ -292,9 +295,10 @@ export class LandingScene extends Phaser.Scene {
     if (this.state === 'closing') return between(this.toGame ? 'peek' : 'gone', 'closed', this.clock / CLOSE_SECONDS, Cubic.Out);
     if (this.state === 'parting') return between('closed', 'gone', (this.clock - CURTAIN[i]!.wait) / PART_SECONDS, Cubic.InOut);
     if (this.state === 'gone') return curtainX(i, 'gone', this.view);
+    if (this.state === 'loading') return { left: curtainX(i, 'closed', this.view).left + BREATH, right: curtainX(i, 'closed', this.view).right - BREATH };
     // The first moment of the page is the clouds sliding back to its sides. After that they breathe a little.
     const spot = between('closed', 'peek', (this.clock - CURTAIN[i]!.wait) / PART_SECONDS, Cubic.InOut);
-    const breath = 3 * Sine.InOut(0.5 + 0.5 * Math.sin(this.clock * 0.7 + i));
+    const breath = BREATH * Sine.InOut(0.5 + 0.5 * Math.sin(this.clock * 0.7 + i));
     return { left: spot.left + breath, right: spot.right - breath };
   }
 
@@ -331,6 +335,12 @@ export class LandingScene extends Phaser.Scene {
   }
 
   private drift(seconds: number) {
+    for (const one of this.birds) {
+      const { fleeing } = one.bird;
+      one.bird = fly(one.bird, seconds, this.view.left, this.view.right);
+      if (fleeing !== null && one.bird.fleeing === null) one.sprite.play(`bird_${one.bird.look}/fly_${one.bird.side}`);
+      one.sprite.setPosition(Math.round(one.bird.x), Math.round(one.bird.y)).setAlpha(isAway(one.bird) ? 0 : 1);
+    }
     const [from, to] = [this.view.left - 40, this.view.right + 40];
     for (const puff of this.puffs) {
       puff.x += puff.speed * seconds;
@@ -345,10 +355,26 @@ export class LandingScene extends Phaser.Scene {
     }
   }
 
+  /** A bird that crosses the sky. Click it and it flees with a chirp, and leaves a few feathers. */
+  private bird(start: Bird) {
+    const sheet = `bird_${start.look}`;
+    const sprite = this.add.sprite(start.x, start.y, sheet).setDepth(DEPTH.bird).setInteractive({ useHandCursor: true });
+    sprite.play({ key: `${sheet}/fly_${start.side}`, startFrame: Math.floor(start.clock * 5) % 10 });
+    const one = { sprite, bird: start };
+    sprite.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      if (one.bird.fleeing !== null) return;
+      one.bird = startle(one.bird);
+      gameSound.tweet();
+      sprite.play(`${sheet}/flee_${start.side}`);
+      const feathers = this.add.sprite(sprite.x, sprite.y, sheet).setDepth(DEPTH.bird);
+      feathers.play(`${sheet}/feathers`).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => feathers.destroy());
+    });
+    return one;
+  }
+
   private button(name: keyof typeof MENU, action: () => void) {
     const sprite = this.add.sprite(MENU[name].x, MENU[name].y, name).setDepth(DEPTH.menu).setInteractive({ useHandCursor: true });
-    const waiting = () => name === 'menu_play' && !this.ready;
-    const show = (clip: string) => !waiting() && sprite.play(`${name}/${clip}`);
+    const show = (clip: string) => sprite.play(`${name}/${clip}`);
     show('idle');
     sprite.on(Phaser.Input.Events.POINTER_OVER, () => show('over'));
     sprite.on(Phaser.Input.Events.POINTER_OUT, () => show('idle'));

@@ -218,7 +218,9 @@ The game picks one of the six places at random for each round, so the queue sees
 | --- | --- |
 | <img src="docs/media/assets/title.png" width="328" alt="The words Trophy Cat with the cat looking over them"><br>**Title** | Names the game on the first page |
 | <img src="docs/media/assets/buttons.png" width="328" alt="The Play button and the question mark"><br>**Menu buttons** | Start the game, or open the help. Settings and Credits look the same |
-| <img src="docs/media/assets/corner-buttons.png" width="328" alt="A gear, a speaker and a full screen sign"><br>**Corner buttons** | Settings, sound and full screen. Only the gear stays during a round |
+| <img src="docs/media/assets/corner-buttons.png" width="328" alt="A gear and a speaker"><br>**Corner signs** | The gear opens the menu during a game. The speaker shows for a moment when M turns the sound off or on |
+| <img src="docs/media/assets/birds.png" width="328" alt="A blue and a pink bird flying to the right, and a startled pink one"><br>**Birds** | Cross the sky of the first page. A click startles one, and it leaves a few feathers |
+| <img src="docs/media/loading.gif" width="328" alt="The cat running after the golden trophy"><br>**Loading screen** | The cat chases the golden trophy along a line from 0 to 100 percent |
 | <img src="docs/media/assets/cursor.png" width="328" alt="A white arrow inside a golden ring"><br>**Pointer and click ring** | Shows where the mouse is and that a click was seen. The demo uses it too |
 | <img src="docs/media/assets/controls.png" width="328" alt="Two small pictures: a mouse, and arrow keys with the space bar"><br>**Controls** | Let the player choose between the mouse and the arrow keys |
 | <img src="docs/media/assets/card.png" width="328" alt="An empty white card with a golden medal"><br>**Trophy card** | Stands beside a trophy on the waiting screen, with the rank, name, points and saves of its player |
@@ -282,7 +284,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 824 automatic tests cover the rules, the booth program and the database.
+- 848 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - Before the web page changes, Chrome plays a whole round on the new files, also with a bad connection. Afterwards it plays the round again on the live page.
 - On all three systems the QR code is read from the screen while the network is off. The card then opens in Chrome as an Android phone and in WebKit, the engine of Safari, as an iPhone. These are pretend phones, not real ones.

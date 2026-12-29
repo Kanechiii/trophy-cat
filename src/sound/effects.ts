@@ -223,6 +223,16 @@ export const SOUNDS = {
     for (let i = 0; i < 16; i++) strike(out, 0.02 + random() ** 1.6 * 0.55, spot(GLASS, random, 1 + random() * 1.4), 0.55 * random());
   }) },
 
+  /** A startled bird: three quick notes that jump up. */
+  tweet: { peak: 0.3, takes: 3, make: scene(0.34, (out, random) => {
+    const high = 2500 + random() * 500;
+    [0, 0.085, 0.16].forEach((at, i) => {
+      const from = high * (1 + i * 0.12);
+      voice(out, random, { at, seconds: 0.075, loud: 1 - i * 0.18, pitch: [[0, from], [0.45, from * 1.45], [1, from * 0.95]], mouth: [[0, 2800, 4300, 6000], [1, 3200, 4800, 6400]], shape: [[0, 0], [0.15, 1], [0.7, 0.6], [1, 0]] });
+    });
+    // Wings.
+    for (let i = 0; i < 4; i++) noise(out, random, { at: 0.03 + i * 0.065, seconds: 0.045, loud: 0.5 * 0.8 ** i, low: 500, high: 2600, shape: [[0, 0], [0.4, 1], [1, 0]] });
+  }) },
   /** The yarn ball hops up. */
   boing: { peak: 0.34, takes: 2, make: scene(0.36, (out, random) => {
     voice(out, random, { seconds: 0.32, loud: 1, pitch: [[0, 210], [0.25, 330], [0.5, 270], [1, 520]], mouth: [[0, 500, 1100, 2400], [1, 800, 1700, 2800]], shape: [[0, 0], [0.05, 1], [0.6, 0.5], [1, 0]] });
