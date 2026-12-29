@@ -93,7 +93,7 @@ This story covers the JetBrains tools and only what they did. The parts of the g
 | TOOL | WHAT IT DID |
 | --- | --- |
 | **Junie CLI** (JetBrains) | **Test writing:** the first tests for the scoring and mood rules<br>**Code editing:** the scoring and mood rules<br>**Code checks:** ran the tests before and after the code, then the type check and the build<br>**Fixing:** noticed that its test file was missing and corrected it<br>**Notes:** ticked off the task in the plan and logged its work, with the mistake |
-| **DataGrip** (JetBrains) | The program the booth database is designed for. Its leaderboards, daily totals and queries are made for organisers to open there. It was not used to write code |
+| **DataGrip** (JetBrains) | **Database:** Kanechiii connected the game's local SQLite file in it as a data source. The game's own booth program creates that file, with leaderboards, daily totals and queries for organisers to open there. DataGrip was not used to write code |
 
 ## WHAT WE LEARNED
 

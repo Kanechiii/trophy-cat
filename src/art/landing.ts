@@ -27,8 +27,8 @@ export const CREDITS = {
   disclaimer: 33,
   step: 14,
 };
-export const CREDIT_LINES = ['A GAME BY KANECHIII', 'CLOUD9 X JETBRAINS HACKATHON 2026', 'RUNS ON PHASER 4, MIT LICENCE'];
-export const DISCLAIMER = ['UNOFFICIAL. NOT OWNED OR ENDORSED', 'BY CLOUD9 OR JETBRAINS. NAMES AND', 'LOGOS BELONG TO THEIR OWNERS.'];
+export const CREDIT_LINES = ['A GAME BY KANECHIII', "CLOUD9 X JETBRAINS: SKY'S THE LIMIT", 'HACKATHON 2026. PHASER 4. MIT LICENCE'];
+export const DISCLAIMER = ['OFFICIAL HACKATHON ENTRY. NOT OWNED', 'OR ENDORSED BY CLOUD9 OR JETBRAINS.', 'LOGOS BELONG TO THEIR OWNERS.'];
 /** The messages on the waiting screen, in the same place as the signs for a tougher cat. */
 export const MESSAGE: Spot = { x: WIDTH / 2, y: 220 };
 

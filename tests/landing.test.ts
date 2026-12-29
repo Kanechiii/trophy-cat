@@ -67,7 +67,7 @@ it('puts the disclaimer below the credits, with every line on the page', () => {
   expect(CREDITS.disclaimer + DISCLAIMER.length * CREDITS.step + 6).toBeLessThanOrEqual(PAGE.bottom);
   // Bold letters are 8 pixels apart.
   for (const line of [...CREDIT_LINES, ...DISCLAIMER]) expect(line.length * 8).toBeLessThanOrEqual(PAGE.right - PAGE.left);
-  expect(DISCLAIMER.join(' ')).toMatch(/UNOFFICIAL.*NOT OWNED OR ENDORSED BY CLOUD9 OR JETBRAINS/);
+  expect(DISCLAIMER.join(' ')).toMatch(/^OFFICIAL HACKATHON ENTRY.*NOT OWNED OR ENDORSED BY CLOUD9 OR JETBRAINS/);
 });
 
 it('reaches both buttons in Credits with the arrow keys', () => {

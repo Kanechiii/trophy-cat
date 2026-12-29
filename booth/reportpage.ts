@@ -190,7 +190,7 @@ ${daily && ways}
 <li>Reaction runs from the start of a fall to the save, including the way to the trophy. The average is taken over each round's typical save.</li>
 ${total.cleared ? `<li>Staff cleared ${many(total.cleared, 'round')} from the leaderboard. Cleared rounds still count in the totals.</li>` : ''}
 <li>${names} Real names are never asked for.</li>
-<li>Trophy Cat is an unofficial hackathon entry, not owned or endorsed by Cloud9 or JetBrains.</li></ul>`);
+<li>Trophy Cat is an official entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, not owned or endorsed by Cloud9 or JetBrains.</li></ul>`);
   }
 
   const two = (n: number) => String(n).padStart(2, '0');

@@ -24,7 +24,7 @@
 
 ## THE CHALLENGE
 
-Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594).
+Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrains: Sky's The Limit Hackathon 2026](https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594).
 
 > Build a fun, engaging, and fast-paced mini-game using a JetBrains tool that helps Cloud9 and JetBrains entertain fans at event booths.
 
@@ -59,8 +59,6 @@ To keep the game, press **Download the game** above and take the file for your c
 | **Other 64-bit Linux** | `Trophy-Cat-Linux.tar.gz` | Unpack it and run `./trophy-cat` in the folder |
 
 **The first start brings a warning**, because the files have no paid signature. On Windows, press **More info** and **Run anyway**. On a Mac, press **Done**, then open System Settings, **Privacy & Security**, and press **Open Anyway**.
-
-**For judges**, `Trophy-Cat-Judge-Kit.zip` holds the browser game, the pictures and recordings, and all the game art in one folder.
 
 **Scores save themselves.** The app starts its own database, and every finished round goes into it without internet. DataGrip can read the file, and an update keeps it. The browser page keeps only its leaderboard.
 
@@ -181,13 +179,13 @@ Those two functions, `moodFor` and `savePoints`, still run in every round, exact
 | JETBRAINS TOOL | WHAT IT DID |
 | --- | --- |
 | **Junie CLI** (JetBrains) | **Test writing:** the tests for the scoring and mood rules, in `tests/score.test.ts`<br>**Code editing:** the rules themselves, in `src/game/score.ts`<br>**Code checks:** ran the tests before and after the code, then the build<br>**Fixing and notes:** corrected its own missing test file and wrote down what happened |
-| **DataGrip** (JetBrains) | The booth database is designed to be read in it, with views and queries for organisers. It wrote no code |
+| **DataGrip** (JetBrains) | Kanechiii opened the game's local SQLite database in it as a data source. The database has views and queries for organisers, and DataGrip wrote no code |
 
 The parts of the game that are not named here were made without JetBrains tools. The full story, with the real prompt, the mistake Junie made and what we learned, is in **[AI_SHOWCASE.md](AI_SHOWCASE.md)**.
 
 ## DISCLAIMER
 
-- This is an entry for the Cloud9 x JetBrains hackathon, not an official Cloud9 or JetBrains game. Neither company owns or endorses it.
+- This is an official entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026. Neither Cloud9 nor JetBrains owns or endorses it.
 - Names and logos of products and companies belong to their owners, and the MIT licence does not cover them. `third-party/README.md` lists every item that is not ours. QR Code is a registered trademark of DENSO WAVE. Every trophy, team, place and award in the game is made up.
 - The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
 - The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.
