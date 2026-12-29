@@ -22,6 +22,8 @@
 
 <p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="48%" alt="Download the game"></a> <a href="https://kanechiii.github.io/trophy-cat/"><img src="docs/media/play.gif" width="48%" alt="Play the demo"></a></p>
 
+<p align="center"><b><a href="https://www.youtube.com/watch?v=LaVawU49iE4">Watch the demo video</a></b></p>
+
 ## THE CHALLENGE
 
 Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594).
