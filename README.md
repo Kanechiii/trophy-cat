@@ -20,7 +20,7 @@
 
 <p align="center"><img src="docs/media/gameplay.gif" width="960" alt="A round of Trophy Cat on the rooftop: the title page, the cat at the screen, the first saves, a bluff, the golden trophy, Boss Cat, the finale and the result"></p>
 
-<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="400" alt="Download the game"></a> <a href="https://kanechiii.github.io/trophy-cat/"><img src="docs/media/play.gif" width="400" alt="Play the demo"></a></p>
+<p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="48%" alt="Download the game"></a> <a href="https://kanechiii.github.io/trophy-cat/"><img src="docs/media/play.gif" width="48%" alt="Play the demo"></a></p>
 
 ## THE CHALLENGE
 
