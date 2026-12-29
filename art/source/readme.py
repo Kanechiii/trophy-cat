@@ -54,7 +54,7 @@ ASSETS = {
     "papers": (2, SMALL, "frost", [("papers", "still_0", 0, 0)]),
     "alarm": (2, SMALL, "frost", [("alarm", "tumble_0", 0, 0)]),
     "cardboard": (2, SMALL, "frost", [("cardboard", "still_0", 0, 0)]),
-    "sign": (.5, WIDE, "navy", [("sign_boss", "hold_0", 0, 0)]),
+    "sign": (1, WIDE, "navy", [("sign_boss", "hold_0", 0, 0)]),
     "combo": (2, WIDE, "navy", [("combo", "hold_gold_0", 0, 0), ("combo_digits", "gold_2", 42, -5), ("combo_digits", "gold_7", 56, -6)]),
     "catch-ring": (2, WIDE, "navy", [("effects", "catch_ring_2", 0, 0), ("trophy_star", "tumble_2", 0, 0)]),
     "landing-mark": (2, WIDE, "blue", [("effects", "landing_mark_1", 0, 0), ("effects", "landing_mark_3", 34, 0), ("effects", "landing_mark_5", 72, 0)]),

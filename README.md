@@ -104,7 +104,7 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | **The arena.** One of six places, with a crowd that cheers | **Too early.** The cat was bluffing, and that cost 100 points |
 | ![The rooftop at night, where the cat's eyes glow as its tail knocks off a trophy](docs/media/lights-out.png) | ![A golden trophy is saved for 2,159 points](docs/media/golden-trophy.png) |
 | **Lights out.** The room dims, and the eyes give the cat away | **Pure gold.** One golden trophy in every round, worth thousands |
-| ![A manga page with speed lines and the word Zoomies in heavy pink letters](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
+| ![A small manga page below the shelf with the word Zoomies in heavy pink letters](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
 | **A new mood.** Manga pages announce each one. In Zoomies the cat runs the shelf | **Boss Cat.** Red eyes, a crown and faster falls |
 | ![The finale in a ruined train carriage with three seconds left](docs/media/finale.png) | ![The result card beside today's best scores](docs/media/result.png) |
 | **The finale.** Twenty seconds in which everything falls | **The result.** A trophy, an award and today's best |
@@ -284,7 +284,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 848 automatic tests cover the rules, the booth program and the database.
+- 846 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - Before the web page changes, Chrome plays a whole round on the new files, also with a bad connection. Afterwards it plays the round again on the live page.
 - On all three systems the QR code is read from the screen while the network is off. The card then opens in Chrome as an Android phone and in WebKit, the engine of Safari, as an iPhone. These are pretend phones, not real ones.
