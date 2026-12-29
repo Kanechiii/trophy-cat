@@ -4,6 +4,7 @@ import { enterFull, isFull, leaveFull } from '../fullscreen';
 import { controls, type Controls } from '../game/controls';
 import { moveFocus, type Direction } from '../game/focus';
 import type { KeyAction } from '../game/keys';
+import { needsHomeScreen, phone } from '../phone';
 import { HEIGHT, WIDTH, type View } from '../game/screen';
 import { hasDatabase } from '../records';
 import { gameSound, speaker } from '../sound';
@@ -61,7 +62,7 @@ export class MenuScene extends Phaser.Scene {
   private heard!: Phaser.GameObjects.Image;
   private heardLeft = 0;
   private ripple!: Phaser.GameObjects.Sprite;
-  private controlsButton!: Button;
+  private controlsButton?: Button;
   private controlsNote!: Phaser.GameObjects.BitmapText;
   private chosenButton!: Button;
   private cards = {} as Record<Controls, { face: Phaser.GameObjects.NineSlice; picture: Phaser.GameObjects.Sprite }>;
@@ -73,7 +74,8 @@ export class MenuScene extends Phaser.Scene {
   private cells = {} as Record<VolumeName, Phaser.GameObjects.Rectangle[]>;
   private numbers = {} as Record<VolumeName, Phaser.GameObjects.BitmapText>;
   private note!: Phaser.GameObjects.BitmapText;
-  private fullButton!: Button;
+  /** This and the button for the controls are not there on a phone. */
+  private fullButton?: Button;
   private doneButton!: Button;
   private question: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
   private count: { box: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent } | null = null;
@@ -130,7 +132,7 @@ export class MenuScene extends Phaser.Scene {
 
     followView(this, (view) => {
       this.view = view;
-      this.gear.setPosition(view.left + CORNER, view.top + CORNER + 4);
+      this.gear.setPosition(view.edge + CORNER, view.top + CORNER + 4);
       this.heard.setPosition(this.gear.x, this.gear.y + BESIDE);
       this.cover.setPosition(view.left, view.top).setSize(view.width, view.height);
       this.question?.box.setPosition(MIDDLE.x, view.top + 26);
@@ -268,7 +270,7 @@ export class MenuScene extends Phaser.Scene {
     this.hidePage(page === 'controls');
     this.page = page;
     // Back from the popup, the arrow keys are where they were.
-    this.focus = from === 'controls' && page === 'settings' ? this.stops.settings.indexOf(this.controlsButton.stop) : page === 'controls' && controls.wanted === 'keys' ? 1 : 0;
+    this.focus = from === 'controls' && page === 'settings' ? this.stops.settings.indexOf(this.controlsButton!.stop) : page === 'controls' && controls.wanted === 'keys' ? 1 : 0;
     this.idle = 0;
     this.fadeCover(true);
     this.draw();
@@ -447,17 +449,36 @@ export class MenuScene extends Phaser.Scene {
     ]).setVisible(false);
   }
 
+  /** A finger is the only way to play on a phone and full screen comes by itself, so only the volumes are left. */
+  private phoneSettings() {
+    const hint = needsHomeScreen() ? ['FOR FULL SCREEN: SHARE, THEN', 'ADD TO HOME SCREEN'] : [];
+    const height = 182 + hint.length * 17;
+    const from = -height / 2;
+    this.note = this.letters(0, from + 20, 'SETTINGS', 'ink');
+    this.doneButton = this.button(0, -from - 30, 140, 'DONE', 'blue', () => this.done(), 32);
+    const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
+      this.panel(0, 0, 264, height, 'white').setInteractive(), this.note, this.doneButton.box,
+      ...hint.map((line, i) => this.letters(0, from + 134 + i * 15, line, 'ink')),
+    ]);
+    ROWS.forEach(([name, label], row) => this.addRow(page, name, label, from + 48 + row * 30, 28));
+    this.stops.settings = [this.doneButton.stop];
+    return page.setVisible(false);
+  }
+
+  private done() {
+    if (this.paused) return this.open('pause');
+    gameSound.close();
+    this.release();
+  }
+
   private settingsPage() {
+    if (phone.on) return this.phoneSettings();
     this.note = this.letters(0, -106, 'SETTINGS', 'ink');
     this.controlsButton = this.button(39, CONTROLS_Y, 158, '', 'white', () => this.open('controls'));
     this.fullButton = this.button(39, SCREEN_Y, 158, '', 'white', () => this.toggleFull('CLICK AGAIN'));
     const second = this.button(39, SECOND_Y, 158, 'LEADERBOARD', 'white', () => this.openCrowd());
     const report = this.button(39, REPORT_Y, 158, 'OPEN REPORT', 'white', () => this.openReport());
-    this.doneButton = this.button(0, 103, 100, 'DONE', 'blue', () => {
-      if (this.paused) return this.open('pause');
-      gameSound.close();
-      this.release();
-    });
+    this.doneButton = this.button(0, 103, 100, 'DONE', 'blue', () => this.done());
     const page = this.add.container(MIDDLE.x, MIDDLE.y + 4, [
       this.panel(0, 0, 264, 246, 'white').setInteractive(), this.note,
       this.letters(-116, CONTROLS_Y - 1, 'CONTROLS', 'ink').setOrigin(0, 0.5), this.controlsButton.box,
@@ -494,14 +515,14 @@ export class MenuScene extends Phaser.Scene {
     return page.setVisible(false);
   }
 
-  private addRow(page: Phaser.GameObjects.Container, name: VolumeName, label: string, y: number) {
+  private addRow(page: Phaser.GameObjects.Container, name: VolumeName, label: string, y: number, high = 20) {
     const cell = (i: number, edge: number, colour: number) =>
       this.add.rectangle(CELLS_X + i * CELL.gap + edge, y - CELL.height / 2 + edge, CELL.width - 2 * edge, CELL.height - 2 * edge, colour).setOrigin(0);
     const outlines = Array.from({ length: 10 }, (_, i) => cell(i, 0, INK));
     this.cells[name] = Array.from({ length: 10 }, (_, i) => cell(i, 1, EMPTY));
     this.numbers[name] = this.letters(112, y, '0', 'ink');
     // Wider than the cells, so 0 and 10 are easy to reach.
-    const area = this.add.zone(CELLS_X - 12, y - 10, 10 * CELL.gap + 20, 20).setOrigin(0).setInteractive({ useHandCursor: true });
+    const area = this.add.zone(CELLS_X - 12, y - high / 2, 10 * CELL.gap + 20, high).setOrigin(0).setInteractive({ useHandCursor: true });
     area.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       this.dragging = name;
       this.slide(name, p.worldX);
@@ -570,7 +591,7 @@ export class MenuScene extends Phaser.Scene {
   private draw() {
     const { now } = speaker.volumes;
     this.heard.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
-    this.fullButton.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
+    this.fullButton?.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     // A round goes on as it began.
     const later = this.paused && controls.wanted !== controls.now;
@@ -579,7 +600,7 @@ export class MenuScene extends Phaser.Scene {
     for (const [value, label] of CHOICES) {
       const chosen = value === controls.wanted;
       this.cards[value].face.setFrame(`${chosen ? 'blue' : 'white'}_0`);
-      if (chosen) this.controlsButton.text.setText(label);
+      if (chosen) this.controlsButton?.text.setText(label);
     }
     for (const [name] of ROWS) {
       this.cells[name].forEach((cell, i) => cell.setFillStyle(i < now[name] ? BLUE : EMPTY));

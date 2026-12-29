@@ -84,7 +84,7 @@ Junie stopped there, as it was told. Kanechiii reviewed the change, committed it
 
 - **15 files use it now.** The rounds, the speed of the game, the music and the comic signs all read the moods that Junie set up.
 - **The balance changed, the code did not.** The score each mood starts from was tuned several times later. Every time it was a change of numbers in one table, and never of the two functions.
-- **The way of working stayed.** Spec, failing test, code, check, merge. The project now has 848 tests.
+- **The way of working stayed.** Spec, failing test, code, check, merge. The project now has 881 tests.
 
 ## WHAT EACH TOOL DID
 

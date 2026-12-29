@@ -1,3 +1,4 @@
+import { phone } from '../phone';
 import { TIME_UP_SECONDS } from '../game/countdown';
 import type { RoundEvent, RoundState } from '../game/round';
 import { Crowd, type Cheer } from './crowd';
@@ -99,6 +100,6 @@ export const gameSound = {
 /** Starts making the sounds, and lets every click or key wake the speaker. */
 export function startSound() {
   speaker.prepare();
-  for (const kind of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(kind, () => speaker.unlock(), { capture: true });
-  document.addEventListener('visibilitychange', () => speaker.setHidden(document.hidden));
+  for (const kind of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(kind, () => phone.upright() || speaker.unlock(), { capture: true });
+  document.addEventListener('visibilitychange', () => speaker.setHidden(document.hidden || phone.upright()));
 }
