@@ -194,7 +194,6 @@ export class PlayScene extends Phaser.Scene {
     const left = [this.score.box, this.combo.box].map((item) => ({ item, x: item.x, y: item.y }));
     followView(this, (view) => {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
-      this.cutIn.resize(view);
       for (const { item, x, y } of left) item.setPosition(x + view.edge, y + view.top);
     });
     // Another window on this computer has saved a player, so the leaderboard here follows.
