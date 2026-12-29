@@ -2,7 +2,7 @@
 // Run it with: npm run build:offline
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 
-const art = 'dist/assets/sprites/';
+const art = 'public/assets/sprites/';
 const index = JSON.parse(readFileSync(`${art}sheets.json`, 'utf8'));
 const png = (name) => `data:image/png;base64,${readFileSync(`${art}${name}.png`).toString('base64')}`;
 const pack = {

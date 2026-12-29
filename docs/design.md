@@ -10,7 +10,7 @@ It must work for one person or a whole queue, need no gaming knowledge or tutori
 
 ## A round
 
-The landing page comes first: a sky with the title, Play, Settings, Credits and a question mark for help. It shows while the rest of the art loads. Play closes the clouds over it, then they part to both sides and show the waiting cat. After 30 seconds* without a mouse move they part by themselves. Exit in the pause menu brings the page back. The next player at a booth does not see it, so a round is still one click away.
+The landing page comes first: a sky with the title, Play, Settings, Credits and a question mark for help. Birds and loose clouds cross the sky, and a click startles the one and bursts the other. Before it comes the loading screen: a line that fills from 0 to 100 percent, with the cat running along it after the golden trophy. Its clouds close when everything is ready, and part again on the landing page. Play closes the clouds over it, then they part to both sides and show the waiting cat. After 30 seconds* without a mouse move they part by themselves. Exit in the pause menu brings the page back. The next player at a booth does not see it, so a round is still one click away.
 
 1. The cat naps. "Save the trophies. Don't trust the cat." Click to start.
 2. The first push is slow and obvious, so it teaches the rule.
@@ -52,7 +52,7 @@ The room dims slowly and never flashes. Falling trophies and the cat's eyes stay
 ## Scoring
 
 - The time left is on the clock's face, in minutes and seconds and then in big seconds for the last minute. From 10 seconds down it turns red and beats harder every second.
-- The gear at the top left pauses a round and opens Settings, with the volumes and full screen in it. It is the only button on the screen during a game. The volume and full screen buttons are on the first page. Esc opens the menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
+- The gear at the top left pauses a round and opens Settings, with the volumes and full screen in it. It is the only button on the screen during a game. On the first page the Settings button in the middle leads to the same place. Esc opens the menu: resume after 3, 2, 1, restart, settings, or exit to the sleeping cat without a result. A paused round nobody touches for 45 seconds ends.
 - Points for a save = (50 + 100 x share of the fall still left + 4 x streak, up to 40) x mood, rounded. The golden trophy pays double and 1,500* on top, so about 2,000 to 3,000. A click before it falls costs four times* as much as usual.
 - Toy mouse: 150 x mood. Falling clock: seconds instead of points. If the clock lands, the timer is hidden for 5 seconds.
 - Some things only fall to trick people. A click right on one costs points, and one that is left alone costs nothing. Only one is in the air at a time, a round has about nine, and a new one always comes before one the player has seen.

@@ -13,10 +13,10 @@ import type { PlayScene } from './PlayScene';
 import { Ring, type Box } from './Ring';
 import { followView } from './view';
 
-/** How far the buttons sit from the corner of the window, and from each other. */
+/** How far the gear sits from the corner of the window, and the speaker below it. */
 const CORNER = 18;
 const BESIDE = 28;
-/** During a game the speaker shows up below the gear for a moment when somebody presses M. */
+/** The speaker shows up below the gear's place for a moment when somebody presses M. */
 const HEARD_SECONDS = 1.2;
 const MIDDLE = { x: WIDTH / 2, y: HEIGHT / 2 };
 const ROWS: [name: VolumeName, label: string][] = [['master', 'MASTER'], ['music', 'MUSIC'], ['effects', 'EFFECTS']];
@@ -51,14 +51,12 @@ type Button = { face: Phaser.GameObjects.NineSlice; box: Phaser.GameObjects.Cont
 /** Something the arrow keys can stop at. `turn` is what left and right do there. */
 type Stop = Box & { press?: () => void; turn?: (by: 1 | -1) => void };
 
-/** The corner buttons, the pause menu, the settings and the full screen question. It sits on top of the game. */
+/** The gear, the pause menu, the settings and the full screen question. It sits on top of the game. */
 export class MenuScene extends Phaser.Scene {
   private page: Page | null = null;
   /** True from the moment a round stops until it goes on or ends. */
   private paused = false;
   private view!: View;
-  private volume!: Phaser.GameObjects.Image;
-  private screen!: Phaser.GameObjects.Image;
   private gear!: Phaser.GameObjects.Image;
   private heard!: Phaser.GameObjects.Image;
   private heardLeft = 0;
@@ -102,9 +100,6 @@ export class MenuScene extends Phaser.Scene {
 
     this.ring = new Ring(this, 1);
 
-    this.volume = this.cornerButton('sound', 'on_0', () => this.pressVolume());
-    this.screen = this.cornerButton('fullscreen', 'enter_0', () => this.toggleFull('CLICK AGAIN'));
-
     this.gear = this.cornerButton('gear', 'still_0', () => this.pressGear());
     this.heard = this.add.image(0, 0, 'sound', 'on_0').setVisible(false);
 
@@ -135,8 +130,6 @@ export class MenuScene extends Phaser.Scene {
 
     followView(this, (view) => {
       this.view = view;
-      this.volume.setPosition(view.right - CORNER, view.bottom - CORNER);
-      this.screen.setPosition(view.right - CORNER - BESIDE, view.bottom - CORNER);
       this.gear.setPosition(view.left + CORNER, view.top + CORNER + 4);
       this.heard.setPosition(this.gear.x, this.gear.y + BESIDE);
       this.cover.setPosition(view.left, view.top).setSize(view.width, view.height);
@@ -147,13 +140,10 @@ export class MenuScene extends Phaser.Scene {
 
   override update(time: number, delta: number) {
     this.ring.show(this.page && this.stops[this.page][this.focus]!, time / 1000);
-    // The landing page has a Settings button of its own, and room for the other two. The game only has the gear, with everything behind it.
-    const landing = this.scene.get<LandingScene>('landing').isUp;
-    this.gear.setVisible(!landing);
-    this.volume.setVisible(landing);
-    this.screen.setVisible(landing);
+    // The landing page has a Settings button of its own. The volumes and full screen are behind both.
+    this.gear.setVisible(!this.scene.get<LandingScene>('landing').isUp);
     this.heardLeft -= delta / 1000;
-    this.heard.setVisible(!landing && this.heardLeft > 0);
+    this.heard.setVisible(this.heardLeft > 0);
     if (!this.page) return;
     this.idle += Math.min(delta / 1000, 0.1);
     if (this.paused && this.idle >= LEFT_ALONE_SECONDS) {
@@ -387,7 +377,6 @@ export class MenuScene extends Phaser.Scene {
     speaker.setVolume('master', master ? 0 : this.loud);
     this.idle = 0;
     this.heardLeft = HEARD_SECONDS;
-    this.pop(this.volume);
     this.pop(this.heard);
     this.draw();
   }
@@ -437,7 +426,6 @@ export class MenuScene extends Phaser.Scene {
       this.forgetQuestion();
       this.pause();
     }
-    this.pop(this.screen);
     this.draw();
   }
 
@@ -581,8 +569,7 @@ export class MenuScene extends Phaser.Scene {
 
   private draw() {
     const { now } = speaker.volumes;
-    for (const image of [this.volume, this.heard]) image.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
-    this.screen.setFrame(isFull() ? 'leave_0' : 'enter_0');
+    this.heard.setFrame(now.master && !speaker.broken ? 'on_0' : 'off_0');
     this.fullButton.text.setText(isFull() ? 'LEAVE FULL' : 'FULL SCREEN');
     this.doneButton.text.setText(this.paused ? 'BACK' : 'DONE');
     // A round goes on as it began.

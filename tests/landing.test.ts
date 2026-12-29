@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANK, CREDITS, CREDIT_LINES, CURTAIN, DISCLAIMER, HELP_SHOW, LANDING_ART, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
+import { BANK, CREDITS, CREDIT_LINES, CURTAIN, DISCLAIMER, HELP_SHOW, MENU, MESSAGE, PAGE, SOLID, TITLE, curtainX } from '../src/art/landing';
 import { moveFocus } from '../src/game/focus';
 import { HEIGHT, WIDTH, fitView } from '../src/game/screen';
 
@@ -16,11 +16,6 @@ const size = (name: string) => {
   const file = readFileSync(`public/assets/sprites/${name}.png`);
   return [file.readUInt32BE(16), file.readUInt32BE(20)];
 };
-
-it('lists only art that exists', () => {
-  expect(index.sheets).toEqual(expect.arrayContaining(LANDING_ART.sheets));
-  expect(index.pictures).toEqual(expect.arrayContaining(LANDING_ART.pictures));
-});
 
 it('keeps everything inside the smallest window', () => {
   for (const b of [box('title', TITLE), box('page_help', PAGE), box('page_credits', PAGE), box('help_show', HELP_SHOW), ...Object.entries(MENU).map(([name, spot]) => box(name, spot))]) {

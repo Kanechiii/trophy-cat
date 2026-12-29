@@ -1,17 +1,9 @@
-// Loads the Trophy Cat art into a Phaser 4 scene.
+// Turns the Trophy Cat art into clips and letters for a Phaser 4 scene. src/art/packed.ts adds the sheets first.
 //
-//   preload() { loadSprites(this, 'assets/sprites', this.cache.json.get('sheets')); }
-//   create()  { createClips(this, this.cache.json.get('sheets'));
-//               this.add.sprite(240, 166, 'cat_right').play('cat_right/idle'); }
+//   createClips(this, index);
+//   this.add.sprite(240, 166, 'cat_right').play('cat_right/idle');
 //
-// Load sheets.json first (for example in a small boot scene): this.load.json('sheets', 'assets/sprites/sheets.json').
 // Every pivot is in the sheet data, so a sprite's x and y are the cat's spot on the shelf or a trophy's middle.
-
-// `version` ends every address, so a browser that kept older art asks for the new one.
-export function loadSprites(scene, folder, index, version = '') {
-  for (const name of index.sheets) scene.load.atlas(name, `${folder}/${name}.png${version}`, `${folder}/${name}.json${version}`);
-  for (const name of index.pictures) scene.load.image(name, `${folder}/${name}.png${version}`);
-}
 
 // Sheet facts such as click_area, trophy_pivot_offset_x and each clip's events.
 export function sheetInfo(scene, sheet) {
@@ -60,7 +52,6 @@ export function tumbleFrame(angle) {
 }
 
 // Adds the pixel letters as the bitmap fonts 'letters_ink', 'letters_white' and the heavy 'bold_ink', 'bold_white' and 'bold_blue'. Capitals only.
-// Only for the sheets that are loaded by now, so it can run once for the landing page and once for the rest.
 export function createLetters(scene, Phaser) {
   const add = (key, image, y, width, height) => {
     if (!scene.textures.exists(image) || scene.cache.bitmapFont.exists(key)) return;
