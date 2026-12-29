@@ -20,8 +20,21 @@ const online = process.argv[2];
 const server = online ? { address: online, asked: [], close() {} } : await servePage();
 const browser = await launch();
 
-/** Reads the code from a screenshot, so what counts is what a camera would see. */
+/** Reads the code from a screenshot, so what counts is what a camera would see. The game stands still meanwhile: a slow computer needs longer to read than the result stays. */
 async function scan(page, name, narrower = 1) {
+  // A press changes the picture with the next frame, not at once.
+  const frame = await page.evaluate(() => window.checked.loop.frame);
+  await page.waitForFunction((from) => window.checked.loop.frame > from + 2, frame);
+  const hold = (still) => page.evaluate((stop) => void window.checked.scene[stop ? 'pause' : 'resume']('play'), still);
+  await hold(true);
+  try {
+    return await readCode(page, name, narrower);
+  } finally {
+    await hold(false);
+  }
+}
+
+async function readCode(page, name, narrower) {
   const shot = await page.screenshot({ path: `${PICTURES}/${name}.png` });
   const { data, width, height } = await page.evaluate(async ([source, share]) => {
     const image = new Image();
@@ -132,12 +145,14 @@ async function onPhone(what, engine, device, link) {
   });
   expect(seen.label.startsWith(name) && seen.colours > 12 && seen.whole && seen.wide && seen.left >= 0 && seen.right >= 0, `${what}: the card of ${name} is drawn, sharp and inside the screen`);
 
-  // The phone's own menu can't be opened by a check, so this takes the way without one.
-  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }));
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#share').click()]);
+  // The button saves the picture itself. A phone's menu for sharing must never open.
+  await page.evaluate(() => Object.assign(navigator, { canShare: () => true, share: async () => void (window.shared = true) }));
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#download').click()]);
+  expect(download.suggestedFilename() === `trophy-cat-${name.toLowerCase().replaceAll(' ', '-')}.png` && !(await page.evaluate(() => window.shared)), `${what}: Download saves ${download.suggestedFilename()} and opens no menu`);
+  expect((await page.locator('main a, main button').count()) === 1, `${what}: it is the only button`);
   await download.saveAs(`${PICTURES}/${what}-kept.png`);
   const png = readFileSync(`${PICTURES}/${what}-kept.png`);
-  expect(png.readUInt32BE(16) === 212 * 5 && png.length > 20_000, `${what}: the card can be kept as a picture (${png.readUInt32BE(16)} x ${png.readUInt32BE(20)})`);
+  expect(png.readUInt32BE(16) === 212 * 5 && png.length > 20_000, `${what}: the card is saved as a picture (${png.readUInt32BE(16)} x ${png.readUInt32BE(20)})`);
   const told = server.asked.slice(from).filter((url) => url.includes(name.replace(' ', '-')) || url.includes('23030') || url.includes('#'));
   // Only our own server can say what it was asked for.
   if (!online) expect(!told.length, `${what}: the website is never told the name or the score ${told.join(', ')}`);
@@ -146,9 +161,8 @@ async function onPhone(what, engine, device, link) {
   await page.goto(`${server.address}card/#1.7.2.8.2.23030.44.31.467.FUCK`);
   await page.waitForFunction(() => document.documentElement.dataset.started === 'empty', null, { timeout: 60_000 });
   await page.screenshot({ path: `${PICTURES}/${what}-empty.png` });
-  expect(await page.locator('#share').isHidden(), `${what}: a link that the game did not make shows no card`);
-  await Promise.all([page.waitForURL(server.address), page.locator('#play').click()]);
-  expect(!faults.length, `${what}: Play opens the game, and nothing broke ${faults.slice(0, 3).join(', ')}`);
+  expect(await page.locator('#download').isHidden(), `${what}: a link that the game did not make shows no card`);
+  expect(!faults.length, `${what}: nothing broke ${faults.slice(0, 3).join(', ')}`);
   await context.close();
 }
 

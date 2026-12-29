@@ -5,8 +5,8 @@ import { CARD_Y, DONE, PICTURE, drawCard, drawEmpty, drawSky, sheetsFor } from '
 
 /** The page behind the QR code. The card is in the link after the #, which a browser never sends anywhere. */
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const [canvas, sky, share, play] = [find<HTMLCanvasElement>('card'), find<HTMLCanvasElement>('sky'), find<HTMLButtonElement>('share'), find<HTMLAnchorElement>('play')];
-const BUTTON = { width: 102, height: 28 };
+const [canvas, sky, download] = [find<HTMLCanvasElement>('card'), find<HTMLCanvasElement>('sky'), find<HTMLAnchorElement>('download')];
+const BUTTON = { width: 200, height: 32 };
 const FRAME = 1000 / 20;
 /** Pixels of the picture to keep for each game pixel: sharp in a chat and on a wall. */
 const KEEP = 5;
@@ -42,39 +42,20 @@ function fit(art: Art) {
   pen = size(canvas, PICTURE.width, PICTURE.height);
   const [width, height] = [Math.ceil((window.innerWidth * dense) / zoom), Math.ceil((window.innerHeight * dense) / zoom)];
   drawSky(size(sky, width, height), art, width, height);
-  for (const [button, words, colour] of [[share, 'KEEP IT', 'blue'], [play, 'PLAY', 'white']] as const) {
-    const face = button.querySelector('canvas') ?? button.appendChild(document.createElement('canvas'));
-    const brush = size(face, BUTTON.width, BUTTON.height);
-    brush.translate(2, 1);
-    art.panel(brush, colour, BUTTON.width - 4, BUTTON.height - 2);
-    art.words(brush, 'bold_ink', words, BUTTON.width / 2 - 2, BUTTON.height / 2 - 2);
-  }
+  const face = download.querySelector('canvas') ?? download.appendChild(document.createElement('canvas'));
+  const brush = size(face, BUTTON.width, BUTTON.height);
+  brush.translate(2, 1);
+  art.panel(brush, 'blue', BUTTON.width - 4, BUTTON.height - 2);
+  art.words(brush, 'bold_ink', 'DOWNLOAD TROPHY', BUTTON.width / 2 - 2, BUTTON.height / 2 - 2);
 }
 
 /** The finished card as a picture. */
-function pictureOf(art: Art, card: TakeHome): Promise<File> {
+function pictureOf(art: Art, card: TakeHome): Promise<Blob> {
   const page = document.createElement('canvas');
   const brush = penFor(page, PICTURE.width, PICTURE.height, KEEP);
   drawSky(brush, art, PICTURE.width, PICTURE.height);
   drawCard(brush, art, card, DONE);
-  return new Promise((done, failed) => page.toBlob((blob) => (blob ? done(new File([blob], 'trophy-cat.png', { type: 'image/png' })) : failed(new Error('no picture'))), 'image/png'));
-}
-
-/** The phone's own menu, with its photos and chats. Where there is none, the picture is downloaded. */
-async function keep(file: File) {
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      return await navigator.share({ files: [file] });
-    } catch (error) {
-      // Closing the menu is an answer too.
-      if ((error as Error).name === 'AbortError') return;
-    }
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return new Promise((done, failed) => page.toBlob((blob) => (blob ? done(blob) : failed(new Error('no picture'))), 'image/png'));
 }
 
 async function start() {
@@ -85,16 +66,14 @@ async function start() {
   const art = await Art.load(sheetsFor(card));
   fit(art);
   window.addEventListener('resize', () => fit(art));
-  share.setAttribute('aria-label', 'Keep it: save or share the card as a picture');
-  play.setAttribute('aria-label', 'Play Trophy Cat');
-  play.hidden = false;
 
   let tapped = -Infinity;
   if (card) {
-    // Made before the click, because a phone only opens its menu right after one.
-    const file = await pictureOf(art, card);
-    share.addEventListener('click', () => void keep(file));
-    share.hidden = false;
+    // A plain link to a finished file. The browser saves it by itself, and no menu for sharing opens.
+    download.href = URL.createObjectURL(await pictureOf(art, card));
+    download.download = `trophy-cat-${card.name.toLowerCase().replaceAll(' ', '-')}.png`;
+    download.setAttribute('aria-label', 'Download your trophy with its stats as a picture');
+    for (const part of document.querySelectorAll<HTMLElement>('[data-with-card]')) part.hidden = false;
     canvas.addEventListener('pointerdown', (event) => {
       const box = canvas.getBoundingClientRect();
       const y = ((event.clientY - box.top) / box.height) * PICTURE.height - CARD_Y;

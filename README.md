@@ -111,7 +111,7 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | ![The skill report with reaction times, accuracy and bluffs spotted](docs/media/skill-report.png) | ![The second screen with today's eight best](docs/media/second-screen.png) |
 | **The skill report.** Reaction, accuracy and bluffs spotted | **The second screen.** A live leaderboard for the queue |
 | ![The result with a QR code in place of today's best](docs/media/take-home.png) | ![The same card with its trophy on the page for phones](docs/media/trophy-card.png) |
-| **Take it home.** The booth needs no Wi-Fi to make the code | **The trophy card.** On the player's phone, to keep or to share |
+| **Take it home.** The booth needs no Wi-Fi to make the code | **The trophy card.** On the player's phone, with a button that downloads it |
 
 ## THE CAT GETS TOUGHER
 
