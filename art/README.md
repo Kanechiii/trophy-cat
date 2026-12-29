@@ -53,7 +53,7 @@ Every `.png` sheet has a `.json` beside it with its cell size, pivot, clips, loo
 | `medals`, `medals_small`, `icons` | medals with room for the rank, and points, saved, combo, reaction, paw_on, paw_off |
 | `room_1_sky`, `clouds`, `room_2_wall`, `bunting`, `room_3_shelf` | back to front. The windows in the wall are clear, so clouds move behind them |
 | `place_<name>_...` | the other places. See Places |
-| `sign_...` | the words on the manga page for a tougher cat: `pop`, `hold`, `gone` (cut in two along the page's slant). The words are part of the picture, drawn in `source/signs.py`. The page itself is drawn by `src/art/page.ts`, because it fills any window |
+| `sign_...` | the words on the manga page for a tougher cat: `pop`, `hold`, `gone` (cut in two along the page's slant). The words are part of the picture, drawn in `source/signs.py`. The page itself is drawn by `src/art/page.ts` |
 | `page_clouds` | left, right. The two corners of that page |
 | `sign_start`, `sign_demo`, `sign_fall` | the messages on the waiting screen and at the start of a round, with the same clips |
 | `sign_time` | the message when time is up, with the same size and clips |

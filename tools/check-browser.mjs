@@ -136,7 +136,7 @@ const hears = async (what, seconds = 4) => {
 const size = () => run(() => {
   const canvas = document.querySelector('canvas').getBoundingClientRect();
   const [width, height] = [window.innerWidth, window.innerHeight];
-  return { width, height, screen: [window.screen.width, window.screen.height], full: !!document.fullscreenElement, covered: canvas.left <= 0 && canvas.top <= 0 && canvas.right >= width - 1 && canvas.bottom >= height - 1 };
+  return { width, height, screen: [window.screen.width, window.screen.height], full: !!document.fullscreenElement, canvas: [canvas.left, canvas.top, canvas.right, canvas.bottom].map(Math.round), covered: canvas.left <= 0 && canvas.top <= 0 && canvas.right >= width - 1 && canvas.bottom >= height - 1 };
 });
 /** The trophy, or the clock, that is in the air now. */
 const falling = () => {
@@ -196,9 +196,16 @@ async function check() {
 
   await key('f');
   await soon('F fills the screen', () => !!document.fullscreenElement && window.innerWidth === window.screen.width && window.innerHeight === window.screen.height);
+  // The browser tells the page about its new size in its own time, and a slow computer needs longer. The game has to fill the screen in the end.
+  const started = Date.now();
   await wait(1500);
-  const full = await size();
-  expect(full.covered, `the game covers all of ${full.width} x ${full.height}, on a screen of ${full.screen.join(' x ')}`);
+  let full = await size();
+  while (!full.covered && Date.now() - started < 10000) {
+    await wait(100);
+    full = await size();
+  }
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  expect(full.covered, `the game covers all of ${full.width} x ${full.height}, on a screen of ${full.screen.join(' x ')} (its picture is at ${full.canvas.join(', ')} after ${seconds} seconds)`);
   await picture('1-full-screen');
 
   await click({ x: 240, y: 200 });

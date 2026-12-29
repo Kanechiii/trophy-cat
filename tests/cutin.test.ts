@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { drawPage, makePage } from '../src/art/page';
 import { FINALE_SIGN, signFor } from '../src/art/signs';
-import { CUT_IN, FINALE_FORCE, SHAKE_MOST, forceOf, shakeAt, wordAt, type Force } from '../src/game/cutin';
+import { CUT_IN, FINALE_FORCE, PAGE, SHAKE_MOST, forceOf, shakeAt, wordAt, type Force } from '../src/game/cutin';
+import { FLOOR_Y, HEIGHT, SHELF_Y, WIDTH } from '../src/game/screen';
 
 const FORCES: Force[] = [1, 2, 3, 4, 5];
-const [W, H] = [480, 270];
+const { width: W, height: H } = PAGE;
 const frameAt = (force: Force, seconds: number, page = makePage(W, H, force)) => {
   const out = new Uint32Array(page.width * page.height);
   drawPage(page, out, seconds);
@@ -19,9 +20,24 @@ describe('the manga page', () => {
     expect(CUT_IN.cut - CUT_IN.slam).toBeGreaterThan(0.7);
   });
 
-  it.each([[480, 270], [640, 317], [961, 541], [1400, 270]])('covers a window of %i by %i without a hole while the word is up', (width, height) => {
-    const page = makePage(width, height, 3);
-    for (const t of [CUT_IN.slam, 0.5, CUT_IN.cut - 0.001]) expect(covered(frameAt(3, t, page))).toBe(1);
+  it('takes about half the width at the bottom, and never covers a trophy on the shelf', () => {
+    expect(PAGE.x).toBe(WIDTH / 2);
+    expect(PAGE.width / WIDTH).toBeCloseTo(0.5, 1);
+    expect(PAGE.y - H / 2 - SHAKE_MOST).toBeGreaterThanOrEqual(SHELF_Y);
+    expect(PAGE.y + H / 2).toBeLessThanOrEqual(HEIGHT);
+    expect(PAGE.y).toBeLessThan(FLOOR_Y);
+  });
+
+  it('is a frame with slanted sides and no hole while the word is up', () => {
+    const page = makePage(W, H, 3);
+    for (const t of [CUT_IN.slam, 0.5, CUT_IN.cut - 0.001]) {
+      const out = frameAt(3, t, page);
+      for (let y = 0; y < H; y++) {
+        const [first, end] = page.sides(y);
+        for (let x = 0; x < W; x++) if (!!out[y * W + x] !== (x >= first && x < end)) throw new Error(`${x}, ${y} at ${t}`);
+      }
+      expect(covered(out)).toBeGreaterThan(0.75);
+    }
   });
 
   it('opens out of a line, and leaves the whole game free at the end', () => {
@@ -35,7 +51,7 @@ describe('the manga page', () => {
   it('uses only colours of the palette', () => {
     const palette = new Set([...readFileSync('art/source/pixelkit.py', 'utf8').matchAll(/"#([0-9a-f]{6})"/g)].map((m) => m[1]));
     for (const force of FORCES) {
-      const hex = [...new Set(frameAt(force, 0.5))].map((c) => [c & 255, (c >> 8) & 255, (c >> 16) & 255].map((n) => n.toString(16).padStart(2, '0')).join(''));
+      const hex = [...new Set(frameAt(force, 0.5))].filter(Boolean).map((c) => [c & 255, (c >> 8) & 255, (c >> 16) & 255].map((n) => n.toString(16).padStart(2, '0')).join(''));
       expect(hex.filter((c) => !palette.has(c))).toEqual([]);
     }
   });
@@ -54,7 +70,7 @@ describe('the manga page', () => {
     const last = new Float32Array(cols * rows).fill(0.35);
     // Windows as wide as a third of the screen. In each, the direction of its last change and how often that turned.
     const parts: { x: number; y: number; way: number; turns: number }[] = [];
-    for (let y = 0; y + 15 <= rows; y += 5) for (let x = 0; x + 26 <= cols; x += 6) parts.push({ x, y, way: 0, turns: 0 });
+    for (let y = 0; y + 15 <= rows; y += 1) for (let x = 0; x + 26 <= cols; x += 4) parts.push({ x, y, way: 0, turns: 0 });
     for (let t = start; t <= CUT_IN.end + 0.02; t += 1 / 60) {
       const out = frameAt(force, t, page);
       const { x: sx, y: sy } = shakeAt(t, force);

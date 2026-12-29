@@ -104,7 +104,7 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | **The arena.** One of six places, with a crowd that cheers | **Too early.** The cat was bluffing, and that cost 100 points |
 | ![The rooftop at night, where the cat's eyes glow as its tail knocks off a trophy](docs/media/lights-out.png) | ![A golden trophy is saved for 2,159 points](docs/media/golden-trophy.png) |
 | **Lights out.** The room dims, and the eyes give the cat away | **Pure gold.** One golden trophy in every round, worth thousands |
-| ![A manga page with speed lines and the word Zoomies in heavy pink letters](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
+| ![A small manga page below the shelf with the word Zoomies in heavy pink letters](docs/media/zoomies.png) | ![Boss Cat with red eyes, a crown and a burning aura](docs/media/boss-cat.png) |
 | **A new mood.** Manga pages announce each one. In Zoomies the cat runs the shelf | **Boss Cat.** Red eyes, a crown and faster falls |
 | ![The finale in a ruined train carriage with three seconds left](docs/media/finale.png) | ![The result card beside today's best scores](docs/media/result.png) |
 | **The finale.** Twenty seconds in which everything falls | **The result.** A trophy, an award and today's best |

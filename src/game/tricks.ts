@@ -40,7 +40,7 @@ const DECKS: Trick[][] = [
 /** No time for a nap or a toy. */
 const FINALE_DECK: Trick[] = ['push', 'tap', 'double', 'double', 'tail', 'leap', 'decoy', 'decoy', 'zoomies', 'zoomies'];
 
-/** What a mood opens with: a toy to catch while its sign is up, then the trick that is new. */
+/** What a mood opens with: a toy to catch, then the trick that is new. */
 export const OPENING: readonly (readonly Trick[])[] = [[], ['gift', 'tap', 'decoy'], ['gift', 'leap', 'decoy', 'tail'], ['gift', 'zoomies', 'decoy', 'leap'], ['zoomies', 'decoy']];
 
 /** Numbers from 0 up to 1. The same seed always gives the same list (mulberry32, public domain). */

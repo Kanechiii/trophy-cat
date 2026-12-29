@@ -20,6 +20,8 @@ export const ROUND = {
 } as const;
 
 const BOSS = MOODS.length - 1;
+/** The cat sits still this long before and after its next mood is announced, and looks again whether the air is clear. */
+const PAUSE = 0.1;
 
 export type Trophy = {
   /** Its slot on the shelf, 0 to 6. */
@@ -156,7 +158,7 @@ export class Round {
     s.time += dt;
     s.left = Math.max(0, this.length - s.time);
 
-    this.changeMood(events);
+    this.warmUp();
     this.moveTrophies(dt, events);
     this.moveExtras(dt, events);
     this.moveCat(dt, events);
@@ -184,7 +186,7 @@ export class Round {
       s.mouse = null;
       const points = ROUND.mousePoints * MOODS[s.mood]!.points;
       events.push({ kind: 'bonus', points, x: atX, y: atY });
-      this.addPoints(points, events);
+      s.score += points;
     } else if (s.clock.phase === 'falling' && Math.hypot(x - s.clock.x, y - s.clock.y) <= ROUND.clockRadius) {
       const { seconds: won, x: atX, y: atY } = s.clock;
       s.clock = ON_THE_WALL();
@@ -241,12 +243,7 @@ export class Round {
     trophy.time = 0;
     trophy.angle = 0;
     this.falls.delete(trophy.id);
-    this.addPoints(points, events);
-  }
-
-  private addPoints(points: number, events: RoundEvent[]) {
-    this.state.score += points;
-    this.changeMood(events);
+    s.score += points;
   }
 
   /** Where the round is on its way from start to end. Seconds won put it back a little. */
@@ -254,17 +251,34 @@ export class Round {
     return ROUND.seconds - this.state.left;
   }
 
-  /** Points bring the next mood sooner, and time brings it to everyone. */
-  private changeMood(events: RoundEvent[]) {
+  private warmUp() {
     const s = this.state;
-    const mood = moodAt(s.score, this.played);
-    if (mood > s.mood) this.enterMood(mood, events);
     s.heat = heatAt(s.mood, this.moodSince, this.played);
-    // A clock in the air may still win time, so the finale waits for it. That way it comes once.
-    if (s.finale || this.played < FINALE_AT || s.clock.phase === 'falling') return;
-    s.finale = true;
-    this.opening = [];
-    events.push({ kind: 'finale' });
+  }
+
+  /** Points bring the next mood sooner, and time brings it to everyone. One at a time, and the finale last. */
+  private get due(): 'mood' | 'finale' | null {
+    const s = this.state;
+    if (moodAt(s.score, this.played) > s.mood) return 'mood';
+    return !s.finale && this.played >= FINALE_AT ? 'finale' : null;
+  }
+
+  /** Nothing is in the air, on its way back, or waiting for a verdict. */
+  private get calm() {
+    const s = this.state;
+    return !this.held.length && !s.mouse && !s.decoy && s.clock.phase !== 'falling' && s.trophies.every((t) => t.phase === 'standing' || t.phase === 'broken');
+  }
+
+  /** Only between two tricks and with nothing in the air, so the news never comes while something is about to drop. */
+  private turnTougher(due: 'mood' | 'finale', events: RoundEvent[]) {
+    const s = this.state;
+    if (due === 'mood') this.enterMood(s.mood + 1, events);
+    else {
+      s.finale = true;
+      this.opening = [];
+      events.push({ kind: 'finale' });
+    }
+    this.warmUp();
   }
 
   private enterMood(mood: number, events: RoundEvent[]) {
@@ -372,6 +386,12 @@ export class Round {
 
   private startTrick(events: RoundEvent[]) {
     const s = this.state;
+    const { due } = this;
+    if (due) {
+      if (this.calm) this.turnTougher(due, events);
+      this.beats = [{ clip: 'idle', seconds: PAUSE }];
+      return;
+    }
     const clock = CLOCKS[this.clocks];
     const clockDue = !!clock && this.played >= clock.at && s.clock.phase === 'ticking' && !s.finale;
     const goldenDue = !clockDue && this.goldenAt !== null && this.played >= this.goldenAt && !s.finale;

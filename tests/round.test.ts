@@ -76,13 +76,40 @@ describe('moods', () => {
     expect(new Set(tricks)).toEqual(new Set(['push']));
   });
 
+  it('come only when nothing is about to drop, and nobody waits long for one', () => {
+    const waits: number[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const round = new Round(seed);
+      const each = seed % 3 ? saver(seed % 3 === 1 ? 0.2 : 0.6) : () => {};
+      let quiet = Infinity;
+      while (!round.state.over) {
+        const events = round.step(FRAME);
+        const { state } = round;
+        quiet += FRAME;
+        for (const e of events) {
+          if (e.kind === 'fall' || e.kind === 'decoy' || e.kind === 'mouse' || e.kind === 'clockFell') expect(quiet, `seed ${seed}`).toBeGreaterThan(0.09);
+          if (e.kind !== 'mood' && e.kind !== 'finale') continue;
+          quiet = 0;
+          expect(state.trophies.every((t) => t.phase === 'standing' || t.phase === 'broken')).toBe(true);
+          expect([state.mouse, state.decoy, state.clock.phase === 'falling', state.cat.clip]).toEqual([null, null, false, 'idle']);
+          if (e.kind === 'finale') waits.push(PACE.finaleSeconds - state.left);
+          else if (seed % 3 === 0) waits.push(PACE.seconds - state.left - moodBy(e.mood));
+        }
+        each(round);
+      }
+    }
+    expect(waits.length).toBeGreaterThan(60);
+    expect(Math.min(...waits)).toBeGreaterThan(-0.01);
+    expect(Math.max(...waits)).toBeLessThan(5.5);
+  });
+
   it('all come to a player who never clicks, on time and in order', () => {
     const round = new Round(3);
     const at: number[] = [];
     let mood = 0;
     play(round, ({ state }) => { if (state.mood > mood) { mood = state.mood; at.push(state.time); } });
     expect(at).toHaveLength(4);
-    at.forEach((time, i) => expect(Math.abs(time - moodBy(i + 1))).toBeLessThan(0.05));
+    at.forEach((time, i) => expect(time - moodBy(i + 1)).toBeLessThan(5.5));
   });
 
   it('come sooner to a player who saves everything', () => {
@@ -92,7 +119,7 @@ describe('moods', () => {
       return round.state.time;
     }).sort((a, b) => a - b);
     // The one in the middle, because luck decides a single round.
-    expect(times[12]).toBeLessThan(moodBy(4) - 5);
+    expect(times[12]).toBeLessThan(moodBy(4) - 4);
   });
 
   it('show what is new in each of them', () => {
@@ -110,7 +137,8 @@ describe('moods', () => {
   it('end in one finale of the last seconds', () => {
     const round = new Round(5);
     until(round, () => round.state.finale);
-    expect(round.state.time).toBeCloseTo(FINALE_AT, 1);
+    expect(round.state.time - FINALE_AT).toBeGreaterThan(-0.01);
+    expect(round.state.time - FINALE_AT).toBeLessThan(5.5);
     expect(round.state).toMatchObject({ mood: 4, heat: 1 });
     const rest = play(round);
     expect(count(rest, 'finale')).toBe(0);
@@ -223,7 +251,7 @@ describe('the toy mouse and the clock', () => {
 describe('time from the clock', () => {
   const clocks: Play = (r) => (r.state.clock.phase === 'falling' && r.state.clock.time > 0.5 ? r.click(r.state.clock.x, r.state.clock.y) : undefined);
 
-  it('adds 30 seconds for all of them, whatever the player does with the trophies, and leaves one finale of the same length', () => {
+  it('adds 30 seconds for all of them, whatever the player does with the trophies, and leaves one finale', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const round = new Round(seed);
       const finales: number[] = [];
@@ -239,7 +267,7 @@ describe('time from the clock', () => {
       expect(round.state.added).toBe(30);
       expect(round.state.time).toBeCloseTo(LONGEST);
       expect(count(events, 'finale')).toBe(1);
-      expect(finales[0]).toBeCloseTo(PACE.finaleSeconds, 0);
+      expect(PACE.finaleSeconds - finales[0]!).toBeLessThan(5.5);
     }
   });
 

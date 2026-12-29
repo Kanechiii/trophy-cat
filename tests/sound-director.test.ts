@@ -172,12 +172,12 @@ describe('the boss', () => {
     for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeCloseTo(heartSeconds({ heat: 0, finale: false }), 1);
   });
 
-  it('hears the manga page as it is seen, and shakes the ground only when the game is back', () => {
+  it('hears the manga page as it is seen, with the ground shaking behind it', () => {
     const cues = new Director().events([{ kind: 'finale' }], fresh(), kind);
     const at = (sound: string) => cues.filter((c) => c.sound === sound).map((c) => c.delay ?? 0);
     expect(at('slash')).toEqual([0, CUT_IN.cut]);
     expect(at('slam')).toEqual([CUT_IN.slam]);
-    expect(at('rumble')).toEqual([CUT_IN.end]);
+    expect(at('rumble')).toEqual([0]);
   });
 
   it('lands with a stomp, and the finale shakes the ground', () => {
