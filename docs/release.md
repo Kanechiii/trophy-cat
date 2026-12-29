@@ -19,4 +19,4 @@ The app opens in Edge, Chrome or Brave. On a Mac or Linux computer with none of 
 
 The app saves every finished round on your computer, and a newer version keeps them. The browser page keeps only its leaderboard. `SHA256SUMS.txt` lets you check that a download is complete.
 
-This is an official entry for the Cloud9 x JetBrains hackathon. Neither Cloud9 nor JetBrains owns or endorses it.
+This is an official entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026. Neither Cloud9 nor JetBrains owns or endorses it.

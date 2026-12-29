@@ -28,7 +28,7 @@ addLicences(`${kit}/Licences`);
 
 writeFileSync(`${kit}/Start here.txt`, `TROPHY CAT ${version}
 Save the trophies. Don't trust the cat.
-Cloud9 x JetBrains hackathon, Category 3: Event Mini Game
+Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 3: Event Mini Game
 
 PLAY IT NOW, ON WINDOWS, MAC OR LINUX
 Open "Play Trophy Cat.html". Nothing is installed, and it works without internet.
@@ -48,7 +48,7 @@ How it was made       https://github.com/Kanechiii/trophy-cat#readme
 The JetBrains story   https://github.com/Kanechiii/trophy-cat/blob/main/AI_SHOWCASE.md
 All the source code   https://github.com/Kanechiii/trophy-cat
 
-This is an official entry for the Cloud9 x JetBrains hackathon. Neither Cloud9 nor JetBrains owns or endorses it.
+This is an official entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026. Neither Cloud9 nor JetBrains owns or endorses it.
 The Cloud9 logo in the arena is Cloud9's own unchanged file and trademark. The MIT licence does not cover it.
 `.replaceAll('\n', '\r\n'));
 const zip = resolve('release/Trophy-Cat-Judge-Kit.zip');
