@@ -187,7 +187,7 @@ The parts of the game that are not named here were made without JetBrains tools.
 
 ## DISCLAIMER
 
-- This is an entry for the Cloud9 x JetBrains hackathon, not an official Cloud9 or JetBrains game. Neither company owns or endorses it.
+- This is an official entry for the Cloud9 x JetBrains hackathon. Neither Cloud9 nor JetBrains owns or endorses it.
 - Names and logos of products and companies belong to their owners, and the MIT licence does not cover them. `third-party/README.md` lists every item that is not ours. QR Code is a registered trademark of DENSO WAVE. Every trophy, team, place and award in the game is made up.
 - The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
 - The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.

@@ -15,6 +15,6 @@ How the game keeps to the rules:
 - It shows the stacked logo, which the guidelines prefer outside esports events, in its own blue and at its own proportions.
 - The logo is a separate picture on top of the game, so it is never turned into game pixels, tinted, tilted or moved.
 - It hangs on a plain dark board with clear space around it. Nothing passes in front: it hides whenever a menu, a result or a question is open.
-- Credits says that the game is unofficial.
+- Credits says that Cloud9 does not own or endorse the game.
 
 Don't edit, convert or compress the file. A test compares it with the checksum above.

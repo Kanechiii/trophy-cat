@@ -48,7 +48,7 @@ How it was made       https://github.com/Kanechiii/trophy-cat#readme
 The JetBrains story   https://github.com/Kanechiii/trophy-cat/blob/main/AI_SHOWCASE.md
 All the source code   https://github.com/Kanechiii/trophy-cat
 
-This is an entry for the Cloud9 x JetBrains hackathon, not an official Cloud9 or JetBrains game. Neither company owns or endorses it.
+This is an official entry for the Cloud9 x JetBrains hackathon. Neither Cloud9 nor JetBrains owns or endorses it.
 The Cloud9 logo in the arena is Cloud9's own unchanged file and trademark. The MIT licence does not cover it.
 `.replaceAll('\n', '\r\n'));
 const zip = resolve('release/Trophy-Cat-Judge-Kit.zip');
