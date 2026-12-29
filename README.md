@@ -60,8 +60,6 @@ To keep the game, press **Download the game** above and take the file for your c
 
 **The first start brings a warning**, because the files have no paid signature. On Windows, press **More info** and **Run anyway**. On a Mac, press **Done**, then open System Settings, **Privacy & Security**, and press **Open Anyway**.
 
-**For judges**, `Trophy-Cat-Judge-Kit.zip` holds the browser game, the pictures and recordings, and all the game art in one folder.
-
 **Scores save themselves.** The app starts its own database, and every finished round goes into it without internet. DataGrip can read the file, and an update keeps it. The browser page keeps only its leaderboard.
 
 **From the source code**, on any system with Node.js 22.18 or newer:
@@ -181,7 +179,7 @@ Those two functions, `moodFor` and `savePoints`, still run in every round, exact
 | JETBRAINS TOOL | WHAT IT DID |
 | --- | --- |
 | **Junie CLI** (JetBrains) | **Test writing:** the tests for the scoring and mood rules, in `tests/score.test.ts`<br>**Code editing:** the rules themselves, in `src/game/score.ts`<br>**Code checks:** ran the tests before and after the code, then the build<br>**Fixing and notes:** corrected its own missing test file and wrote down what happened |
-| **DataGrip** (JetBrains) | The booth database is designed to be read in it, with views and queries for organisers. It wrote no code |
+| **DataGrip** (JetBrains) | Kanechiii opened the game's local SQLite database in it as a data source. The database has views and queries for organisers, and DataGrip wrote no code |
 
 The parts of the game that are not named here were made without JetBrains tools. The full story, with the real prompt, the mistake Junie made and what we learned, is in **[AI_SHOWCASE.md](AI_SHOWCASE.md)**.
 
