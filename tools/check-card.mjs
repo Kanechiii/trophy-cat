@@ -20,8 +20,18 @@ const online = process.argv[2];
 const server = online ? { address: online, asked: [], close() {} } : await servePage();
 const browser = await launch();
 
-/** Reads the code from a screenshot, so what counts is what a camera would see. */
+/** Reads the code from a screenshot, so what counts is what a camera would see. The game stands still meanwhile: a slow computer needs longer to read than the result stays. */
 async function scan(page, name, narrower = 1) {
+  const hold = (still) => page.evaluate((stop) => void window.checked.scene[stop ? 'pause' : 'resume']('play'), still);
+  await hold(true);
+  try {
+    return await readCode(page, name, narrower);
+  } finally {
+    await hold(false);
+  }
+}
+
+async function readCode(page, name, narrower) {
   const shot = await page.screenshot({ path: `${PICTURES}/${name}.png` });
   const { data, width, height } = await page.evaluate(async ([source, share]) => {
     const image = new Image();
