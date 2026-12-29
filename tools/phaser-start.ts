@@ -1,19 +1,22 @@
 import type { Plugin } from 'vite';
 
-/** Every browser that can run the game knows these blend modes, and Phaser never reads the second answer. */
-const TESTS = [
+const CHANGES = [
+  // Every browser that can run the game knows these blend modes, and Phaser never uses the second answer.
   ['CanvasFeatures.supportNewBlendModes = checkBlendMode();', 'CanvasFeatures.supportNewBlendModes = true;'],
   ['CanvasFeatures.supportInverseAlpha = checkInverseAlpha();', ''],
+  // A copy of a canvas that is still empty.
+  ['this.imageData = this.context.getImageData(0, 0, width, height);', 'this.imageData = this.context.createImageData(width, height);'],
 ] as const;
 
 /**
  * Phaser tests the canvas as soon as it is loaded, by reading back a pixel that it drew. Safari on a computer that has just
- * started can freeze there for 15 seconds and then fail, and that error stopped the whole game before it began.
+ * started can freeze there for 15 seconds and then fail, and that error stopped the whole game before it began. Phaser also
+ * reads back every canvas that it makes, such as the paper of the mood popup. The game needs none of this.
  */
-export function withoutPixelTests(code: string): string {
-  for (const [test, answer] of TESTS) {
-    if (code.split(test).length !== 2) throw new Error(`This Phaser does not have "${test}". Look at its src/device/CanvasFeatures.js, then change tools/phaser-start.ts.`);
-    code = code.replace(test, answer);
+export function withoutReadingPixels(code: string): string {
+  for (const [old, now] of CHANGES) {
+    if (code.split(old).length !== 2) throw new Error(`This Phaser does not have "${old}". Look for getImageData in it, then change tools/phaser-start.ts.`);
+    code = code.replace(old, now);
   }
   return code;
 }
@@ -23,6 +26,6 @@ export const phaserStart = (): Plugin => ({
   apply: 'build',
   transform: {
     filter: { id: /phaser\.esm\.js$/ },
-    handler: (code) => ({ code: withoutPixelTests(code), map: null }),
+    handler: (code) => ({ code: withoutReadingPixels(code), map: null }),
   },
 });

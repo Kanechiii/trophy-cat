@@ -290,7 +290,7 @@ The full story, with the real prompt, the mistake Junie made and what we learned
 
 ## TESTED
 
-- 879 automatic tests cover the rules, the booth program and the database.
+- 881 automatic tests cover the rules, the booth program and the database.
 - Every change is checked on real Windows, Mac and Linux machines. The app is installed, opened, given a round to save and closed again.
 - Before the web page changes, Chrome plays a whole round on the new files, also with a bad connection. Afterwards it plays the round again on the live page.
 - The online game is also played on three pretend phones: turned, tapped, paused and turned back. Real phones may still differ.

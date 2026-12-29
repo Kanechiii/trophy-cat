@@ -149,17 +149,23 @@ async function badConnection() {
   await context.close();
 }
 
-/** Safari on a computer that has just started can fail to read a drawing back. The game must start without that. */
+/** Safari on a computer that has just started can freeze when it has to give a drawing back, and fail. The game must start without that. */
 async function noPixels() {
   const { context, page, faults } = await visit();
   await page.addInitScript(() => {
-    CanvasRenderingContext2D.prototype.getImageData = () => {
-      throw new DOMException('The object is in an invalid state.', 'InvalidStateError');
-    };
+    window.reads = [];
+    for (const [of, name] of [[CanvasRenderingContext2D, 'getImageData'], [HTMLCanvasElement, 'toDataURL'], [HTMLCanvasElement, 'toBlob']])
+      of.prototype[name] = () => {
+        window.reads.push(name);
+        throw new DOMException('The object is in an invalid state.', 'InvalidStateError');
+      };
   });
   await page.goto(address);
   await ready(page, 30).catch(() => {});
   expect(await page.evaluate(() => !!window.checked?.scene.getScene('landing')?.ready), `the game starts where no pixel can be read back ${faults.slice(0, 2).join(', ')}`);
+  const reads = await page.evaluate(() => window.reads);
+  expect(!reads.length, `the game starts without reading a drawing back ${reads.join(', ')}`);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('own-cursor') && document.querySelector('.cursor').naturalWidth > 0), 'the game has its own cursor there too');
   await context.close();
 }
 
