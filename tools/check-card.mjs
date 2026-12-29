@@ -22,6 +22,9 @@ const browser = await launch();
 
 /** Reads the code from a screenshot, so what counts is what a camera would see. The game stands still meanwhile: a slow computer needs longer to read than the result stays. */
 async function scan(page, name, narrower = 1) {
+  // A press changes the picture with the next frame, not at once.
+  const frame = await page.evaluate(() => window.checked.loop.frame);
+  await page.waitForFunction((from) => window.checked.loop.frame > from + 2, frame);
   const hold = (still) => page.evaluate((stop) => void window.checked.scene[stop ? 'pause' : 'resume']('play'), still);
   await hold(true);
   try {
