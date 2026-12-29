@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { PLACES, lightOf, placeInAddress, type PlaceId } from '../art/places';
-import { FALL_SIGNS, FINALE_SIGN, START_SIGNS, TIME_SIGN, signFor } from '../art/signs';
+import { DEMO_SIGNS, FALL_SIGNS, FINALE_SIGN, START_SIGNS, TIME_SIGN, signFor } from '../art/signs';
 import { RESULT_BUTTONS } from '../art/leaderboard';
 import { AURA, bossAura, BOSS_ENTRANCE, BOSS_MOOD, catSheet, markColour, type CatSheet } from '../art/stages';
 import { tumbleFrame, wornSheet } from '../art/sprites';
@@ -21,6 +21,7 @@ import { moveFocus } from '../game/focus';
 import type { KeyAction, Where } from '../game/keys';
 import type { CatClip } from '../game/tricks';
 import { Turns } from '../game/turns';
+import { handFor, phone } from '../phone';
 import { showProblem } from '../problem';
 import { Combo } from './Combo';
 import { CutIn } from './CutIn';
@@ -172,7 +173,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.snore = this.add.sprite(SLOTS[3]! + 34, SHELF_Y - 86, 'effects').setDepth(DEPTH.effects).play('effects/zzz');
 
-    this.pointer = this.add.sprite(0, 0, 'cursor', 'up_0').setDepth(DEPTH.result).setVisible(false);
+    this.pointer = this.add.sprite(0, 0, phone.on ? 'finger' : 'cursor', 'up_0').setDepth(DEPTH.result).setVisible(false);
     this.warnings = SLOTS.map(() => {
       const [panel, text] = [this.panel(0, 0, 20, 20, 'blue'), this.letters(0, 0, '!', 'ink')];
       return { panel, text, wanted: false, box: this.add.container(0, 0, [panel, text]).setDepth(DEPTH.effects).setVisible(false) };
@@ -195,7 +196,7 @@ export class PlayScene extends Phaser.Scene {
     followView(this, (view) => {
       this.dark.setPosition(view.left, view.top).setSize(view.width, view.height);
       this.cutIn.resize(view);
-      for (const { item, x, y } of left) item.setPosition(x + view.left, y + view.top);
+      for (const { item, x, y } of left) item.setPosition(x + view.edge, y + view.top);
     });
     // Another window on this computer has saved a player, so the leaderboard here follows.
     const saved = (event: StorageEvent) => event.key === SHELF_KEY && this.mode === 'nap' && this.safely(() => this.nap());
@@ -249,7 +250,7 @@ export class PlayScene extends Phaser.Scene {
         else if (this.front.away) this.front.clear();
         this.snore.setVisible(show.kind !== 'visit');
         // Somebody may have chosen other controls in the settings.
-        const sign = START_SIGNS[controls.wanted];
+        const sign = START_SIGNS[handFor(controls.wanted)];
         if (this.prompt?.texture.key !== sign) this.announce(sign, null);
       }
     } else if (this.mode === 'name') this.namePage!.update(seconds);
@@ -302,11 +303,19 @@ export class PlayScene extends Phaser.Scene {
     gameSound.click();
     if (button === NAME) return this.askName();
     if (button === NEXT) return this.nap();
+    if (phone.on) return this.openCard();
     const open = !this.result!.takingHome;
     this.result!.takeHome(open, this.modeTime);
     this.leaveAt = open ? this.modeTime + TAKE_HOME_SECONDS : Math.max(RESULT_SECONDS, this.modeTime + NAMED_SECONDS);
     if (open) gameSound.takeHome();
     else gameSound.close();
+  }
+
+  /** A phone can't scan its own screen, so it opens the card itself. A browser allows a new page only as the finger lets go. */
+  private openCard() {
+    const { link } = this.result!;
+    this.leaveAt = this.modeTime + TAKE_HOME_SECONDS;
+    window.addEventListener('pointerup', () => window.open(link, '_blank', 'noopener'), { once: true });
   }
 
   /** The clouds of the landing page part, and the waiting screen starts from its beginning. */
@@ -410,7 +419,7 @@ export class PlayScene extends Phaser.Scene {
     this.room.toughen(0);
     this.stopWaiting();
     this.waiting = new Waiting(this, this.shelf, this.entries, DEPTH.hud);
-    this.announce(START_SIGNS[controls.wanted], null);
+    this.announce(START_SIGNS[handFor(controls.wanted)], null);
   }
 
   private get room() {
@@ -436,7 +445,7 @@ export class PlayScene extends Phaser.Scene {
     this.start('round', 0);
     gameSound.begin(this.front.leave());
     this.hud.forEach((part) => part.setVisible(true));
-    this.announce(FALL_SIGNS[controls.now], 3.2);
+    this.announce(FALL_SIGNS[handFor(controls.now)], 3.2);
     this.cutIn.prepare(1);
     this.draw(0);
   }
@@ -448,7 +457,7 @@ export class PlayScene extends Phaser.Scene {
     this.start('demo', DEMO_MOOD);
     this.hand = new DemoHand();
     this.pointer.setVisible(true);
-    this.announce('sign_demo', null);
+    this.announce(DEMO_SIGNS[handFor('mouse')], null);
   }
 
   private playDemo(seconds: number) {
@@ -745,7 +754,7 @@ export class PlayScene extends Phaser.Scene {
     for (const e of events) {
       if (e.kind === 'fall') {
         const warning = this.warnings[e.id]!;
-        const word = fallCue(state.mood, this.falls++, this.mode === 'demo', this.mode === 'demo' ? 'mouse' : controls.now);
+        const word = fallCue(state.mood, this.falls++, this.mode === 'demo', handFor(this.mode === 'demo' ? 'mouse' : controls.now));
         warning.wanted = word !== null;
         if (!word) continue;
         warning.text.setText(word);

@@ -20,16 +20,19 @@
   var view, last, clock = 0, shown = 0, goal = 0, state = 'run', since = 0, closed;
 
   /** The same as fitView in src/game/screen.ts, so nothing moves when the game takes over. */
-  function fit(windowWidth, windowHeight, ratio) {
+  function fit(windowWidth, windowHeight, ratio, safe) {
+    if (safe && windowHeight > windowWidth) return fit(windowHeight, windowWidth, ratio, { left: 0, bottom: 0 });
     var w = Math.max(160, windowWidth), h = Math.max(90, windowHeight);
-    var most = Math.min((w * ratio) / WIDTH, (h * ratio) / HEIGHT);
-    var zoom = (most >= 1 ? Math.floor(most) : most) / ratio;
+    var most = Math.min((w * ratio) / WIDTH, ((h - (safe ? safe.bottom : 0)) * ratio) / HEIGHT);
+    var whole = most >= 1 ? Math.floor(most) : most;
+    var zoom = (safe && whole < 0.9 * most ? most : whole) / ratio;
     var width = Math.min(2400, Math.max(WIDTH, Math.ceil(w / zoom - 1e-6)));
     var height = Math.min(2400, Math.max(HEIGHT, Math.ceil(h / zoom - 1e-6)));
     return { zoom: zoom, width: width, height: height, left: 0 - Math.floor((width - WIDTH) / 2), top: 0 - Math.floor(Math.max(0, height - HEIGHT - 70) / 2) };
   }
   function resize() {
-    view = fit(window.innerWidth, window.innerHeight, window.devicePixelRatio);
+    var phone = window.trophyPhone;
+    view = fit(window.innerWidth, window.innerHeight, window.devicePixelRatio, phone && phone.on ? phone.safe() : undefined);
     canvas.width = view.width;
     canvas.height = view.height;
     canvas.style.width = view.width * view.zoom + 'px';
@@ -164,6 +167,7 @@
 
   window.trophyLoading = {
     fit: fit,
+    sheet: { picture: art, places: PLACES },
     show: function (share) {
       // The game has its own say from here on, above what the script was worth.
       goal = Math.max(goal, SCRIPT + (1 - SCRIPT) * share);

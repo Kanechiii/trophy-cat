@@ -89,6 +89,16 @@ Click areas are in [art/README.md](../art/README.md#click-areas).
 - Damage stays on a trophy all day, for every player who plays after it.
 - A second window, opened from Settings, shows the crowd today's eight best, the last player with their trophy, and the cat. A score below zero is not shown there, only how many trophies that player saved. It reads what the game saves, so it needs no Wi-Fi, and it never plays a round or a sound. The place changes every 90 seconds*. The arena is left out, because the list would cover the Cloud9 logo there.
 
+## On a phone
+
+The game is made for a computer, and the online page also plays on a phone. `src/loading/phone.js` decides which one it is by the browser's own name. A phone whose browser asks for the desktop site gets the computer's game, and so does a tablet.
+
+- Held upright, a phone shows a phone that turns on its side. It covers the game from the first moment, and a round behind it is paused.
+- The first tap fills the screen and locks it on its side, where the browser allows that. Browsers want a tap for it. If the player leaves full screen, the round pauses and the next tap fills the screen again. An iPhone gives full screen only to videos, so there the browser's bars stay unless the player opens the game from the Home Screen. The settings say so.
+- A tap does what a click does, and up to three fingers count. Signs, help and demo say "tap" and show a finger. Settings hold only the volumes.
+- The game keeps whole pixels where they use at least 90 percent of the height. Otherwise it fills the height, because a smaller game would be hard to hit. The score and the gear keep clear of the camera.
+- A phone can't scan its own screen, so **Take it home** opens the card itself.
+
 ## The card for the phone
 
 The whole card is inside the link: trophy, award, points, place, the three numbers, the skill title and the name. The game makes the QR code itself, without a network, so it works at a booth without Wi-Fi. Only the phone needs internet. Everything about the player stands behind the `#` of the link, and a browser never sends that part to a website, so nothing about a player is sent or stored online.

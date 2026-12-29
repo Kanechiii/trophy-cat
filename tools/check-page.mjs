@@ -14,8 +14,8 @@ mkdirSync(PICTURES, { recursive: true });
 const browser = await launch();
 
 /** A new visitor. Nothing in the page is changed: this only takes hold of the game while Phaser makes it. */
-async function visit(size = { width: 1280, height: 720 }) {
-  const context = await browser.newContext({ viewport: size });
+async function visit(size = { width: 1280, height: 720 }, more = {}) {
+  const context = await browser.newContext({ viewport: size, ...more });
   const page = await context.newPage();
   const faults = [];
   page.on('pageerror', (error) => faults.push(error.message));
@@ -165,10 +165,106 @@ async function versions() {
   await context.close();
 }
 
+/** A phone, first upright and then on its side. Only a real one can show the browser's own bars. */
+async function phones() {
+  const kinds = {
+    android: [412, 915, 2.625, 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'],
+    small: [360, 800, 2, 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'],
+    iphone: [390, 844, 3, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'],
+  };
+  await Promise.all(Object.entries(kinds).map(async ([name, [width, height, deviceScaleFactor, userAgent]]) => {
+    const { context, page, faults } = await visit({ width, height }, { deviceScaleFactor, userAgent, isMobile: true, hasTouch: true });
+    // An iPhone has no full screen for a page.
+    if (name === 'iphone') await page.addInitScript(() => delete Element.prototype.requestFullscreen);
+    const picture = (what) => page.screenshot({ path: `${PICTURES}/phone-${name}-${what}.png` });
+    const tap = async ({ x, y }) => {
+      const { left, top, zoom } = await page.evaluate(() => window.checked.registry.get('view'));
+      await page.touchscreen.tap((x - left) * zoom, (y - top) * zoom);
+    };
+    const paused = () => page.evaluate(() => window.checked.isPaused);
+    await page.goto(address);
+    await ready(page);
+    await page.waitForFunction(() => window.checked.isPaused, null, { timeout: 5000 });
+    expect(await page.locator('#turn').isVisible(), `${name}: held upright, the page asks to turn the phone and the game waits`);
+    await picture('1-upright');
+    await page.setViewportSize({ width: height, height: width });
+    await page.waitForFunction(() => !window.checked.isPaused, null, { timeout: 5000 });
+    await page.waitForTimeout(1500);
+    expect(!(await page.locator('#turn').isVisible()), `${name}: on its side, the game goes on`);
+    await picture('2-start');
+    await tap({ x: 240, y: 191 });
+    await page.waitForTimeout(700);
+    await picture('3-settings');
+    const full = await page.evaluate(() => !!document.fullscreenElement);
+    expect(full === (name !== 'iphone'), `${name}: the first tap ${full ? 'filled the screen' : 'did no harm where full screen does not exist'}`);
+    const words = await page.evaluate(() => {
+      const found = [];
+      const look = (part) => (part.list ? part.list.forEach(look) : part.type === 'BitmapText' && found.push(part.text));
+      look(window.checked.scene.getScene('menu').pages.settings);
+      return found;
+    });
+    expect(words.includes('MUSIC') && !words.some((word) => /CONTROLS|MOUSE|KEYS|SCREEN 2/.test(word)), `${name}: the settings offer no mouse and no keys`);
+    await page.evaluate(() => window.checked.scene.getScene('menu').done());
+    await page.waitForTimeout(400);
+    await tap({ x: 343, y: 229 });
+    await page.waitForTimeout(1500);
+    await picture('4-help');
+    await tap({ x: 240, y: 145 });
+    await page.waitForTimeout(500);
+    await tap({ x: 240, y: 153 });
+    await page.waitForFunction(() => window.checked.scene.getScene('landing').state === 'gone', null, { timeout: 10_000 });
+    await page.waitForTimeout(800);
+    await picture('5-waiting');
+    await tap({ x: 240, y: 200 });
+    await until(page, 'round', 10);
+    const falling = () => page.waitForFunction(() => window.checked.scene.getScene('play').round.state.trophies.find((t) => t.phase === 'falling' && t.time > 0.25) ?? false, null, { timeout: 15_000 }).then((found) => found.jsonValue());
+    const trophy = await falling();
+    await picture('6-round');
+    await tap(trophy);
+    await page.waitForTimeout(200);
+    const now = await falling().catch(() => null);
+    if (now) await tap(now);
+    await page.waitForTimeout(300);
+    expect((await page.evaluate(() => window.checked.scene.getScene('play').round.state.saved)) > 0, `${name}: a tap saved a falling trophy`);
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => window.checked.isPaused, null, { timeout: 5000 });
+    const at = await page.evaluate(() => window.checked.scene.getScene('play').round.state.time);
+    await page.waitForTimeout(700);
+    expect((await paused()) && at === (await page.evaluate(() => window.checked.scene.getScene('play').round.state.time)), `${name}: turned back in a round, the round waits`);
+    await page.setViewportSize({ width: height, height: width });
+    await page.waitForTimeout(900);
+    await picture('7-paused');
+    expect(await page.evaluate(() => window.checked.scene.getScene('menu').isOpen), `${name}: and it goes on from the pause menu`);
+    await page.evaluate(() => {
+      window.checked.scene.getScene('menu').restart();
+      window.checked.scene.getScene('play').timeUp();
+    });
+    await until(page, 'result', 10);
+    await page.waitForTimeout(2500);
+    await picture('8-result');
+    await context.route('https://kanechiii.github.io/**', (route) => route.fulfill({ contentType: 'text/html', body: 'card' }));
+    const card = context.waitForEvent('page', { timeout: 5000 });
+    await tap({ x: 271, y: 254 });
+    expect((await card).url().includes('/card/#1.'), `${name}: Take it home opened the card, as a phone can't scan its own screen`);
+    expect(!faults.length, `${name}: nothing failed on the way ${faults.slice(0, 5).join(', ')}`);
+    await context.close();
+  }));
+  // The same phone with "Desktop site" switched on.
+  const { context, page } = await visit({ width: 980, height: 2176 }, { hasTouch: true, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' });
+  await page.goto(address);
+  await ready(page);
+  await page.waitForTimeout(500);
+  expect(!(await page.locator('#turn').count()) && !(await page.evaluate(() => window.checked.isPaused || !window.checked.scene.getScene('menu').controlsButton)), 'a phone that asks for the desktop site gets the normal game with all its settings');
+  await page.screenshot({ path: `${PICTURES}/phone-desktop-site.png` });
+  await context.close();
+}
+
 /** Turns "it took too long" into a finding, so the other checks still run. */
 const run = (check) => check().catch((error) => expect(false, `${check.name}: ${error.message.split('\n')[0]}`));
 try {
   await Promise.all([secondScreen, loading, badConnection, versions].map(run));
+  // One after the other, or a slow computer lets a trophy fall before the tap arrives.
+  await run(phones);
   await run(wholeRound);
 } finally {
   await browser.close();

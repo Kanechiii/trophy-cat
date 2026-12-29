@@ -47,7 +47,7 @@ describe('fitView', () => {
   });
 
   it('adds nothing at exact sizes', () => {
-    expect(fitView(1920, 1080)).toEqual({ zoom: 4, width: 480, height: 270, left: 0, top: 0, right: 480, bottom: 270 });
+    expect(fitView(1920, 1080)).toEqual({ zoom: 4, width: 480, height: 270, left: 0, top: 0, right: 480, bottom: 270, edge: 0 });
   });
 
   it('never asks for a giant canvas', () => {

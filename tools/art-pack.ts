@@ -33,7 +33,9 @@ export function loadingScreen(): string {
   const code = readFileSync('src/loading/screen.js', 'utf8')
     .replace("'%PICTURE%'", () => `'data:image/png;base64,${picture}'`)
     .replace("'%PLACES%'", () => readFileSync('src/loading/art.json', 'utf8').trim());
-  return `<script>\n${code}</script>`;
+  // The phone's part comes first, because the size of the loading screen depends on it.
+  const part = (name: string) => readFileSync(`src/loading/${name}.js`, 'utf8');
+  return `<script>\n${part('phone')}${code}${part('turn')}</script>`;
 }
 
 /** Hundreds of small files are hundreds of chances to lose one, and the game needs them all. So the page asks for two. */

@@ -391,9 +391,10 @@ def job(which):
         for name, w, h, cols, clips, loops in landing.sheets():
             bad += sheet(name, clips, w, h, cols, [w / 2, h / 2], {"loops": loops})
         poses = [fn(1) for fn in (reach, hold, push, fake)]
-        for name, keys in (("help_show", False), ("help_show_keys", True)):
-            bad += sheet(name, {"loop": landing.help_show(poses, keys)}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
+        for name in ("help_show", "help_show_keys", "help_show_touch"):
+            bad += sheet(name, {"loop": landing.help_show(poses, name.endswith("_keys"), name.endswith("_touch"))}, *landing.SHOW, 2048 // landing.SHOW[0], [landing.SHOW[0] / 2, landing.SHOW[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})
         bad += sheet("cursor", {"up": [landing.cursor(False)], "down": [landing.cursor(True)]}, 20, 22, 2, [landing.TIP, landing.TIP], {"loops": []})
+        bad += sheet("finger", {"up": [landing.tap(False)], "down": [landing.tap(True)]}, 24, 26, 2, [landing.TIP + 5, landing.TIP], {"loops": []})
         bad += sheet("click_ring", {"out": landing.click_ring()}, 48, 48, 7, [24, 24], {"loops": [], "fps": 24})
         for name, keys in (("controls_mouse", False), ("controls_keys", True)):
             bad += sheet(name, {"loop": landing.controls_card(keys)}, *landing.CARD, 16, [landing.CARD[0] / 2, landing.CARD[1] / 2], {"loops": ["loop"], "to_edge": True, "fps": 15})

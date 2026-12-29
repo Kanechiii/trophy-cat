@@ -23,6 +23,8 @@ const tag = /<script type="module"[^>]*><\/script>/;
 if (!tag.test(page)) throw new Error('The game script was not found in dist/index.html.');
 const out = page
   .replace(tag, '')
+  // One file has no Home Screen icon beside it.
+  .replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '')
   .replaceAll('./icon.png', `data:image/png;base64,${readFileSync('dist/icon.png').toString('base64')}`)
   .replace('</body>', () => `<script>window.TROPHY_CAT_ART = ${json};</script>\n<script type="module">${code}</script>\n</body>`);
 
