@@ -103,7 +103,12 @@ async function until(what, work, seconds = 10, ...args) {
 /** A check that may need a moment. */
 const soon = async (what, work, seconds, ...args) => (await until(what, work, seconds, ...args)) && expect(true, what);
 const mode = (wanted) => window.checked.scene.getScene('play').mode === wanted;
-const picture = (file) => browser.picture(`${PICTURES}/${name}-${file}.png`).catch((error) => console.log(`no picture: ${error.message.split('\n')[0]}`));
+async function picture(file) {
+  const started = Date.now();
+  await browser.picture(`${PICTURES}/${name}-${file}.png`).catch((error) => console.log(`no picture: ${error.message.split('\n')[0]}`));
+  const seconds = Math.round((Date.now() - started) / 1000);
+  if (seconds >= 5) console.log(`note  the picture ${file} took ${seconds} seconds`);
+}
 
 /** Clicks with the real mouse at a place given in the game's own pixels. */
 async function click({ x, y }) {
@@ -157,7 +162,30 @@ async function play(seconds, enough) {
   return { ...now, moods: moods.size };
 }
 
+/**
+ * Safari on a Mac that has just started can freeze for about 15 seconds the first time anything reads a drawing back, and a
+ * picture of the window does that too. The game never reads one, so players don't meet this, but the pictures of this check
+ * stopped a round in the middle. So the first reading happens here, on an empty page.
+ */
+async function warmUp() {
+  await browser.open('about:blank');
+  const started = Date.now();
+  const answer = await run(() => {
+    try {
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.fillRect(0, 0, 9, 9);
+      pen.getImageData(0, 0, 1, 1);
+      return 'works';
+    } catch (error) {
+      return `fails: ${error.message}`;
+    }
+  });
+  console.log(`note  reading a drawing back ${answer}, after ${((Date.now() - started) / 1000).toFixed(1)} seconds`);
+  await picture('0-empty');
+}
+
 async function check() {
+  await warmUp();
   await browser.open(server.address);
   if (!(await soon('the game starts', () => !!window.checked?.scene.getScene('landing')?.ready, 60))) {
     // Says how far it came, or nobody could tell a fault of the game from a computer that hangs.
@@ -210,7 +238,13 @@ async function check() {
 
   await click({ x: 240, y: 200 });
   await soon('a click starts a round', mode, 10, 'round');
+  const clock = () => run(() => ({ frame: window.checked.loop.frame, round: Math.round(window.checked.scene.getScene('play').round.state.time), at: Math.round(performance.now() / 1000) }));
+  const from = await clock();
   const first = await play(40, ({ saved }) => saved >= 3);
+  if (first.saved < 3) {
+    const to = await clock();
+    console.log(`note  the page drew ${to.frame - from.frame} frames in ${to.at - from.at} seconds, and the round went from second ${from.round} to ${to.round}`);
+  }
   expect(first.saved >= 3, `the mouse saves trophies in full screen: ${first.saved}`);
   await hears('the round has sound');
   await picture('2-round');
