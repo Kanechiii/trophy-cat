@@ -54,7 +54,8 @@ const KEYS = { Escape: '\uE00C' };
 
 async function openBrowser() {
   const { driver, ...wanted } = BROWSERS[name];
-  const port = 4500 + Math.floor(Math.random() * 1000);
+  // Not above 4999: fetch refuses a few ports as unsafe, and 5060 and 5061 are among them.
+  const port = 4500 + Math.floor(Math.random() * 500);
   const program = spawn(driver, name === 'safari' || name === 'firefox' ? ['--port', String(port)] : [`--port=${port}`], { stdio: ['ignore', 'ignore', 'inherit'] });
   program.once('error', (error) => console.error(error.message));
   const ask = async (path, body, method = 'POST') => {
