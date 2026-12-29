@@ -22,8 +22,6 @@
 
 <p align="center"><a href="https://github.com/Kanechiii/trophy-cat/releases/latest"><img src="docs/media/download.gif" width="48%" alt="Download the game"></a> <a href="https://kanechiii.github.io/trophy-cat/"><img src="docs/media/play.gif" width="48%" alt="Play the demo"></a></p>
 
-<p align="center"><b><a href="https://www.youtube.com/watch?v=LaVawU49iE4">Watch the demo video</a></b></p>
-
 ## THE CHALLENGE
 
 Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrains hackathon](https://cloud9.devpost.com/details/submission-specifics#h_3458828183671792689654594).
@@ -116,10 +114,6 @@ The mouse is all you need. A round can also be played with the arrow keys and Sp
 | ![The result with a QR code in place of today's best](docs/media/take-home.png) | ![The same card with its trophy on the page for phones](docs/media/trophy-card.png) |
 | **Take it home.** The booth needs no Wi-Fi to make the code | **The trophy card.** On the player's phone, with a button that downloads it |
 
-![Boss Cat brings one paw down and the whole shelf shakes, then the other one, and two trophies fall at once](docs/media/stomp.gif)
-
-**The stomp.** One paw shakes everything, the other drops two or three trophies at the same moment. Which ones?
-
 ## THE CAT GETS TOUGHER
 
 Every player meets all five moods. A strong player meets them sooner, so the challenge follows the score.
@@ -191,13 +185,13 @@ Those two functions, `moodFor` and `savePoints`, still run in every round, exact
 
 The parts of the game that are not named here were made without JetBrains tools. The full story, with the real prompt, the mistake Junie made and what we learned, is in **[AI_SHOWCASE.md](AI_SHOWCASE.md)**.
 
-<h2 align="center">LICENCE</h2>
-
-<p align="center">Trophy Cat is under the <a href="LICENSE">MIT licence</a>.</p>
-
 ## DISCLAIMER
 
 - This is an entry for the Cloud9 x JetBrains hackathon, not an official Cloud9 or JetBrains game. Neither company owns or endorses it.
 - Names and logos of products and companies belong to their owners, and the MIT licence does not cover them. `third-party/README.md` lists every item that is not ours. QR Code is a registered trademark of DENSO WAVE. Every trophy, team, place and award in the game is made up.
 - The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
 - The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.
+
+<h2 align="center">LICENCE</h2>
+
+<p align="center">Trophy Cat is under the <a href="LICENSE">MIT licence</a>.</p>
