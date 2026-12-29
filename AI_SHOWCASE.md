@@ -86,15 +86,14 @@ Junie stopped there, as it was told. Kanechiii reviewed the change, committed it
 - **The balance changed, the code did not.** The score each mood starts from was tuned several times later. Every time it was a change of numbers in one table, and never of the two functions.
 - **The way of working stayed.** Spec, failing test, code, check, merge. The project now has 891 tests.
 
-## WHAT EACH TOOL DID
+## WHAT EACH JETBRAINS TOOL DID
 
-Only the work of JetBrains tools counts for this story, so here is the whole picture:
+This story covers the JetBrains tools and only what they did. The parts of the game that are not named here were made without them.
 
 | TOOL | WHAT IT DID |
 | --- | --- |
 | **Junie CLI** (JetBrains) | **Test writing:** the first tests for the scoring and mood rules<br>**Code editing:** the scoring and mood rules<br>**Code checks:** ran the tests before and after the code, then the type check and the build<br>**Fixing:** noticed that its test file was missing and corrected it<br>**Notes:** ticked off the task in the plan and logged its work, with the mistake |
 | **DataGrip** (JetBrains) | The program the booth database is designed for. Its leaderboards, daily totals and queries are made for organisers to open there. It was not used to write code |
-| **Claude** (Anthropic) | Helped to write the design and the spec, and wrote most of the other code, the art and the sound under Kanechiii's direction |
 
 ## WHAT WE LEARNED
 

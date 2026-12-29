@@ -21,7 +21,7 @@ function copy(from, to, ...ends) {
 }
 copy('docs/media', 'Pictures and GIFs', '.png', '.gif');
 for (const button of ['download', 'play']) rmSync(`${kit}/Pictures and GIFs/${button}.gif`);
-copy('docs/media/assets', 'Game art/One picture of each asset', '.png');
+copy('game-assets', 'Game art/One picture of each asset', '.png');
 copy('public/assets/sprites', 'Game art/Sprite sheets', '.png', '.json');
 cpSync('public/icon.png', `${kit}/Game art/Icon.png`);
 addLicences(`${kit}/Licences`);

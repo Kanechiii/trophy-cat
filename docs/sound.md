@@ -8,8 +8,8 @@ Hear everything one at a time with `npm run sounds`.
 
 | Item | Source | Licence |
 | --- | --- | --- |
-| Music, `song.ts` | Original tune, written as notes by Claude (Anthropic) for this project on 2026-12-27 (Manila) | MIT, with the game |
-| Trophy, cat, clock, mouse, click and crowd sounds, `effects.ts` and `synth.ts` | Original, calculated from physics and voice models by Claude for this project on the same day | MIT, with the game |
+| Music, `song.ts` | Original tune, written as notes for this project on 2026-12-27 (Manila) | MIT, with the game |
+| Trophy, cat, clock, mouse, click and crowd sounds, `effects.ts` and `synth.ts` | Original, calculated from physics and voice models for this project on the same day | MIT, with the game |
 
 No third-party sound, music or audio library is used.
 

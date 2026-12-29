@@ -1,4 +1,4 @@
-"""Cuts one picture of each asset out of the sheets for the tables in README.md, and lines up the six places for art/README.md.
+"""Cuts one picture of each asset out of the sheets for the tables in game-assets/README.md, and lines up the six places for art/README.md.
 Run after build.py: python readme.py"""
 import json
 from functools import lru_cache
@@ -9,10 +9,10 @@ from pixelkit import PALETTE
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "public" / "assets" / "sprites"
-OUT = ROOT / "docs" / "media" / "assets"
+OUT = ROOT / "game-assets"
 SHELF_Y, TROPHY_Y = 166, 144
 SLOTS = [240 + 58 * i for i in range(-3, 4)]
-# Every picture is saved at twice the size it has in the README, so it stays sharp on dense screens.
+# Every picture is saved at twice the size it has there, so it stays sharp on dense screens.
 DENSE = 2
 MARGIN = 8
 LOWEST = 56

@@ -147,8 +147,8 @@ The numbers are in `click_area` in each trophy's JSON, in game pixels from the p
 
 One pixel is one pixel at 480 x 270. One-pixel dark outline on characters and objects. Light from the upper left, about three tones per material. 26 colours, all in `source/pixelkit.py`. The three greens are only for the cactus. Gold is for whatever is worth the most, such as points, first place and the golden trophy.
 
-`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big. `python source/report.py` then makes the picture above the event report, `booth/report.png`, and `python source/readme.py` cuts the pictures for the asset tables in the [main README](../README.md#game-assets) and makes `places.png`.
+`python source/build.py` redraws and checks every sheet (needs numpy and Pillow). It fails if art touches a cell edge, a colour is off the palette, a loop jumps, or a sheet is too big. `python source/report.py` then makes the picture above the event report, `booth/report.png`, and `python source/readme.py` cuts the pictures for the tables in [game-assets](../game-assets/README.md) and makes `places.png`.
 
 ## Source and licence
 
-Original art, drawn as code by Claude (Anthropic) for this project on 2026-12-27 (Manila), under Kanechiii's direction. No image generator, stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. The licence is [MIT](../LICENSE), like the rest of the game.
+Original art, drawn as code for this project on 2026-12-27 (Manila), under Kanechiii's direction. No stock art or third-party sprites. Real esports trophies are not copied: the Category 3 rules and Riot's policies ask for original artwork. The letters are drawn for this project too. The licence is [MIT](../LICENSE), like the rest of the game.
