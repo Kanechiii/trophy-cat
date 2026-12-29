@@ -38,6 +38,17 @@ Trophy Cat is built for **Category 3: Event Mini Game** of the [Cloud9 x JetBrai
 | **A local live leaderboard** | Today's best on a second monitor, updated the moment a round ends, without Wi-Fi |
 | **A complete playable loop** | Start, play, result, next player |
 
+### FOR JUDGES
+
+| TO SEE | GO TO |
+| --- | --- |
+| **The game** | [Play it in the browser](https://kanechiii.github.io/trophy-cat/). One round shows the whole loop, takes 2 to 3 minutes with the menus, and needs no account |
+| **The clean reset** | Finish a round and leave the mouse alone. The game goes back to the sleeping cat for the next player |
+| **The second screen** | Open Settings between two rounds and press **Leaderboard** beside *Screen 2* |
+| **The booth version** | The [app for Windows, Mac or Linux](https://github.com/Kanechiii/trophy-cat/releases/latest), with the database and the report. It plays without internet |
+| **Our approach** | [The methodology](#our-approach-methodology), in this file |
+| **The JetBrains tools** | [What each tool did](#built-with-jetbrains), and the full story in [AI_SHOWCASE.md](AI_SHOWCASE.md) |
+
 ## THE IDEA
 
 A cat walks along a shelf, looks you in the eye and pushes a trophy off. Click a trophy **only when it falls**. Everything else is the cat trying to trick you.
@@ -259,7 +270,7 @@ Staff keys, the second screen and troubleshooting are explained in `docs/booth.m
 - **DataGrip** can open that file. It holds leaderboards, daily totals, busy hours and reaction times, with ready-made queries.
 - **The report** turns those rounds into a PDF for organisers, with the leaderboard, accuracy and busy hours. Press Open report in Settings.
 
-## OUR APPROACH
+## OUR APPROACH (METHODOLOGY)
 
 A booth game has about ten seconds to win over somebody who is walking past. So we began with a scene that everybody understands at once, a cat and a shelf, and added one rule: click only when it falls.
 
@@ -334,7 +345,7 @@ Code, art and sound are original and under the [MIT licence](LICENSE).
 
 ## DISCLAIMER
 
-- This is an unofficial hackathon entry. It is not owned or endorsed by Cloud9 or JetBrains.
+- This is an entry for the Cloud9 x JetBrains hackathon, not an official Cloud9 or JetBrains game. Neither company owns or endorses it.
 - Names of products and companies belong to their owners. QR Code is a registered trademark of DENSO WAVE. Every trophy, team, place and award in the game is made up.
 - The recording and most snapshots show the real game with a scripted player. Scores named Sample are examples.
 - The difficulty was tuned with simulated players, and not yet with a crowd of real visitors.
